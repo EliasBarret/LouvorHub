@@ -129,7 +129,7 @@
   }
 
   &.today-cell {
-    background: rgba(107, 63, 160, 0.04);
+    background: rgba(var(--primary-rgb), 0.04);
   }
 }
 
@@ -149,7 +149,7 @@
 
   &.today-number {
     background: var(--primary);
-    color: #fff;
+    color: var(--primary-on);
     font-weight: 700;
   }
 }
@@ -180,13 +180,13 @@
   }
 
   &.minha-escala {
-    background: rgba(107, 63, 160, 0.15);
+    background: rgba(var(--primary-rgb), 0.15);
     color: var(--primary-dark);
   }
 
   &.outros-cultos {
     background: var(--accent-beige);
-    color: #7a6030;
+    color: var(--status-warning);
   }
 
   &.passado {
@@ -225,8 +225,8 @@
   flex-shrink: 0;
 
   &.minha-escala-dot {
-    background: rgba(107, 63, 160, 0.35);
-    border: 1px solid rgba(107, 63, 160, 0.5);
+    background: rgba(var(--primary-rgb), 0.35);
+    border: 1px solid rgba(var(--primary-rgb), 0.5);
   }
 
   &.outros-cultos-dot {
@@ -299,7 +299,7 @@
     }
 
     &.outros-cultos {
-      background: var(--accent-gold, #c9a84c);
+      background: var(--accent-gold);
     }
 
     &.passado {

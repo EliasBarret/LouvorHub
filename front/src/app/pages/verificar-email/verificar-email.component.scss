@@ -30,15 +30,16 @@
 .logo-icon {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--primary);
+  border-radius: 50%;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 
-  .material-icons-outlined {
-    font-size: 24px;
-    color: #fff;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 }
 
@@ -86,18 +87,18 @@
 }
 
 .loading-icon {
-  background: rgba(107, 63, 160, 0.08);
+  background: rgba(var(--primary-rgb), 0.08);
   .material-icons-outlined { color: var(--primary); }
 }
 
 .success-icon {
-  background: rgba(5, 150, 105, 0.08);
-  .material-icons-outlined { color: #059669; }
+  background: rgba(var(--status-success-rgb), 0.08);
+  .material-icons-outlined { color: var(--status-success); }
 }
 
 .error-icon {
-  background: rgba(220, 38, 38, 0.06);
-  .material-icons-outlined { color: #dc2626; }
+  background: rgba(var(--status-danger-rgb), 0.06);
+  .material-icons-outlined { color: var(--status-danger); }
 }
 
 .state-title {
@@ -118,7 +119,7 @@
   margin-top: 8px;
   padding: 12px 28px;
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-on);
   border-radius: var(--radius-sm);
   font-size: 14px;
   font-weight: 700;

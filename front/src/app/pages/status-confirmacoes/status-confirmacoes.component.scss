@@ -53,7 +53,7 @@
   gap: 8px;
   padding: 10px 20px;
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-on);
   border-radius: var(--radius-sm);
   font-size: 13px;
   font-weight: 600;
@@ -120,21 +120,21 @@
   border-radius: 20px;
 
   &.status-aguardando_aprovacao {
-    background: rgba(201, 168, 76, 0.15);
-    color: #92700a;
-    border: 1px solid rgba(201, 168, 76, 0.4);
+    background: rgba(var(--status-warning-rgb), 0.15);
+    color: var(--status-warning);
+    border: 1px solid rgba(var(--status-warning-rgb), 0.4);
   }
 
   &.status-aprovado {
-    background: rgba(5, 150, 105, 0.12);
-    color: #059669;
-    border: 1px solid rgba(5, 150, 105, 0.3);
+    background: rgba(var(--status-success-rgb), 0.12);
+    color: var(--status-success);
+    border: 1px solid rgba(var(--status-success-rgb), 0.3);
   }
 
   &.status-reprovado {
-    background: rgba(220, 38, 38, 0.1);
-    color: #dc2626;
-    border: 1px solid rgba(220, 38, 38, 0.3);
+    background: rgba(var(--status-danger-rgb), 0.1);
+    color: var(--status-danger);
+    border: 1px solid rgba(var(--status-danger-rgb), 0.3);
   }
 
 }
@@ -145,12 +145,12 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  background: rgba(220, 38, 38, 0.08);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(var(--status-danger-rgb), 0.08);
+  border: 1px solid rgba(var(--status-danger-rgb), 0.25);
   border-radius: var(--radius-md);
   padding: 14px 16px;
   margin-bottom: 20px;
-  color: #dc2626;
+  color: var(--status-danger);
 
   .material-icons-outlined { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
 
@@ -205,9 +205,9 @@
   }
 
   &.summary-musicians .summary-icon { color: var(--primary-light); }
-  &.summary-ok .summary-icon { color: #059669; }
-  &.summary-warn .summary-icon { color: #c9a84c; }
-  &.summary-pending .summary-icon { color: #6B7280; }
+  &.summary-ok .summary-icon { color: var(--status-success); }
+  &.summary-warn .summary-icon { color: var(--status-warning); }
+  &.summary-pending .summary-icon { color: var(--status-pending); }
 }
 
 // ─── Loading ───────────────────────────────────────────────────────────────
@@ -261,9 +261,9 @@
   box-shadow: var(--shadow-card);
   border-left-width: 4px;
 
-  &.risco-ok { border-left-color: #059669; }
-  &.risco-atencao { border-left-color: #c9a84c; }
-  &.risco-critico { border-left-color: #dc2626; }
+  &.risco-ok { border-left-color: var(--status-success); }
+  &.risco-atencao { border-left-color: var(--status-warning); }
+  &.risco-critico { border-left-color: var(--status-danger); }
 }
 
 .musica-card-header {
@@ -320,18 +320,18 @@
   .material-icons-outlined { font-size: 14px; }
 
   &.risco-badge-ok {
-    background: rgba(5, 150, 105, 0.1);
-    color: #059669;
+    background: rgba(var(--status-success-rgb), 0.1);
+    color: var(--status-success);
   }
 
   &.risco-badge-atencao {
-    background: rgba(201, 168, 76, 0.15);
-    color: #92700a;
+    background: rgba(var(--status-warning-rgb), 0.15);
+    color: var(--status-warning);
   }
 
   &.risco-badge-critico {
-    background: rgba(220, 38, 38, 0.1);
-    color: #dc2626;
+    background: rgba(var(--status-danger-rgb), 0.1);
+    color: var(--status-danger);
   }
 }
 
@@ -392,14 +392,14 @@
   .status-icon {
     font-size: 16px !important;
 
-    &.ok { color: #059669; }
-    &.err { color: #dc2626; }
-    &.pend { color: #9CA3AF; }
+    &.ok { color: var(--status-success); }
+    &.err { color: var(--status-danger); }
+    &.pend { color: var(--status-pending); }
   }
 
   .status-text {
-    &.ok { color: #059669; }
-    &.err { color: #dc2626; }
+    &.ok { color: var(--status-success); }
+    &.err { color: var(--status-danger); }
     &.pend { color: var(--text-muted); }
   }
 }
@@ -441,6 +441,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .musico-nome {
@@ -482,9 +489,9 @@
 
   .material-icons-outlined { font-size: 16px !important; }
 
-  &.dot-conhece .material-icons-outlined { color: #059669; }
-  &.dot-nao_conhece .material-icons-outlined { color: #dc2626; }
-  &.dot-pendente .material-icons-outlined { color: #9CA3AF; }
+  &.dot-conhece .material-icons-outlined { color: var(--status-success); }
+  &.dot-nao_conhece .material-icons-outlined { color: var(--status-danger); }
+  &.dot-pendente .material-icons-outlined { color: var(--status-pending); }
 }
 
 // ─── Empty State ───────────────────────────────────────────────────────────

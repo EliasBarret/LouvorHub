@@ -8,7 +8,13 @@
   <!-- User Card -->
   @if (usuario) {
     <div class="user-card">
-      <div class="user-card-avatar">{{ usuario.iniciais }}</div>
+      <div class="user-card-avatar">
+        @if (usuario.avatar) {
+          <img [src]="usuario.avatar" [alt]="usuario.nome" />
+        } @else {
+          {{ usuario.iniciais }}
+        }
+      </div>
       <div class="user-card-info">
         <span class="user-card-name">{{ usuario.nome }}</span>
         <span class="user-card-role">{{ usuario.funcao }}</span>

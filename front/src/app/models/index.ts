@@ -13,6 +13,7 @@ export interface RegisterForm {
   senha: string;
   funcao?: string;
   ministerio?: string;
+  avatar?: string | null;
 }
 
 export interface ChangePasswordForm {
@@ -76,6 +77,7 @@ export interface PerfilForm {
 export interface PerfilEditavel {
   instrumentos: string[];
   dataMembro: string;
+  avatar?: string | null;
 }
 
 export interface UpdatePerfilForm {

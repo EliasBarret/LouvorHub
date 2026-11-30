@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { AvatarService } from '../../services/avatar.service';
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -21,6 +22,8 @@ export class LoginComponent {
   showPassword = false;
   showPasswordReg = false;
   errorMessage = '';
+  avatarPreview: string | null = null;
+  avatarError = '';
   // Post-action states
   registerEmailSent = false;
   forgotEmailSent = false;
@@ -30,6 +33,7 @@ export class LoginComponent {
     private fb: FormBuilder,
     private router: Router,
     private authService: AuthService,
+    private avatarService: AvatarService,
   ) {
     if (this.authService.isLoggedIn()) {
       this.router.navigate(['/inicio']);
@@ -44,6 +48,7 @@ export class LoginComponent {
       senha: ['', [Validators.required, Validators.minLength(6)]],
       funcao: [''],
       ministerio: [''],
+      avatar: [null],
     });
     this.forgotForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
@@ -61,12 +66,34 @@ export class LoginComponent {
     this.errorMessage = '';
     this.showPassword = false;
     this.showPasswordReg = false;
+    this.avatarError = '';
     this.registerEmailSent = false;
     this.forgotEmailSent = false;
   }
 
   togglePassword(): void { this.showPassword = !this.showPassword; }
   togglePasswordReg(): void { this.showPasswordReg = !this.showPasswordReg; }
+
+  async onRegisterAvatarSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.avatarError = '';
+    try {
+      this.avatarPreview = await this.avatarService.fromFile(file);
+      this.registerForm.patchValue({ avatar: this.avatarPreview });
+    } catch (error) {
+      this.avatarError = error instanceof Error ? error.message : 'Não foi possível processar a imagem.';
+    }
+  }
+
+  removeRegisterAvatar(): void {
+    this.avatarPreview = null;
+    this.registerForm.patchValue({ avatar: null });
+    this.avatarError = '';
+  }
 
   onSubmit(): void {
     const form = this.activeForm;

@@ -6,7 +6,7 @@ import { Resend } from 'resend';
 export class EmailService implements OnModuleInit {
   private readonly logger = new Logger(EmailService.name);
   private resend: Resend | null = null;
-  private from = 'LouvorHub <onboarding@resend.dev>';
+  private from = 'RecPlay <onboarding@resend.dev>';
   private ready = false;
 
   constructor(private config: ConfigService) {}
@@ -35,13 +35,13 @@ export class EmailService implements OnModuleInit {
 
     await this.send({
       to: email,
-      subject: 'Confirme seu e-mail - LouvorHub',
+      subject: 'Confirme seu e-mail - RecPlay',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1f2937;">
-          <h2 style="color: #4f46e5;">Bem-vindo ao LouvorHub, ${this.escape(nome)}!</h2>
+          <h2 style="color: #27272a;">Bem-vindo ao RecPlay, ${this.escape(nome)}!</h2>
           <p>Obrigado por se cadastrar. Para ativar sua conta, confirme seu e-mail clicando no botão abaixo:</p>
           <p style="text-align: center; margin: 32px 0;">
-            <a href="${link}" style="background:#4f46e5;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;">
+            <a href="${link}" style="background:#27272a;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;">
               Confirmar e-mail
             </a>
           </p>
@@ -49,10 +49,10 @@ export class EmailService implements OnModuleInit {
           <p><a href="${link}">${link}</a></p>
           <p style="color:#6b7280;font-size:13px;">Este link expira em 24 horas. Se você não criou uma conta, ignore este e-mail.</p>
           <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;" />
-          <p style="color:#6b7280;font-size:12px;">LouvorHub — gestão de louvor para igrejas</p>
+          <p style="color:#6b7280;font-size:12px;">RecPlay — gestão de louvor para igrejas</p>
         </div>
       `,
-      text: `Olá, ${nome}!\n\nObrigado por se cadastrar no LouvorHub. Acesse o link abaixo para confirmar seu e-mail:\n\n${link}\n\nEste link expira em 24 horas. Se você não criou uma conta, ignore este e-mail.\n\nLouvorHub`,
+      text: `Olá, ${nome}!\n\nObrigado por se cadastrar no RecPlay. Acesse o link abaixo para confirmar seu e-mail:\n\n${link}\n\nEste link expira em 24 horas. Se você não criou uma conta, ignore este e-mail.\n\nRecPlay`,
     });
   }
 
@@ -61,26 +61,26 @@ export class EmailService implements OnModuleInit {
 
     await this.send({
       to: email,
-      subject: 'Sua senha provisória - LouvorHub',
+      subject: 'Sua senha provisória - RecPlay',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #1f2937;">
-          <h2 style="color: #4f46e5;">Redefinição de senha</h2>
+          <h2 style="color: #27272a;">Redefinição de senha</h2>
           <p>Olá, ${this.escape(nome)}!</p>
           <p>Recebemos uma solicitação de redefinição de senha. Use a senha provisória abaixo para acessar sua conta e, em seguida, altere-a em <strong>Meu Perfil</strong>:</p>
           <p style="text-align:center;margin:24px 0;">
             <code style="background:#f3f4f6;padding:12px 20px;border-radius:8px;font-size:18px;letter-spacing:2px;">${senhaProvisoria}</code>
           </p>
           <p style="text-align:center;margin:24px 0;">
-            <a href="${appUrl}/login" style="background:#4f46e5;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;">
-              Acessar LouvorHub
+            <a href="${appUrl}/login" style="background:#27272a;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;display:inline-block;">
+              Acessar RecPlay
             </a>
           </p>
           <p style="color:#6b7280;font-size:13px;">Esta senha expira em 2 horas. Se você não solicitou a redefinição, ignore este e-mail — sua senha atual continua válida.</p>
           <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;" />
-          <p style="color:#6b7280;font-size:12px;">LouvorHub — gestão de louvor para igrejas</p>
+          <p style="color:#6b7280;font-size:12px;">RecPlay — gestão de louvor para igrejas</p>
         </div>
       `,
-      text: `Olá, ${nome}!\n\nRecebemos uma solicitação de redefinição de senha. Use a senha provisória abaixo para acessar sua conta e, em seguida, altere-a em Meu Perfil.\n\nSenha provisória: ${senhaProvisoria}\n\nAcesse: ${appUrl}/login\n\nEsta senha expira em 2 horas. Se você não solicitou a redefinição, ignore este e-mail.\n\nLouvorHub`,
+      text: `Olá, ${nome}!\n\nRecebemos uma solicitação de redefinição de senha. Use a senha provisória abaixo para acessar sua conta e, em seguida, altere-a em Meu Perfil.\n\nSenha provisória: ${senhaProvisoria}\n\nAcesse: ${appUrl}/login\n\nEsta senha expira em 2 horas. Se você não solicitou a redefinição, ignore este e-mail.\n\nRecPlay`,
     });
   }
 

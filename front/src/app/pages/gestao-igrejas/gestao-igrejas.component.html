@@ -292,7 +292,13 @@
             <div class="membros-list">
               @for (m of membros; track m.id) {
                 <div class="membro-row">
-                  <div class="membro-avatar">{{ m.usuario?.iniciais ?? '?' }}</div>
+                  <div class="membro-avatar">
+                    @if (m.usuario?.avatar) {
+                      <img [src]="m.usuario?.avatar" [alt]="m.usuario?.nome ?? 'Foto do membro'" />
+                    } @else {
+                      {{ m.usuario?.iniciais ?? '?' }}
+                    }
+                  </div>
                   <div class="membro-info">
                     <span class="membro-nome">{{ m.usuario?.nome ?? 'Usuário #' + m.usuarioId }}</span>
                     <span class="membro-funcao">{{ m.usuario?.funcao ?? '' }}</span>

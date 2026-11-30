@@ -8,10 +8,10 @@
     <!-- Logo -->
     <div class="logo">
       <div class="logo-icon">
-        <span class="material-icons-outlined">music_note</span>
+        <img src="logo-recplay.png" alt="Logo oficial da igreja">
       </div>
       <div class="logo-text">
-        <span class="logo-name">LouvorHub</span>
+        <span class="logo-name">RecPlay</span>
         <span class="logo-subtitle">MINISTÉRIO</span>
       </div>
     </div>
@@ -70,7 +70,13 @@
   <div class="sidebar-bottom">
     @if (usuario) {
       <a class="user-info" routerLink="/meu-perfil" (click)="closed.emit()" title="Meu Perfil">
-        <div class="user-avatar">{{ usuario.iniciais }}</div>
+        <div class="user-avatar">
+          @if (usuario.avatar) {
+            <img [src]="usuario.avatar" [alt]="usuario.nome" />
+          } @else {
+            {{ usuario.iniciais }}
+          }
+        </div>
         <div class="user-details">
           <span class="user-name">{{ usuario.nome }}</span>
           <span class="user-role">{{ perfilLabel }}</span>

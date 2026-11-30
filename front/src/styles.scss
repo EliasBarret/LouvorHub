@@ -1,73 +1,157 @@
-/* Global Styles - LouvorHub */
+/* Global Styles - RecPlay */
 :root {
-  --primary: #6B3FA0;
-  --primary-light: #8B5FC0;
-  --primary-dark: #4A2D70;
-  --accent-gold: #C9A84C;
-  --accent-beige: #F5E6D0;
-  --accent-beige-light: #FBF4EA;
-  --bg-main: #FAFAFA;
+  color-scheme: light;
+  --brand-cream: #F4E7DC;
+  --brand-ink: #08090C;
+  --primary: var(--brand-ink);
+  --primary-rgb: 8, 9, 12;
+  --primary-light: #342C27;
+  --primary-dark: #000000;
+  --primary-on: var(--brand-cream);
+  --primary-light-bg: #F4E7DC;
+  --accent-gold: #80624E;
+  --accent-beige: var(--brand-cream);
+  --accent-beige-light: #FBF7F2;
+  --bg-main: #FAF7F3;
   --bg-white: #FFFFFF;
-  --bg-sidebar: #FFFFFF;
-  --text-primary: #1A1A2E;
-  --text-secondary: #6B7280;
-  --text-muted: #9CA3AF;
-  --border-color: #E5E7EB;
-  --border-light: #F3F4F6;
+  --bg-sidebar: #FFFCF9;
+  --bg-surface: #FFFCF9;
+  --text-primary: #211A16;
+  --text-secondary: #665C55;
+  --text-muted: #75665D;
+  --border-color: #E8DED5;
+  --border-light: #F1EAE4;
+  --border-subtle: var(--border-color);
+  --border-default: var(--border-color);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 32px rgba(37, 26, 19, 0.10);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --sidebar-width: 250px;
   --topbar-height: 64px;
-  /* Alert tokens */
-  --alert-success-bg: #ECFDF5;
-  --alert-success-color: #065F46;
-  --alert-success-border: #A7F3D0;
-  --alert-error-bg: #FEF2F2;
-  --alert-error-color: #991B1B;
-  --alert-error-border: #FECACA;
+  --status-success: #067647;
+  --status-success-rgb: 6, 118, 71;
+  --status-success-bg: #ECFDF3;
+  --status-success-border: #ABEFC6;
+  --status-success-on: #FFFFFF;
+  --status-warning: #8A4B08;
+  --status-warning-rgb: 138, 75, 8;
+  --status-warning-bg: #FEF6EE;
+  --status-warning-border: #F7B27A;
+  --status-danger: #B42318;
+  --status-danger-rgb: 180, 35, 24;
+  --status-danger-bg: #FEF3F2;
+  --status-danger-border: #FECDCA;
+  --status-danger-on: #FFFFFF;
+  --status-info: #175CD3;
+  --status-info-rgb: 23, 92, 211;
+  --status-info-bg: #EFF8FF;
+  --status-info-border: #B2DDFF;
+  --status-info-on: #FFFFFF;
+  --status-pending: #667085;
+  --status-success-hover: #085D3A;
+  --status-danger-hover: #912018;
+  --role-ministro-bg: #F4EBFF;
+  --role-ministro: #6941C6;
+  --role-pastor-bg: #FEF6EE;
+  --role-pastor: #8A4B08;
+  --role-musico-bg: #ECFDF3;
+  --role-musico: #067647;
+  --role-cantor-bg: #FDF2FA;
+  --role-cantor: #C11574;
+  --role-admin-bg: #EFF8FF;
+  --role-admin: #175CD3;
+  --alert-success-bg: var(--status-success-bg);
+  --alert-success-color: var(--status-success);
+  --alert-success-border: var(--status-success-border);
+  --alert-error-bg: var(--status-danger-bg);
+  --alert-error-color: var(--status-danger);
+  --alert-error-border: var(--status-danger-border);
   --form-focus-bg: #FFFFFF;
-  --form-error-bg: #FEF2F2;
+  --form-error-bg: var(--status-danger-bg);
   /* Theme transition */
-  --theme-transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  --theme-transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 [data-theme="dark"] {
-  --primary: #9B6FD0;
-  --primary-light: #B490E0;
-  --primary-dark: #7A50B0;
-  --accent-gold: #D4B060;
-  --accent-beige: #2A2040;
-  --accent-beige-light: #221C36;
-  --bg-main: #0E0E1A;
-  --bg-white: #181828;
-  --bg-sidebar: #141422;
-  --text-primary: #EEEEF5;
-  --text-secondary: #A0A0B8;
-  --text-muted: #6B6B85;
-  --border-color: #2A2A42;
-  --border-light: #1E1E32;
+  color-scheme: dark;
+  --primary: var(--brand-cream);
+  --primary-rgb: 244, 231, 220;
+  --primary-light: #F8EFE7;
+  --primary-dark: #E6D1BE;
+  --primary-on: var(--brand-ink);
+  --primary-light-bg: #352922;
+  --accent-gold: #D6B79E;
+  --accent-beige: #352922;
+  --accent-beige-light: #2B231F;
+  --bg-main: #10100F;
+  --bg-white: #191715;
+  --bg-sidebar: #141312;
+  --bg-surface: #211D1A;
+  --text-primary: #F4E7DC;
+  --text-secondary: #C7B9AE;
+  --text-muted: #A5968B;
+  --border-color: #3B332E;
+  --border-light: #2C2723;
+  --border-subtle: var(--border-color);
+  --border-default: var(--border-color);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
-  /* Alert tokens */
-  --alert-success-bg: #064E3B;
-  --alert-success-color: #6EE7B7;
-  --alert-success-border: #065F46;
-  --alert-error-bg: #7F1D1D;
-  --alert-error-color: #FCA5A5;
-  --alert-error-border: #991B1B;
-  --form-focus-bg: #1E1E32;
-  --form-error-bg: #3D1515;
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.38);
+  --status-success: #75DDB0;
+  --status-success-rgb: 117, 221, 176;
+  --status-success-bg: #133B2B;
+  --status-success-border: #276749;
+  --status-success-on: #08090C;
+  --status-warning: #FEC84B;
+  --status-warning-rgb: 254, 200, 75;
+  --status-warning-bg: #3A2D17;
+  --status-warning-border: #6B4E1D;
+  --status-danger: #FDA29B;
+  --status-danger-rgb: 253, 162, 155;
+  --status-danger-bg: #401A18;
+  --status-danger-border: #7A271A;
+  --status-danger-on: #08090C;
+  --status-info: #84CAFF;
+  --status-info-rgb: 132, 202, 255;
+  --status-info-bg: #142F4C;
+  --status-info-border: #1849A9;
+  --status-info-on: #08090C;
+  --status-pending: #AAB3C1;
+  --status-success-hover: #A0F0CB;
+  --status-danger-hover: #FFC7C2;
+  --role-ministro-bg: #31204F;
+  --role-ministro: #D6BBFB;
+  --role-pastor-bg: #3A2D17;
+  --role-pastor: #FEC84B;
+  --role-musico-bg: #133B2B;
+  --role-musico: #75DDB0;
+  --role-cantor-bg: #4A1739;
+  --role-cantor: #FAA7E0;
+  --role-admin-bg: #142F4C;
+  --role-admin: #84CAFF;
+  --alert-success-bg: var(--status-success-bg);
+  --alert-success-color: var(--status-success);
+  --alert-success-border: var(--status-success-border);
+  --alert-error-bg: var(--status-danger-bg);
+  --alert-error-color: var(--status-danger);
+  --alert-error-border: var(--status-danger-border);
+  --form-focus-bg: #211D1A;
+  --form-error-bg: var(--status-danger-bg);
 }
 
 *, *::before, *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
 }
 
 html, body {
@@ -100,6 +184,7 @@ button {
 input, textarea, select {
   font-family: inherit;
   font-size: inherit;
+  color: var(--text-primary);
 }
 
 /* Scrollbar */

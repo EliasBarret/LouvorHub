@@ -64,16 +64,16 @@
   }
 
   &.alert-warning {
-    background: #fff8e1;
-    color: #b45309;
-    border: 1px solid #fbbf24;
+    background: var(--status-warning-bg);
+    color: var(--status-warning);
+    border: 1px solid var(--status-warning-border);
     align-items: flex-start;
   }
 
   &.alert-info {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #93c5fd;
+    background: var(--status-info-bg);
+    color: var(--status-info);
+    border: 1px solid var(--status-info-border);
   }
 
   .material-icons-outlined {
@@ -110,7 +110,7 @@
 .count-badge {
   margin-left: 4px;
   background: var(--primary);
-  color: white;
+  color: var(--primary-on);
   font-size: 12px;
   font-weight: 700;
   padding: 2px 8px;
@@ -143,7 +143,7 @@
 }
 
 .required {
-  color: #EF4444;
+  color: var(--status-danger);
 }
 
 .form-control {
@@ -160,12 +160,12 @@
   &:focus {
     outline: none;
     border-color: var(--primary-light);
-    box-shadow: 0 0 0 3px rgba(107, 63, 160, 0.1);
+    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.1);
     background: var(--form-focus-bg);
   }
 
   &.error {
-    border-color: #EF4444;
+    border-color: var(--status-danger);
     background: var(--form-error-bg);
 
     &:focus {
@@ -185,7 +185,7 @@ select.form-control {
 
 .field-error {
   font-size: 12px;
-  color: #EF4444;
+  color: var(--status-danger);
   font-weight: 500;
 }
 
@@ -254,7 +254,7 @@ select.form-control {
   &:focus {
     outline: none;
     border-color: var(--primary-light);
-    box-shadow: 0 0 0 3px rgba(107, 63, 160, 0.1);
+    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.1);
     background: var(--form-focus-bg);
   }
 }
@@ -294,7 +294,7 @@ select.form-control {
 
     .add-btn {
       background: var(--primary);
-      color: white;
+      color: var(--primary-on);
       border-color: var(--primary);
     }
   }
@@ -304,7 +304,7 @@ select.form-control {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  background: rgba(107, 63, 160, 0.08);
+  background: rgba(var(--primary-rgb), 0.08);
   color: var(--primary);
   display: flex;
   align-items: center;
@@ -402,7 +402,7 @@ select.form-control {
   height: 24px;
   border-radius: 50%;
   background: var(--primary);
-  color: white;
+  color: var(--primary-on);
   font-size: 11px;
   font-weight: 700;
   display: flex;
@@ -415,7 +415,7 @@ select.form-control {
   width: 32px;
   height: 32px;
   border-radius: var(--radius-sm);
-  background: rgba(107, 63, 160, 0.08);
+  background: rgba(var(--primary-rgb), 0.08);
   color: var(--primary);
   display: flex;
   align-items: center;
@@ -496,7 +496,7 @@ select.form-control {
 
   &:hover {
     background: var(--form-error-bg);
-    color: #EF4444;
+    color: var(--status-danger);
   }
 }
 
@@ -556,7 +556,7 @@ select.form-control {
   gap: 8px;
   padding: 10px 22px;
   background: var(--primary);
-  color: white;
+  color: var(--primary-on);
   border-radius: var(--radius-sm);
   font-size: 14px;
   font-weight: 600;
@@ -741,7 +741,7 @@ select.form-control {
   }
 
   &.active {
-    background: rgba(107, 63, 160, 0.1);
+    background: rgba(var(--primary-rgb), 0.1);
     color: var(--primary);
     border-color: var(--primary-light);
   }
@@ -752,7 +752,7 @@ select.form-control {
   top: -5px;
   right: -5px;
   background: var(--primary);
-  color: white;
+  color: var(--primary-on);
   font-size: 10px;
   font-weight: 700;
   min-width: 16px;
@@ -825,7 +825,7 @@ select.form-control {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(107, 63, 160, 0.12);
+  background: rgba(var(--primary-rgb), 0.12);
   color: var(--primary);
   font-size: 11px;
   font-weight: 700;
@@ -901,7 +901,7 @@ select.form-control {
   font-size: 11px;
   font-weight: 600;
   color: var(--primary);
-  background: rgba(107, 63, 160, 0.1);
+  background: rgba(var(--primary-rgb), 0.1);
   padding: 2px 8px;
   border-radius: 10px;
   line-height: 1.6;
@@ -923,7 +923,7 @@ select.form-control {
 
   &:hover {
     background: var(--form-error-bg);
-    color: #EF4444;
+    color: var(--status-danger);
   }
 }
 
@@ -955,7 +955,7 @@ select.form-control {
   &:focus {
     outline: none;
     border-color: var(--primary-light);
-    box-shadow: 0 0 0 2px rgba(107, 63, 160, 0.08);
+    box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.08);
   }
 }
 
@@ -994,7 +994,7 @@ select.form-control {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(107, 63, 160, 0.1);
+  background: rgba(var(--primary-rgb), 0.1);
   color: var(--primary);
   font-size: 12px;
   font-weight: 700;
@@ -1206,7 +1206,7 @@ select.form-control {
 
   &:hover {
     background: var(--primary);
-    color: #fff;
+    color: var(--primary-on);
   }
 
   .material-icons-outlined {
@@ -1247,7 +1247,7 @@ select.form-control {
   gap: 4px;
   padding: 8px 14px;
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-on);
   border-radius: var(--radius-sm);
   font-size: 13px;
   font-weight: 600;

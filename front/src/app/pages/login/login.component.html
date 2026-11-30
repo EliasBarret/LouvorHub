@@ -3,10 +3,10 @@
     <!-- Logo -->
     <div class="login-logo">
       <div class="logo-icon">
-        <span class="material-icons-outlined">music_note</span>
+        <img src="logo-recplay.png" alt="Logo oficial da igreja">
       </div>
       <div class="logo-text">
-        <span class="logo-name">LouvorHub</span>
+        <span class="logo-name">RecPlay</span>
         <span class="logo-subtitle">MINISTÉRIO</span>
       </div>
     </div>
@@ -98,6 +98,25 @@
           }
         </div>
         <div class="field-group">
+          <label class="field-label" for="reg-avatar">Foto de perfil <span class="field-optional">(opcional)</span></label>
+          <div class="avatar-picker">
+            @if (avatarPreview) {
+              <img class="avatar-preview" [src]="avatarPreview" alt="Prévia da foto de perfil" />
+            } @else {
+              <span class="avatar-placeholder material-icons-outlined">person</span>
+            }
+            <div class="avatar-picker-actions">
+              <label class="avatar-upload-btn" for="reg-avatar">Escolher foto</label>
+              <input id="reg-avatar" class="avatar-file-input" type="file" accept="image/*" (change)="onRegisterAvatarSelected($event)" />
+              @if (avatarPreview) {
+                <button class="avatar-remove-btn" type="button" (click)="removeRegisterAvatar()">Remover</button>
+              }
+            </div>
+          </div>
+          <p class="avatar-hint">A foto ajuda os membros a identificar você. Máximo de 5 MB.</p>
+          @if (avatarError) { <span class="field-error">{{ avatarError }}</span> }
+        </div>
+        <div class="field-group">
           <label class="field-label" for="reg-email">E-mail</label>
           <div class="input-wrapper">
             <span class="input-icon material-icons-outlined">mail_outline</span>
@@ -168,7 +187,7 @@
           Enviamos um link de confirmação para<br />
           <strong>{{ registeredEmail }}</strong>
         </p>
-        <p class="email-sent-hint">Após confirmar, você já poderá acessar o LouvorHub.</p>
+        <p class="email-sent-hint">Após confirmar, você já poderá acessar o RecPlay.</p>
         <button class="btn-login" (click)="switchMode('login')">Ir para o login</button>
         <button type="button" class="link-btn-center" (click)="resendVerification()">Reenviar e-mail</button>
       </div>

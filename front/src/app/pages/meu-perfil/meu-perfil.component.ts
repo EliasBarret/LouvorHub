@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { MockApiService } from '../../services/mock-api.service';
 import { AuthService } from '../../services/auth.service';
 import { UsuarioService } from '../../services/usuario.service';
+import { AvatarService } from '../../services/avatar.service';
 import { Usuario, PerfilStats } from '../../models';
 
 @Component({
@@ -17,6 +18,9 @@ export class MeuPerfilComponent implements OnInit {
   editMode = false;
   isSaving = false;
   saveSuccess = false;
+  saveError = '';
+  avatarError = '';
+  editAvatar: string | null = null;
   noInstrumentoError = false;
   form!: FormGroup;
 
@@ -40,7 +44,13 @@ export class MeuPerfilComponent implements OnInit {
     { label: 'Repertórios', value: 0 },
   ];
 
-  constructor(private api: MockApiService, private fb: FormBuilder, private authService: AuthService, private usuarioService: UsuarioService) {}
+  constructor(
+    private api: MockApiService,
+    private fb: FormBuilder,
+    private authService: AuthService,
+    private usuarioService: UsuarioService,
+    private avatarService: AvatarService,
+  ) {}
 
   ngOnInit(): void {
     this.api.getUsuarioLogado().subscribe(res => {
@@ -80,14 +90,38 @@ export class MeuPerfilComponent implements OnInit {
 
   enterEditMode(): void {
     this._editInstrumentos = new Set(this.usuario?.instrumentos ?? []);
+    this.editAvatar = this.usuario?.avatar ?? null;
     this.form.patchValue({ dataMembro: this.usuario?.dataMembro ?? '' });
     this.saveSuccess = false;
+    this.saveError = '';
+    this.avatarError = '';
     this.noInstrumentoError = false;
     this.editMode = true;
   }
 
   cancelEdit(): void {
     this.editMode = false;
+    this.editAvatar = null;
+    this.avatarError = '';
+  }
+
+  async onProfileAvatarSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.avatarError = '';
+    try {
+      this.editAvatar = await this.avatarService.fromFile(file);
+    } catch (error) {
+      this.avatarError = error instanceof Error ? error.message : 'Não foi possível processar a imagem.';
+    }
+  }
+
+  removeProfileAvatar(): void {
+    this.editAvatar = null;
+    this.avatarError = '';
   }
 
   toggleInstrumento(inst: string): void {
@@ -106,15 +140,22 @@ export class MeuPerfilComponent implements OnInit {
       return;
     }
     this.isSaving = true;
+    this.saveError = '';
     this.api.updatePerfilEditavel({
       instrumentos: Array.from(this._editInstrumentos),
       dataMembro: this.form.value.dataMembro,
+      avatar: this.editAvatar,
     }).subscribe(res => {
       this.isSaving = false;
       this.usuario = res.data;
+      this.authService.updateUsuarioCache(res.data);
       this.editMode = false;
+      this.editAvatar = null;
       this.saveSuccess = true;
       setTimeout(() => (this.saveSuccess = false), 3000);
+    }, error => {
+      this.isSaving = false;
+      this.saveError = error?.error?.mensagem ?? 'Não foi possível salvar as alterações.';
     });
   }
 

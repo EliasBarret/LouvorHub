@@ -96,8 +96,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #E53E3E;
-  color: white;
+  background: var(--status-danger);
+  color: var(--status-danger-on);
   font-size: 10px;
   font-weight: 700;
   display: flex;

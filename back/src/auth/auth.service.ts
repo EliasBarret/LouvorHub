@@ -45,6 +45,7 @@ export class AuthService {
         senhaHash,
         funcao: dto.funcao ?? '',
         ministerio: dto.ministerio ?? '',
+        avatar: dto.avatar ?? null,
         tokenVerificacao,
         tokenExpiracao,
         emailVerificado: false,
@@ -161,7 +162,7 @@ export class AuthService {
     return {
       data: { usuario: this.sanitize({ ...usuario, emailVerificado: true }), token: jwtToken },
       sucesso: true,
-      mensagem: 'E-mail confirmado com sucesso! Bem-vindo ao LouvorHub.',
+      mensagem: 'E-mail confirmado com sucesso! Bem-vindo ao RecPlay.',
       timestamp: new Date().toISOString(),
     };
   }

@@ -155,7 +155,7 @@
   justify-content: center;
   flex-shrink: 0;
 
-  .material-icons-outlined { font-size: 22px; color: #fff; }
+  .material-icons-outlined { font-size: 22px; color: var(--primary-on); }
 }
 
 .igreja-card-info {
@@ -305,7 +305,7 @@
     font-weight: 600;
     color: var(--text-primary);
 
-    .required { color: #EF4444; }
+    .required { color: var(--status-danger); }
   }
 
   .form-control {
@@ -431,13 +431,20 @@
   height: 38px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--primary), var(--primary-light));
-  color: #fff;
+  color: var(--primary-on);
   font-size: 13px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .membro-info {
@@ -469,11 +476,11 @@
   white-space: nowrap;
   flex-shrink: 0;
 
-  &.badge-ministro { background: #F3E8FF; color: #7C3AED; }
-  &.badge-pastor   { background: #FEF3C7; color: #92400E; }
-  &.badge-musico   { background: #D1FAE5; color: #065F46; }
-  &.badge-cantor   { background: #FCE7F3; color: #9D174D; }
-  &.badge-adm      { background: #DBEAFE; color: #1E40AF; }
+  &.badge-ministro { background: var(--role-ministro-bg); color: var(--role-ministro); }
+  &.badge-pastor   { background: var(--role-pastor-bg); color: var(--role-pastor); }
+  &.badge-musico   { background: var(--role-musico-bg); color: var(--role-musico); }
+  &.badge-cantor   { background: var(--role-cantor-bg); color: var(--role-cantor); }
+  &.badge-adm      { background: var(--role-admin-bg); color: var(--role-admin); }
 }
 
 .btn-remove-membro {
@@ -493,9 +500,9 @@
   .material-icons-outlined { font-size: 17px; }
 
   &:hover:not(:disabled) {
-    border-color: #EF4444;
-    color: #EF4444;
-    background: #FEF2F2;
+    border-color: var(--status-danger);
+    color: var(--status-danger);
+    background: var(--status-danger-bg);
   }
 
   &:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -509,7 +516,7 @@
   gap: 6px;
   padding: 10px 20px;
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-on);
   border: none;
   border-radius: var(--radius-md);
   font-size: 14px;
@@ -556,8 +563,8 @@
 
   .material-icons-outlined { font-size: 20px; flex-shrink: 0; }
 
-  &-success { background: #D1FAE5; color: #065F46; border: 1px solid #6EE7B7; }
-  &-error   { background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
+  &-success { background: var(--status-success-bg); color: var(--status-success); border: 1px solid var(--status-success-border); }
+  &-error   { background: var(--status-danger-bg); color: var(--status-danger); border: 1px solid var(--status-danger-border); }
 }
 
 // ─── Spinner ─────────────────────────────────────────────────────────────────

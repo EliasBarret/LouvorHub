@@ -5,6 +5,7 @@ import {
   MinLength,
   MaxLength,
   IsOptional,
+  Matches,
 } from 'class-validator';
 
 export class RegisterDto {
@@ -32,4 +33,11 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   ministerio?: string;
+
+  @ApiPropertyOptional({ description: 'Foto de perfil opcional em data URL JPEG' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80_000)
+  @Matches(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)
+  avatar?: string | null;
 }

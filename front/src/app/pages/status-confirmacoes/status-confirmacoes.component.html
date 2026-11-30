@@ -121,7 +121,13 @@
           @for (pm of visaoGeral.porMusico; track pm.usuario.id) {
             <div class="musico-card">
               <div class="musico-card-header">
-                <div class="musico-avatar">{{ pm.usuario.iniciais }}</div>
+                <div class="musico-avatar">
+                  @if (pm.usuario.avatar) {
+                    <img [src]="pm.usuario.avatar" [alt]="pm.usuario.nome" />
+                  } @else {
+                    {{ pm.usuario.iniciais }}
+                  }
+                </div>
                 <div>
                   <span class="musico-nome">{{ pm.usuario.nome }}</span>
                   <span class="musico-funcao">{{ pm.usuario.funcao }}</span>
