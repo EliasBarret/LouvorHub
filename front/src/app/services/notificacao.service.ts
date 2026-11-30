@@ -16,6 +16,16 @@ export interface NovasNotificacoesEvento {
 
 const POLLING_INTERVAL_MS = 30_000;
 
+/** Exibe o número de não lidas no ícone do app instalado (Badging API: iOS 16.4+ e desktop). */
+function atualizarBadgeDoApp(count: number): void {
+  const nav = navigator as Navigator & {
+    setAppBadge?: (contents?: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  };
+  const operacao = count > 0 ? nav.setAppBadge?.(count) : nav.clearAppBadge?.();
+  operacao?.catch(() => {});
+}
+
 @Injectable({ providedIn: 'root' })
 export class NotificacaoService {
   private readonly api = `${environment.apiUrl}/notificacoes`;
@@ -31,7 +41,9 @@ export class NotificacaoService {
   private _initialized = false;
   private _pollingSub?: Subscription;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    this.naoLidas$.subscribe(atualizarBadgeDoApp);
+  }
 
   /** Inicia o polling periódico. Chamar no ngOnInit do layout autenticado. */
   iniciarPolling(): void {
@@ -49,6 +61,8 @@ export class NotificacaoService {
     this._pollingSub = undefined;
     this._initialized = false;
     this._prevCount = 0;
+    // Ao sair da área logada (ex.: logout), o ícone do app não deve manter o contador do usuário.
+    this._naoLidas.next(0);
   }
 
   getNotificacoes(pagina = 0, tamanhoPagina = 20): Observable<ApiResponse<PageResponse<Notificacao>>> {

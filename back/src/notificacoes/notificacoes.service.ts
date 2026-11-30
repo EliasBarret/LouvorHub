@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TipoNotificacao } from '@prisma/client';
+import { PushService } from './push.service';
 
 @Injectable()
 export class NotificacoesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private push: PushService,
+  ) {}
 
   async getAll(userId: number, page = 0, size = 50) {
     const [notificacoes, total] = await this.prisma.$transaction([
@@ -48,9 +52,11 @@ export class NotificacoesService {
     referenciaId?: number,
     referenciaTipo?: string,
   ) {
-    return this.prisma.notificacao.create({
+    const notificacao = await this.prisma.notificacao.create({
       data: { usuarioId, titulo, mensagem, tipo, referenciaId, referenciaTipo },
     });
+    this.push.enviarNotificacao(notificacao);
+    return notificacao;
   }
 
   /** Cria notificação apenas se ainda não existe uma do mesmo tipo+repertório para o usuário (evita duplicatas). */

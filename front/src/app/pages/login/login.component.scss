@@ -1,5 +1,6 @@
 .login-wrapper {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -412,4 +413,22 @@
   margin-top: 4px;
 
   &:hover { color: var(--primary-dark); }
+}
+
+.install-app-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-light);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: color 0.2s;
+
+  .material-icons-outlined { font-size: 18px; }
+
+  &:hover { color: var(--text-primary); }
 }

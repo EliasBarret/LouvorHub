@@ -1,0 +1,42 @@
+.update-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 10000;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 14px;
+  background: var(--primary);
+  color: var(--primary-on);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.update-banner__icon {
+  font-size: 20px;
+}
+
+.update-banner__texto {
+  line-height: 1.35;
+}
+
+.update-banner__btn {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-on);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}

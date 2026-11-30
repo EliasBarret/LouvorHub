@@ -3,7 +3,7 @@
     <!-- Logo -->
     <div class="login-logo">
       <div class="logo-icon">
-        <img src="logo-recplay.png" alt="Logo oficial da igreja">
+        <img src="icons/icon-192x192.png" alt="Logo oficial da igreja">
       </div>
       <div class="logo-text">
         <span class="logo-name">RecPlay</span>
@@ -239,6 +239,13 @@
         <p class="email-sent-hint">Após o login, troque a senha em <strong>Meu Perfil → Alterar senha</strong>.</p>
         <button class="btn-login" (click)="switchMode('login')">Ir para o login</button>
       </div>
+    }
+
+    @if (!pwaInstall.emModoApp()) {
+      <a class="install-app-link" routerLink="/instalar">
+        <span class="material-icons-outlined">install_mobile</span>
+        Instalar o app no celular
+      </a>
     }
   </div>
 </div>

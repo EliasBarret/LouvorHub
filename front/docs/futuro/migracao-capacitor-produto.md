@@ -1,6 +1,8 @@
 # LouvorHub — Do Navegador para o Bolso
 ## Guia para Transformar o LouvorHub em Aplicativo de Celular
 
+> ⚠️ **Substituído em novembro/2026:** para não gerar custos com as lojas, o app passa a ser instalado direto pelo site (https://louvor-hub.vercel.app/instalar), sem App Store ou Google Play. Veja [app-instalavel-pwa.md](./app-instalavel-pwa.md). As seções sobre lojas e TestFlight abaixo não se aplicam mais.
+
 > **Para quem é este documento:** Líderes de ministério, pastores e todos os usuários do LouvorHub que querem entender o que vai mudar quando o aplicativo chegar ao celular.
 
 ---

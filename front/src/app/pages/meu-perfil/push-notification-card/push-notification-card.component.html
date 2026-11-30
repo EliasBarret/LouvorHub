@@ -1,0 +1,54 @@
+<section class="push-card">
+  <div class="push-card__heading">
+    <div class="push-card__icon">
+      <span class="material-icons-outlined">notifications_active</span>
+    </div>
+    <div>
+      <h3 class="push-card__title">Notificações no celular</h3>
+      <p class="push-card__subtitle">Avisos de escalas, aprovações e lembretes de culto, mesmo com o app fechado.</p>
+    </div>
+  </div>
+
+  <div class="push-card__content">
+    @switch (estado()) {
+      @case ('ios-instalar') {
+        <p class="push-card__info">No iPhone, as notificações funcionam no app instalado na Tela de Início.</p>
+        <a class="push-card__btn push-card__btn--outline" routerLink="/instalar">
+          <span class="material-icons-outlined">install_mobile</span>
+          Como instalar
+        </a>
+      }
+      @case ('ios-atualizar') {
+        <p class="push-card__info">Para receber notificações, atualize o iPhone para o iOS 16.4 ou superior.</p>
+      }
+      @case ('indisponivel') {
+        <p class="push-card__info">Este navegador não oferece notificações push. Instale o app ou use o Chrome, Edge, Firefox ou Safari atualizados.</p>
+      }
+      @case ('bloqueado') {
+        <p class="push-card__info push-card__info--aviso">
+          As notificações estão bloqueadas para o RecPlay. Libere nas configurações do navegador ou do celular e volte aqui.
+        </p>
+      }
+      @case ('ativo') {
+        <span class="push-card__status">
+          <span class="material-icons-outlined">check_circle</span>
+          Ativadas neste aparelho
+        </span>
+        <button type="button" class="push-card__btn push-card__btn--outline" [disabled]="processando()" (click)="desativar()">
+          Desativar
+        </button>
+      }
+      @default {
+        <p class="push-card__info">Ative para ser avisado neste aparelho.</p>
+        <button type="button" class="push-card__btn push-card__btn--primary" [disabled]="processando()" (click)="ativar()">
+          <span class="material-icons-outlined">notifications</span>
+          Ativar notificações
+        </button>
+      }
+    }
+  </div>
+
+  @if (erro()) {
+    <p class="push-card__erro">{{ erro() }}</p>
+  }
+</section>

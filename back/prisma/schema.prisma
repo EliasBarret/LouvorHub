@@ -35,6 +35,7 @@ model Usuario {
   aprovacoes       AprovacaoRepertorio[]
   escalacoes       EscalacaoMusico[]
   notificacoes     Notificacao[]
+  inscricoesPush   InscricaoPush[]
 
   @@map("usuarios")
 }
@@ -297,4 +298,20 @@ model Notificacao {
   referenciaTipo String?         @map("referencia_tipo")
 
   @@map("notificacoes")
+}
+
+// ─── Inscrições de Web Push (notificações no celular/navegador) ──────────────
+
+model InscricaoPush {
+  id        Int      @id @default(autoincrement())
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuarioId Int      @map("usuario_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?  @map("user_agent")
+  criadoEm  DateTime @default(now()) @map("criado_em")
+
+  @@index([usuarioId])
+  @@map("inscricoes_push")
 }

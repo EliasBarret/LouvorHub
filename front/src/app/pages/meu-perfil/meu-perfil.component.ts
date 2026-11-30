@@ -6,10 +6,11 @@ import { AuthService } from '../../services/auth.service';
 import { UsuarioService } from '../../services/usuario.service';
 import { AvatarService } from '../../services/avatar.service';
 import { Usuario, PerfilStats } from '../../models';
+import { PushNotificationCardComponent } from './push-notification-card/push-notification-card.component';
 
 @Component({
   selector: 'app-meu-perfil',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, PushNotificationCardComponent],
   templateUrl: './meu-perfil.component.html',
   styleUrl: './meu-perfil.component.scss'
 })
@@ -38,10 +39,10 @@ export class MeuPerfilComponent implements OnInit {
     'Voz', 'Flauta', 'Saxofone', 'Trompete', 'Violino', 'Percussão',
   ];
 
-  stats: { label: string; value: number }[] = [
-    { label: 'Cultos participados', value: 0 },
-    { label: 'Músicas confirmadas', value: 0 },
-    { label: 'Repertórios', value: 0 },
+  stats: { label: string; value: number; icon: string }[] = [
+    { label: 'Cultos participados', value: 0, icon: 'event_available' },
+    { label: 'Músicas confirmadas', value: 0, icon: 'library_music' },
+    { label: 'Repertórios', value: 0, icon: 'queue_music' },
   ];
 
   constructor(
@@ -59,9 +60,9 @@ export class MeuPerfilComponent implements OnInit {
     });
     this.usuarioService.getPerfilStats().subscribe(s => {
       this.stats = [
-        { label: 'Cultos participados', value: s.cultosParticipados },
-        { label: 'Músicas confirmadas', value: s.musicasConfirmadas },
-        { label: 'Repertórios', value: s.repertorios },
+        { label: 'Cultos participados', value: s.cultosParticipados, icon: 'event_available' },
+        { label: 'Músicas confirmadas', value: s.musicasConfirmadas, icon: 'library_music' },
+        { label: 'Repertórios', value: s.repertorios, icon: 'queue_music' },
       ];
     });
     this.pwForm = this.fb.group({

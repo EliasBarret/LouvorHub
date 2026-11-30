@@ -1,5 +1,7 @@
 # LouvorHub — Documentação Técnica: Migração para App Nativo com Capacitor
 
+> ⚠️ **Substituído em novembro/2026:** por restrição de custo, a distribuição adotada é o PWA instalável descrito em [app-instalavel-pwa.md](./app-instalavel-pwa.md). Este documento fica como referência caso a publicação nas lojas volte a ser considerada.
+
 > **Status:** Planejamento  
 > **Tecnologia-alvo:** Capacitor 6 + Angular 19  
 > **Plataformas:** iOS 16+ / Android 10+ (API 29+)  

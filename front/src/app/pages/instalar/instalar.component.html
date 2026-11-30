@@ -1,0 +1,125 @@
+<div class="instalar-wrapper">
+  <div class="instalar-card">
+    <div class="instalar-logo">
+      <div class="logo-icon">
+        <img src="icons/icon-192x192.png" alt="Logo oficial da igreja">
+      </div>
+      <div class="logo-text">
+        <span class="logo-name">RecPlay</span>
+        <span class="logo-subtitle">MINISTÉRIO</span>
+      </div>
+    </div>
+
+    @if (pwa.emModoApp()) {
+      <div class="estado">
+        <div class="estado-icon estado-icon--sucesso">
+          <span class="material-icons-outlined">check_circle</span>
+        </div>
+        <h1 class="instalar-title">Você já está no app</h1>
+        <p class="instalar-desc">O RecPlay está instalado neste aparelho.</p>
+        <a class="btn-primary" routerLink="/">Ir para o início</a>
+      </div>
+    } @else if (pwa.instaladoAgora()) {
+      <div class="estado">
+        <div class="estado-icon estado-icon--sucesso">
+          <span class="material-icons-outlined">check_circle</span>
+        </div>
+        <h1 class="instalar-title">App instalado!</h1>
+        <p class="instalar-desc">
+          Abra o <strong>RecPlay</strong> pela tela inicial ou pela lista de apps do seu aparelho e entre com seu e-mail e senha.
+        </p>
+      </div>
+    } @else if (pwa.navegadorInterno) {
+      <div class="estado">
+        <div class="estado-icon estado-icon--aviso">
+          <span class="material-icons-outlined">open_in_browser</span>
+        </div>
+        <h1 class="instalar-title">Abra no navegador</h1>
+        <p class="instalar-desc">
+          Este link foi aberto dentro de outro aplicativo, que não permite instalar apps.
+          Toque no menu (<strong>⋮</strong> ou <strong>•••</strong>) e escolha <strong>Abrir no navegador</strong>,
+          ou copie o link e cole no {{ pwa.plataforma === 'ios' ? 'Safari' : 'Chrome' }}.
+        </p>
+        <button type="button" class="btn-secondary" (click)="copiarLink()">
+          <span class="material-icons-outlined">{{ linkCopiado() ? 'check' : 'content_copy' }}</span>
+          {{ linkCopiado() ? 'Link copiado' : 'Copiar link' }}
+        </button>
+        <p class="link-texto">{{ linkInstalacao }}</p>
+      </div>
+    } @else {
+      <div class="instalar-header">
+        <h1 class="instalar-title">Instale o RecPlay no seu celular</h1>
+        <p class="instalar-desc">Gratuito e sem loja de aplicativos. O app fica na sua tela inicial e abre em tela cheia.</p>
+      </div>
+
+      <ul class="beneficios">
+        <li><span class="material-icons-outlined">touch_app</span>Acesso com um toque, direto da tela inicial</li>
+        <li><span class="material-icons-outlined">notifications_active</span>Avisos de escalas, aprovações e lembretes de culto</li>
+        <li><span class="material-icons-outlined">autorenew</span>Sempre atualizado, sem precisar baixar de novo</li>
+      </ul>
+
+      @if (pwa.plataforma === 'ios') {
+        <ol class="passos">
+          <li>
+            <span class="passo-num">1</span>
+            <span>
+              Toque em <strong>Compartilhar</strong> <span class="material-icons-outlined inline-icon">ios_share</span>
+              na barra do {{ pwa.iosForaDoSafari ? 'navegador' : 'Safari' }}. Se não aparecer, toque antes em <strong>•••</strong>.
+            </span>
+          </li>
+          <li>
+            <span class="passo-num">2</span>
+            <span>Role as opções e escolha <strong>Adicionar à Tela de Início</strong> <span class="material-icons-outlined inline-icon">add_box</span>.</span>
+          </li>
+          <li>
+            <span class="passo-num">3</span>
+            <span>Toque em <strong>Adicionar</strong>. Depois, abra o RecPlay pela tela inicial e entre com seu e-mail e senha.</span>
+          </li>
+        </ol>
+        @if (pwa.iosForaDoSafari) {
+          <p class="dica">Não encontrou a opção? Abra este link no <strong>Safari</strong>.</p>
+        }
+      } @else if (pwa.podeInstalar()) {
+        <button type="button" class="btn-primary" [disabled]="instalando()" (click)="instalar()">
+          <span class="material-icons-outlined">install_mobile</span>
+          Instalar app
+        </button>
+      } @else if (pwa.plataforma === 'android') {
+        <ol class="passos">
+          <li>
+            <span class="passo-num">1</span>
+            <span>Toque no menu <strong>⋮</strong> do Chrome, no canto superior direito.</span>
+          </li>
+          <li>
+            <span class="passo-num">2</span>
+            <span>Escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</span>
+          </li>
+          <li>
+            <span class="passo-num">3</span>
+            <span>Confirme em <strong>Instalar</strong>. O RecPlay aparecerá junto com os seus apps.</span>
+          </li>
+        </ol>
+        <p class="dica">Quando o Chrome liberar, um botão <strong>Instalar app</strong> aparecerá aqui. Enquanto isso, use o passo a passo acima.</p>
+      } @else {
+        <ol class="passos">
+          <li>
+            <span class="passo-num">1</span>
+            <span>
+              No Chrome ou no Edge, clique no ícone de instalação <span class="material-icons-outlined inline-icon">install_desktop</span>
+              na barra de endereço.
+            </span>
+          </li>
+          <li>
+            <span class="passo-num">2</span>
+            <span>Ou abra o menu do navegador e procure a opção <strong>Instalar</strong>.</span>
+          </li>
+        </ol>
+        <p class="dica">Para instalar no celular, abra <strong>{{ linkInstalacao }}</strong> no aparelho.</p>
+      }
+    }
+
+    @if (!pwa.emModoApp()) {
+      <a class="link-continuar" routerLink="/">Continuar no navegador</a>
+    }
+  </div>
+</div>

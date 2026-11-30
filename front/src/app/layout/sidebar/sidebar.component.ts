@@ -1,8 +1,10 @@
-import { Component, OnInit, input, output } from '@angular/core';
+import { Component, OnInit, inject, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MockApiService } from '../../services/mock-api.service';
 import { AuthService } from '../../services/auth.service';
+import { PwaInstallService } from '../../services/pwa-install.service';
+import { PushNotificationService } from '../../services/push-notification.service';
 import { Perfil, Usuario } from '../../models';
 
 interface NavChild {
@@ -17,6 +19,8 @@ interface NavItem {
   route?: string;
   perfisPermitidos?: Perfil[];
   children?: NavChild[];
+  /** Exibido apenas quando o sistema está aberto no navegador (não no app instalado). */
+  somenteNavegador?: boolean;
 }
 
 @Component({
@@ -46,7 +50,11 @@ export class SidebarComponent implements OnInit {
     },
     { label: 'Igrejas',      icon: 'church',             route: '/igrejas',      perfisPermitidos: ['ADM'] },
     { label: 'Cultos',       icon: 'calendar_today',     route: '/cultos',       perfisPermitidos: ['ADM', 'Pastor', 'Ministro'] },
+    { label: 'Instalar app', icon: 'install_mobile',     route: '/instalar',     somenteNavegador: true },
   ];
+
+  private readonly pwaInstall = inject(PwaInstallService);
+  private readonly pushService = inject(PushNotificationService);
 
   usuario: Usuario | null = null;
   expandedGroups = new Set<string>();
@@ -61,8 +69,9 @@ export class SidebarComponent implements OnInit {
 
   get navItems(): NavItem[] {
     return this.allNavItems.filter(item =>
-      !item.perfisPermitidos ||
-      (this.usuario?.perfil && item.perfisPermitidos.includes(this.usuario.perfil))
+      !(item.somenteNavegador && this.pwaInstall.emModoApp()) &&
+      (!item.perfisPermitidos ||
+      (this.usuario?.perfil && item.perfisPermitidos.includes(this.usuario.perfil)))
     );
   }
 
@@ -90,6 +99,8 @@ export class SidebarComponent implements OnInit {
   }
 
   logout(): void {
+    // Saída explícita: este aparelho deixa de receber push do usuário (o back limpa a inscrição no próximo envio).
+    this.pushService.cancelarInscricaoLocal();
     this.authService.logout();
   }
 }

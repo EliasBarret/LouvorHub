@@ -1,0 +1,141 @@
+:host {
+  display: block;
+  margin-top: 20px;
+}
+
+.push-card {
+  padding: 24px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.push-card__heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.push-card__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  color: var(--accent-gold);
+  background: var(--accent-beige-light);
+
+  .material-icons-outlined {
+    font-size: 20px;
+  }
+}
+
+.push-card__title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.15px;
+  color: var(--text-primary);
+}
+
+.push-card__subtitle {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.push-card__content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.push-card__info {
+  flex: 1 1 240px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.push-card__info--aviso {
+  color: var(--status-warning);
+}
+
+.push-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--status-success);
+
+  .material-icons-outlined {
+    font-size: 20px;
+  }
+}
+
+.push-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+
+  .material-icons-outlined {
+    font-size: 18px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.push-card__btn--primary {
+  background: var(--primary);
+  color: var(--primary-on);
+
+  &:hover:not(:disabled) {
+    background: var(--primary-dark);
+  }
+}
+
+.push-card__btn--outline {
+  border: 1px solid var(--border-color);
+  background: var(--bg-white);
+  color: var(--text-secondary);
+
+  &:hover:not(:disabled) {
+    border-color: var(--primary);
+    color: var(--text-primary);
+  }
+}
+
+.push-card__erro {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--status-danger);
+}
+
+@media (max-width: 600px) {
+  .push-card {
+    padding: 20px 16px;
+  }
+
+  .push-card__btn {
+    width: 100%;
+  }
+}

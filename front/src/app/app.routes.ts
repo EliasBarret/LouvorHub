@@ -15,12 +15,14 @@ import { AprovacoesComponent } from './pages/aprovacoes/aprovacoes.component';
 import { GestaoIgrejasComponent } from './pages/gestao-igrejas/gestao-igrejas.component';
 import { GestaoCultosComponent } from './pages/gestao-cultos/gestao-cultos.component';
 import { CalendarioComponent } from './pages/calendario/calendario.component';
+import { InstalarComponent } from './pages/instalar/instalar.component';
 import { authGuard } from './guards/auth.guard';
 import { musicaAdminGuard } from './guards/perfil.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'verificar-email', component: VerificarEmailComponent },
+  { path: 'instalar', component: InstalarComponent },
   {
     path: '',
     component: MainLayoutComponent,

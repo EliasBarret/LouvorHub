@@ -106,6 +106,7 @@ src/
 |------|------------|-----------|-------------------|
 | `/login` | LoginComponent | ❌ | — |
 | `/verificar-email` | VerificarEmailComponent | ❌ | — |
+| `/instalar` | InstalarComponent | ❌ | — |
 | `/inicio` | HomeComponent | ✅ | Qualquer |
 | `/repertorios` | RepertoriosComponent | ✅ | Qualquer |
 | `/repertorios/novo` | CadastroRepertorioComponent | ✅ | Qualquer |
@@ -213,6 +214,27 @@ src/
 | `TiposCultoService` | CRUD de tipos de culto |
 | `MockApiService` | Facade agregador de serviços para componentes |
 | `ThemeService` | Gerenciamento de tema |
+| `PwaInstallService` | Detecção de plataforma/modo app e diálogo de instalação (`beforeinstallprompt`) |
+| `PwaUpdateService` | Detecção de novas versões publicadas (aviso "Atualizar") |
+| `PushNotificationService` | Ativação/desativação de notificações push e navegação ao tocar na notificação |
+
+---
+
+## 📱 App instalável (PWA)
+
+O sistema pode ser instalado no celular (Android e iOS) e no computador direto pelo site, sem lojas e sem custo. O link para divulgar é **`/instalar`** (ex.: `https://louvor-hub.vercel.app/instalar`).
+
+- **Android / Chrome / Edge:** botão **Instalar app** (o Chrome instala um WebAPK, que aparece junto com os apps do celular).
+- **iPhone / iPad:** Safari → **Compartilhar** → **Adicionar à Tela de Início**. O app instalado não compartilha login com o Safari.
+- **Atualizações:** cada deploy na Vercel gera uma nova versão; o app exibe o aviso **Nova versão disponível → Atualizar**.
+- **Offline:** o app abre sem internet (shell em cache), mas os dados continuam vindo da API.
+- **Notificações push:** ativadas em **Meu Perfil → Notificações no celular** ou pelo convite exibido no app instalado. No iPhone exigem iOS 16.4+ com o app instalado.
+
+Arquivos principais: `ngsw-config.json` (cache do service worker, ativo apenas no build de produção), `public/manifest.webmanifest`, `public/icons/` e os headers de cache em `vercel.json`. Para testar localmente: `ng build` e sirva `dist/louvorhub/browser` em `http://localhost` (o service worker exige HTTPS ou localhost).
+
+> **Reversão de emergência:** para desativar o service worker em todos os aparelhos, publique o `safety-worker.js` gerado no build como `ngsw-worker.js`.
+
+Plano e decisões: [docs/futuro/app-instalavel-pwa.md](docs/futuro/app-instalavel-pwa.md).
 
 ---
 
@@ -334,6 +356,7 @@ src/
 |-------|-----------|-----------|---------------|
 | `/login` | LoginComponent | ❌ | — |
 | `/verificar-email` | VerificarEmailComponent | ❌ | — |
+| `/instalar` | InstalarComponent | ❌ | — |
 | `/inicio` | HomeComponent | ✅ | Any |
 | `/repertorios` | RepertoriosComponent | ✅ | Any |
 | `/repertorios/novo` | CadastroRepertorioComponent | ✅ | Any |
@@ -441,6 +464,27 @@ src/
 | `TiposCultoService` | Worship service type CRUD |
 | `MockApiService` | Service aggregator facade for components |
 | `ThemeService` | Theme management |
+| `PwaInstallService` | Platform/installed-mode detection and install dialog (`beforeinstallprompt`) |
+| `PwaUpdateService` | Detects newly deployed versions ("Update" prompt) |
+| `PushNotificationService` | Enables/disables push notifications and navigates on notification click |
+
+---
+
+## 📱 Installable app (PWA)
+
+The system can be installed on phones (Android and iOS) and desktops straight from the website, with no app stores and no cost. The link to share is **`/instalar`** (e.g. `https://louvor-hub.vercel.app/instalar`).
+
+- **Android / Chrome / Edge:** **Instalar app** button (Chrome installs a WebAPK that shows up with the phone's apps).
+- **iPhone / iPad:** Safari → **Share** → **Add to Home Screen**. The installed app does not share the login with Safari.
+- **Updates:** every Vercel deploy creates a new version; the app shows a **new version available → Update** prompt.
+- **Offline:** the app opens without internet (cached shell), but data still comes from the API.
+- **Push notifications:** enabled in **Meu Perfil → Notificações no celular** or through the prompt shown in the installed app. On iPhone they require iOS 16.4+ with the app installed.
+
+Key files: `ngsw-config.json` (service worker caching, production builds only), `public/manifest.webmanifest`, `public/icons/` and the cache headers in `vercel.json`. To test locally: run `ng build` and serve `dist/louvorhub/browser` on `http://localhost` (service workers require HTTPS or localhost).
+
+> **Emergency rollback:** to disable the service worker on every device, deploy the build's `safety-worker.js` as `ngsw-worker.js`.
+
+Plan and decisions: [docs/futuro/app-instalavel-pwa.md](docs/futuro/app-instalavel-pwa.md).
 
 ---
 

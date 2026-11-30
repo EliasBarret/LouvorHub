@@ -1,0 +1,20 @@
+@if (visivel()) {
+  <div class="push-convite" role="dialog" aria-labelledby="push-convite-titulo">
+    <div class="push-convite__icon">
+      <span class="material-icons-outlined">notifications_active</span>
+    </div>
+    <div class="push-convite__body">
+      <span class="push-convite__titulo" id="push-convite-titulo">Ativar notificações?</span>
+      <span class="push-convite__texto">Receba avisos de escalas e lembretes de culto mesmo com o app fechado.</span>
+      @if (erro()) {
+        <span class="push-convite__erro">{{ erro() }}</span>
+      }
+      <div class="push-convite__acoes">
+        <button type="button" class="push-convite__btn push-convite__btn--ghost" (click)="dispensar()">Agora não</button>
+        <button type="button" class="push-convite__btn push-convite__btn--primary" [disabled]="processando()" (click)="ativar()">
+          Ativar
+        </button>
+      </div>
+    </div>
+  </div>
+}

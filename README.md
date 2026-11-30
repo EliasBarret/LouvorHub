@@ -53,7 +53,7 @@ Imagine o seguinte cenário de uma semana típica numa igreja:
 - Cada membro acessa o sistema com **login e senha**, com verificação de e-mail
 - Cada pessoa vê apenas o que é relevante para o seu **papel** (pastor, ministro, músico, cantor)
 - Funciona em qualquer dispositivo — computador, celular ou tablet
-- **Não precisa instalar nada** — é tudo pelo navegador
+- **Não precisa de loja de aplicativos** — funciona pelo navegador e também pode ser instalado como app no celular (Android e iPhone), direto pelo site, com notificações push
 
 ---
 
@@ -182,7 +182,7 @@ Picture a typical week at a church:
 - Every member logs in with **email and password**, with email verification
 - Each person sees only what's relevant to their **role** (pastor, worship leader, musician, singer)
 - Works on any device — desktop, phone, or tablet
-- **No installation required** — everything runs in the browser
+- **No app store needed** — runs in the browser and can also be installed as an app on phones (Android and iPhone) straight from the website, with push notifications
 
 ---
 

@@ -53,6 +53,11 @@ SMTP_USER="seu@email.com"
 SMTP_PASS="sua_senha_de_app"
 EMAIL_FROM="LouvorHub <seu@email.com>"
 FRONTEND_URL="http://localhost:4200"
+
+# Notificações push (opcional; gere com: npx web-push generate-vapid-keys)
+VAPID_PUBLIC_KEY="..."
+VAPID_PRIVATE_KEY="..."
+VAPID_SUBJECT="mailto:contato@suaigreja.com.br"
 ```
 
 ### 3. Gerar o Prisma Client
@@ -70,6 +75,8 @@ npx prisma migrate deploy
 # Desenvolvimento (com reset)
 npx prisma migrate dev --name init
 ```
+
+> ⚠️ **Banco de produção:** as migrações até `20260420_*` foram aplicadas manualmente pelo SQL Editor do Supabase. Em 30/11/2026 elas foram registradas como aplicadas (`prisma migrate resolve --applied`), e desde então novas migrações entram com `npx prisma migrate deploy`. **Nunca rode `prisma db push` nem `prisma migrate dev` contra produção:** o banco tem diferenças em relação ao `schema.prisma` (colunas `timestamptz`, regras das chaves estrangeiras e uma tabela `teste`) que seriam alteradas ou apagadas. Use `npx prisma migrate status` para conferir. A pasta `20260418_add_musicas` é um script de carga de músicas, não uma migração de estrutura, e não é executada.
 
 ### 5. Iniciar o servidor
 
@@ -233,8 +240,13 @@ Authorization: Bearer <JWT_TOKEN>
 | GET | `/nao-lidas/count` | Contagem de não lidas |
 | PATCH | `/marcar-todas-lidas` | Marcar todas como lidas |
 | PATCH | `/:id/lida` | Marcar notificação como lida |
+| GET | `/push/chave-publica` | Chave pública VAPID (`null` se o push estiver desativado) |
+| POST | `/push/inscricoes` | Registrar o aparelho para notificações push (corpo: `PushSubscription.toJSON()`) |
+| DELETE | `/push/inscricoes` | Parar de receber push no aparelho (corpo: `{ endpoint }`) |
 
 **Tipos de notificação**: `escalacao`, `confirmacao`, `aviso`, `sistema`, `lembrete_culto`, `lembrete_culto_hora`, `repertorio_alterado`, `repertorio_aprovado`, `repertorio_reprovado`, `repertorio_pendente_aprovacao`, `confirmacao_pendente`, `musico_confirmou`
+
+**Notificações push (Web Push):** toda notificação criada também é enviada por push aos aparelhos inscritos do usuário, inclusive os lembretes agendados. O envio é gratuito (VAPID + serviços de push dos navegadores) e fica desativado enquanto `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` não estiverem configuradas. Só são aceitos endpoints dos serviços de push conhecidos (Google, Apple, Mozilla e Microsoft), e inscrições expiradas (404/410) são removidas automaticamente.
 
 ---
 
@@ -435,6 +447,11 @@ SMTP_USER="your@email.com"
 SMTP_PASS="your_app_password"
 EMAIL_FROM="LouvorHub <your@email.com>"
 FRONTEND_URL="http://localhost:4200"
+
+# Push notifications (optional; generate with: npx web-push generate-vapid-keys)
+VAPID_PUBLIC_KEY="..."
+VAPID_PRIVATE_KEY="..."
+VAPID_SUBJECT="mailto:contact@yourchurch.org"
 ```
 
 ### 3. Generate Prisma Client
@@ -452,6 +469,8 @@ npx prisma migrate deploy
 # Development (with reset)
 npx prisma migrate dev --name init
 ```
+
+> ⚠️ **Production database:** migrations up to `20260420_*` were applied manually through the Supabase SQL Editor. On 2026-11-30 they were recorded as applied (`prisma migrate resolve --applied`), and new migrations are applied with `npx prisma migrate deploy` from then on. **Never run `prisma db push` or `prisma migrate dev` against production:** the database differs from `schema.prisma` (`timestamptz` columns, foreign key rules and a `teste` table), and those commands would alter or drop them. Use `npx prisma migrate status` to check. The `20260418_add_musicas` folder is a song seed script, not a schema migration, and is not executed.
 
 ### 5. Start the server
 
@@ -615,8 +634,13 @@ Authorization: Bearer <JWT_TOKEN>
 | GET | `/nao-lidas/count` | Count unread notifications |
 | PATCH | `/marcar-todas-lidas` | Mark all as read |
 | PATCH | `/:id/lida` | Mark notification as read |
+| GET | `/push/chave-publica` | VAPID public key (`null` when push is disabled) |
+| POST | `/push/inscricoes` | Register the device for push notifications (body: `PushSubscription.toJSON()`) |
+| DELETE | `/push/inscricoes` | Stop push notifications on the device (body: `{ endpoint }`) |
 
 **Notification types**: `escalacao`, `confirmacao`, `aviso`, `sistema`, `lembrete_culto`, `lembrete_culto_hora`, `repertorio_alterado`, `repertorio_aprovado`, `repertorio_reprovado`, `repertorio_pendente_aprovacao`, `confirmacao_pendente`, `musico_confirmou`
+
+**Push notifications (Web Push):** every notification created is also pushed to the user's subscribed devices, including scheduled reminders. Delivery is free (VAPID + the browsers' push services) and stays disabled until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Only endpoints from known push services (Google, Apple, Mozilla and Microsoft) are accepted, and expired subscriptions (404/410) are removed automatically.
 
 ---
 

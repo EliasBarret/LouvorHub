@@ -3,21 +3,27 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
 import { RouterOutlet } from '@angular/router';
 import { NotificacaoService } from '../../services/notificacao.service';
+import { PushNotificationService } from '../../services/push-notification.service';
 import { PostNotificationToastComponent } from './post-notification-toast/post-notification-toast.component';
+import { PushConviteComponent } from './push-convite/push-convite.component';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [SidebarComponent, TopbarComponent, RouterOutlet, PostNotificationToastComponent],
+  imports: [SidebarComponent, TopbarComponent, RouterOutlet, PostNotificationToastComponent, PushConviteComponent],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss'
 })
 export class MainLayoutComponent implements OnInit, OnDestroy {
   sidebarOpen = signal(false);
 
-  constructor(private notificacaoService: NotificacaoService) {}
+  constructor(
+    private notificacaoService: NotificacaoService,
+    private pushService: PushNotificationService,
+  ) {}
 
   ngOnInit(): void {
     this.notificacaoService.iniciarPolling();
+    this.pushService.sincronizar();
   }
 
   ngOnDestroy(): void {
