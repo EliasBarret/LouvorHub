@@ -6,6 +6,7 @@ import { AuthService } from '../../services/auth.service';
 import { PwaInstallService } from '../../services/pwa-install.service';
 import { PushNotificationService } from '../../services/push-notification.service';
 import { Perfil, Usuario } from '../../models';
+import { perfisMusica } from '../../guards/perfil.guard';
 
 interface NavChild {
   label: string;
@@ -42,7 +43,7 @@ export class SidebarComponent implements OnInit {
     {
       label: 'Músicas',
       icon: 'library_music',
-      perfisPermitidos: ['ADM', 'Pastor', 'Ministro'],
+      perfisPermitidos: perfisMusica,
       children: [
         { label: 'Cadastrar Nova Música', icon: 'add_circle_outline', route: '/musicas/nova' },
         { label: 'Editar Música',         icon: 'edit_note',          route: '/musicas' },

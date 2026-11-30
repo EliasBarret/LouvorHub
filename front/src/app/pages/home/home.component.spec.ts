@@ -1,0 +1,46 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { MockApiService } from '../../services/mock-api.service';
+import { HomeComponent } from './home.component';
+
+describe('HomeComponent - minhas escalações', () => {
+  let api: jasmine.SpyObj<MockApiService>;
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj('MockApiService', ['getUsuarioLogado', 'getStats', 'getEscalacoes']);
+    TestBed.configureTestingModule({
+      imports: [HomeComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { somenteEscalacoes: true } } } },
+        { provide: MockApiService, useValue: api },
+      ],
+    });
+  });
+
+  it('mostra as próximas escalações sem carregar os dados do início', () => {
+    api.getEscalacoes.and.returnValue(of({
+      data: [{ id: 1, repertorioId: 7, mes: 'DEZ', dia: 2, titulo: 'Culto', totalMusicas: 1, totalParticipacoes: 1, horario: '19:00' }],
+      sucesso: true, mensagem: '', timestamp: '',
+    }));
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Culto');
+    expect(fixture.nativeElement.querySelector('a.escalacao-card').getAttribute('href')).toBe('/repertorios/7');
+    expect(api.getStats).not.toHaveBeenCalled();
+    expect(api.getUsuarioLogado).not.toHaveBeenCalled();
+  });
+
+  it('distingue lista vazia de erro', () => {
+    api.getEscalacoes.and.returnValue(of({ data: [], sucesso: true, mensagem: '', timestamp: '' }));
+    const vazio = TestBed.createComponent(HomeComponent);
+    vazio.detectChanges();
+    expect(vazio.nativeElement.textContent).toContain('Você não tem próximas escalações.');
+
+    api.getEscalacoes.and.returnValue(throwError(() => new Error('falha')));
+    const erro = TestBed.createComponent(HomeComponent);
+    erro.detectChanges();
+    expect(erro.nativeElement.querySelector('[role="alert"]').textContent).toContain('Não foi possível');
+  });
+});

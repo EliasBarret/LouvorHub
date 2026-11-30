@@ -30,6 +30,7 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'inicio', pathMatch: 'full' },
       { path: 'inicio', component: HomeComponent },
+      { path: 'escalacoes', component: HomeComponent, data: { somenteEscalacoes: true } },
       { path: 'repertorios', component: RepertoriosComponent },
       { path: 'repertorios/novo', component: CadastroRepertorioComponent },
       { path: 'repertorios/:id/editar', component: CadastroRepertorioComponent },

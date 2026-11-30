@@ -6,10 +6,11 @@ import { NotificacaoService } from '../../services/notificacao.service';
 import { PushNotificationService } from '../../services/push-notification.service';
 import { PostNotificationToastComponent } from './post-notification-toast/post-notification-toast.component';
 import { PushConviteComponent } from './push-convite/push-convite.component';
+import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [SidebarComponent, TopbarComponent, RouterOutlet, PostNotificationToastComponent, PushConviteComponent],
+  imports: [SidebarComponent, TopbarComponent, RouterOutlet, PostNotificationToastComponent, PushConviteComponent, BottomNavComponent],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss'
 })

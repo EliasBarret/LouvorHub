@@ -108,6 +108,7 @@ src/
 | `/verificar-email` | VerificarEmailComponent | ❌ | — |
 | `/instalar` | InstalarComponent | ❌ | — |
 | `/inicio` | HomeComponent | ✅ | Qualquer |
+| `/escalacoes` | HomeComponent (minhas escalações) | ✅ | Qualquer |
 | `/repertorios` | RepertoriosComponent | ✅ | Qualquer |
 | `/repertorios/novo` | CadastroRepertorioComponent | ✅ | Qualquer |
 | `/repertorios/:id/editar` | CadastroRepertorioComponent | ✅ | Qualquer |
@@ -136,6 +137,10 @@ src/
 ---
 
 ## 👥 Perfis e Acesso
+
+Em celulares, a navegação inferior oferece atalhos para início, agenda, escalações e repertórios.
+O quinto atalho é Músicas para ADM, Pastor e Ministro; para Músico e Cantor, é Meu perfil.
+O menu lateral continua disponível para as demais opções.
 
 | Perfil | Acesso |
 |--------|--------|

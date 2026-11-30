@@ -93,6 +93,12 @@
     font-size: 1rem;
   }
 
+  @media (max-width: 768px) {
+    .pn-toast {
+      bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
   &:hover {
     background: var(--border-light);
     color: var(--text-secondary);

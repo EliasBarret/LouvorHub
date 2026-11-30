@@ -1,4 +1,5 @@
 <div class="home-page">
+  @if (!somenteEscalacoes) {
   <!-- Greeting -->
   <div class="greeting-section">
     <h1 class="greeting-title">Paz, {{ usuario?.primeiroNome }}.</h1>
@@ -37,16 +38,26 @@
     }
   </div>
 
+  }
   <!-- Escalações Section -->
   <div class="escalacoes-section">
     <div class="escalacoes-header">
       <h2 class="escalacoes-title">Minhas escalações</h2>
-      <a class="ver-todas" href="#">Ver todas <span class="material-icons-outlined arrow">arrow_forward</span></a>
+      @if (!somenteEscalacoes) {
+        <a class="ver-todas" routerLink="/escalacoes">Ver todas <span class="material-icons-outlined arrow">arrow_forward</span></a>
+      }
     </div>
 
     <div class="escalacoes-list">
+      @if (carregandoEscalacoes) {
+        <p class="escalacoes-status" role="status">Carregando escalações...</p>
+      } @else if (erroEscalacoes) {
+        <p class="escalacoes-status" role="alert">Não foi possível carregar suas escalações.</p>
+      } @else if (escalacoes.length === 0) {
+        <p class="escalacoes-status">Você não tem próximas escalações.</p>
+      }
       @for (esc of escalacoes; track esc.id) {
-        <div class="escalacao-card" [routerLink]="['/repertorios', esc.repertorioId]" style="cursor:pointer">
+        <a class="escalacao-card" [routerLink]="['/repertorios', esc.repertorioId]">
           <div class="escalacao-date">
             <span class="escalacao-month">{{ esc.mes }}</span>
             <span class="escalacao-day">{{ esc.dia }}</span>
@@ -62,7 +73,7 @@
           <span class="escalacao-arrow">
             <span class="material-icons-outlined">arrow_forward</span>
           </span>
-        </div>
+        </a>
       }
     </div>
   </div>

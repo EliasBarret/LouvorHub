@@ -1,0 +1,49 @@
+<nav class="bottom-nav" aria-label="Navegação principal">
+  <a class="nav-link" routerLink="/inicio" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+    <span class="nav-icon logo-icon"><img src="icons/icon-192x192.png" alt="" /></span>
+    <span>Início</span>
+  </a>
+  <a class="nav-link" routerLink="/calendario" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7.5 3v4M16.5 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01M16 17.5h.01" />
+      </svg>
+    </span>
+    <span>Agenda</span>
+  </a>
+  <a class="nav-link" routerLink="/escalacoes" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 5h12M8 12h12M8 19h12M3.5 5h.01M3.5 12h.01M3.5 19h.01" /><path d="m2.8 5 1 1 1.8-2M2.8 12l1 1 1.8-2M2.8 19l1 1 1.8-2" />
+      </svg>
+    </span>
+    <span>Escalas</span>
+  </a>
+  <a class="nav-link" routerLink="/repertorios" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 5.5h9M4 10h9M4 14.5h6M18 5v10.5" /><path d="m18 5 3-1v3l-3 1" /><circle cx="16" cy="17" r="2" />
+      </svg>
+    </span>
+    <span>Repertório</span>
+  </a>
+  @if (podeAcessarMusicas) {
+    <a class="nav-link" routerLink="/musicas" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <span class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l10-2v13M9 9l10-2" /><ellipse cx="6.5" cy="18.5" rx="2.5" ry="1.8" /><ellipse cx="16.5" cy="16.5" rx="2.5" ry="1.8" />
+        </svg>
+      </span>
+      <span>Músicas</span>
+    </a>
+  } @else {
+    <a class="nav-link" routerLink="/meu-perfil" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <span class="nav-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      </span>
+      <span>Meu perfil</span>
+    </a>
+  }
+</nav>
