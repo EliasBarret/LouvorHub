@@ -104,34 +104,32 @@ export class AuthService {
 
   async forgotPassword(dto: ForgotPasswordDto) {
     const usuario = await this.prisma.usuario.findUnique({ where: { email: dto.email } });
-    // Always return success to avoid user enumeration
-    if (!usuario) {
-      return {
-        data: null,
-        sucesso: true,
-        mensagem: 'Se este e-mail estiver cadastrado, você receberá a senha provisória em breve.',
-        timestamp: new Date().toISOString(),
-      };
-    }
+    const response = {
+      data: null,
+      sucesso: true,
+      mensagem: 'Se este e-mail estiver cadastrado, você receberá a senha provisória em breve.',
+      timestamp: new Date().toISOString(),
+    };
+    // Keep the response identical for unknown accounts and delivery failures.
+    if (!usuario) return response;
 
     const senhaProvisoria = crypto.randomBytes(4).toString('hex');
-    this.logger.debug(`[DEV] Senha provisória para ${usuario.email}: ${senhaProvisoria}`);
     const senhaHash = await bcrypt.hash(senhaProvisoria, 10);
     const tokenExpiracao = new Date(Date.now() + 2 * 60 * 60 * 1000); // 2h
+
+    try {
+      await this.emailService.sendPasswordResetEmail(usuario.nome, usuario.email, senhaProvisoria);
+    } catch {
+      this.logger.error('Falha no envio da senha provisória; a senha atual não foi alterada.');
+      return response;
+    }
 
     await this.prisma.usuario.update({
       where: { id: usuario.id },
       data: { senhaHash, tokenExpiracao },
     });
 
-    await this.emailService.sendPasswordResetEmail(usuario.nome, usuario.email, senhaProvisoria);
-
-    return {
-      data: null,
-      sucesso: true,
-      mensagem: 'Se este e-mail estiver cadastrado, você receberá a senha provisória em breve.',
-      timestamp: new Date().toISOString(),
-    };
+    return response;
   }
 
   async verifyEmail(token: string) {

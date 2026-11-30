@@ -1,32 +1,37 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import * as nodemailer from 'nodemailer';
 
 @Injectable()
 export class EmailService implements OnModuleInit {
   private readonly logger = new Logger(EmailService.name);
-  private resend: Resend | null = null;
-  private from = 'RecPlay <onboarding@resend.dev>';
-  private ready = false;
+  private transporter: nodemailer.Transporter | null = null;
+  private from = 'RecPlay <louvorhub@gmail.com>';
 
   constructor(private config: ConfigService) {}
 
   onModuleInit() {
-    const apiKey = this.config.get<string>('RESEND_API_KEY');
-    const from = this.config.get<string>('RESEND_FROM');
+    const user = this.config.get<string>('SMTP_USER', 'louvorhub@gmail.com');
+    const pass = this.config.get<string>('SMTP_PASS');
+    const host = this.config.get<string>('SMTP_HOST', 'smtp.gmail.com');
+    const port = Number(this.config.get<string>('SMTP_PORT', '587'));
 
-    if (!apiKey) {
+    if (!pass || !user || !Number.isInteger(port) || port < 1 || port > 65535) {
       this.logger.error(
-        'RESEND_API_KEY não configurada. Os e-mails (cadastro, recuperação de senha, notificações) NÃO serão enviados. ' +
-          'Defina RESEND_API_KEY nas variáveis de ambiente.',
+        'SMTP não configurado corretamente. Defina SMTP_USER, SMTP_PASS e uma SMTP_PORT válida.',
       );
       return;
     }
 
-    this.resend = new Resend(apiKey);
-    if (from) this.from = from;
-    this.ready = true;
-    this.logger.log(`📧 Resend configurado (from=${this.from})`);
+    this.transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      requireTLS: true,
+      auth: { user, pass },
+    });
+    this.from = this.config.get<string>('SMTP_FROM', `RecPlay <${user}>`);
+    this.logger.log(`SMTP configurado (from=${this.from})`);
   }
 
   async sendVerificationEmail(nome: string, email: string, token: string): Promise<void> {
@@ -85,15 +90,14 @@ export class EmailService implements OnModuleInit {
   }
 
   private async send(params: { to: string; subject: string; html: string; text: string }): Promise<void> {
-    if (!this.ready || !this.resend) {
-      this.logger.error(
-        `Não foi possível enviar e-mail para ${params.to} ("${params.subject}"): Resend não configurado. Verifique RESEND_API_KEY.`,
-      );
-      return;
+    if (!this.transporter) {
+      const message = 'SMTP não configurado. Verifique as variáveis de ambiente.';
+      this.logger.error(message);
+      throw new Error(message);
     }
 
     try {
-      const { data, error } = await this.resend.emails.send({
+      const result = await this.transporter.sendMail({
         from: this.from,
         to: params.to,
         subject: params.subject,
@@ -101,16 +105,11 @@ export class EmailService implements OnModuleInit {
         text: params.text,
       });
 
-      if (error) {
-        this.logger.error(
-          `Falha ao enviar e-mail para ${params.to} ("${params.subject}"): ${error.name ?? 'erro'} - ${error.message}`,
-        );
-        return;
-      }
-
-      this.logger.log(`E-mail enviado para ${params.to} ("${params.subject}") id=${data?.id}`);
-    } catch (err: any) {
-      this.logger.error(`Exceção ao enviar e-mail para ${params.to} ("${params.subject}"): ${err.message}`);
+      this.logger.log(`E-mail enviado para ${params.to} ("${params.subject}") id=${result.messageId}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Falha ao enviar e-mail para ${params.to} ("${params.subject}"): ${message}`);
+      throw err;
     }
   }
 

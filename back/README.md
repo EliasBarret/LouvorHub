@@ -49,16 +49,18 @@ CORS_ORIGINS="http://localhost:4200"
 # E-mail (Nodemailer)
 SMTP_HOST="smtp.gmail.com"
 SMTP_PORT=587
-SMTP_USER="seu@email.com"
+SMTP_USER="louvorhub@gmail.com"
 SMTP_PASS="sua_senha_de_app"
-EMAIL_FROM="LouvorHub <seu@email.com>"
-FRONTEND_URL="http://localhost:4200"
+SMTP_FROM="RecPlay <louvorhub@gmail.com>"
+APP_URL="http://localhost:4200"
 
 # Notificações push (opcional; gere com: npx web-push generate-vapid-keys)
 VAPID_PUBLIC_KEY="..."
 VAPID_PRIVATE_KEY="..."
 VAPID_SUBJECT="mailto:contato@suaigreja.com.br"
 ```
+
+No Railway, configure essas variáveis no serviço do backend, usando a URL pública do frontend em `APP_URL`. Para `SMTP_PASS`, gere uma senha de app na conta Google com a verificação em duas etapas ativada; não use a senha normal da conta. A rede deve permitir conexões SMTP de saída para o Gmail (porta 587).
 
 ### 3. Gerar o Prisma Client
 
@@ -443,16 +445,18 @@ CORS_ORIGINS="http://localhost:4200"
 # Email (Nodemailer)
 SMTP_HOST="smtp.gmail.com"
 SMTP_PORT=587
-SMTP_USER="your@email.com"
+SMTP_USER="louvorhub@gmail.com"
 SMTP_PASS="your_app_password"
-EMAIL_FROM="LouvorHub <your@email.com>"
-FRONTEND_URL="http://localhost:4200"
+SMTP_FROM="RecPlay <louvorhub@gmail.com>"
+APP_URL="http://localhost:4200"
 
 # Push notifications (optional; generate with: npx web-push generate-vapid-keys)
 VAPID_PUBLIC_KEY="..."
 VAPID_PRIVATE_KEY="..."
 VAPID_SUBJECT="mailto:contact@yourchurch.org"
 ```
+
+On Railway, configure these variables in the backend service, setting `APP_URL` to the public frontend URL. Generate a Google app password with two-step verification enabled for `SMTP_PASS`; do not use the account password. The network must allow outbound SMTP connections to Gmail on port 587.
 
 ### 3. Generate Prisma Client
 
