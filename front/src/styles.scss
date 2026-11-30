@@ -187,6 +187,16 @@ input, textarea, select {
   color: var(--text-primary);
 }
 
+.app-shell--mobile, .app-shell--mobile * {
+  touch-action: pan-x pan-y;
+}
+
+.app-shell--ios input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+.app-shell--ios textarea,
+.app-shell--ios select {
+  font-size: 16px !important;
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

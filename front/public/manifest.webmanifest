@@ -8,6 +8,7 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#F5E8DC",
   "theme_color": "#FFFFFF",
   "categories": ["music", "productivity"],

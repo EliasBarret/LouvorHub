@@ -229,6 +229,7 @@ O sistema pode ser instalado no celular (Android e iOS) e no computador direto p
 - **Atualizações:** cada deploy na Vercel gera uma nova versão; o app exibe o aviso **Nova versão disponível → Atualizar**.
 - **Offline:** o app abre sem internet (shell em cache), mas os dados continuam vindo da API.
 - **Notificações push:** ativadas em **Meu Perfil → Notificações no celular** ou pelo convite exibido no app instalado. No iPhone exigem iOS 16.4+ com o app instalado.
+- **Orientação e zoom:** no celular instalado, o app prioriza a posição vertical e reduz o zoom acidental por gestos. No iPhone, que não permite travar a orientação do PWA, é exibida uma instrução ao girar o aparelho; recursos de acessibilidade do sistema continuam disponíveis. O site no navegador e o app no computador não são afetados.
 
 Arquivos principais: `ngsw-config.json` (cache do service worker, ativo apenas no build de produção), `public/manifest.webmanifest`, `public/icons/` e os headers de cache em `vercel.json`. Para testar localmente: `ng build` e sirva `dist/louvorhub/browser` em `http://localhost` (o service worker exige HTTPS ou localhost).
 
@@ -479,6 +480,7 @@ The system can be installed on phones (Android and iOS) and desktops straight fr
 - **Updates:** every Vercel deploy creates a new version; the app shows a **new version available → Update** prompt.
 - **Offline:** the app opens without internet (cached shell), but data still comes from the API.
 - **Push notifications:** enabled in **Meu Perfil → Notificações no celular** or through the prompt shown in the installed app. On iPhone they require iOS 16.4+ with the app installed.
+- **Orientation and zoom:** on installed phones, the app prefers portrait and reduces accidental gesture zoom. On iPhone, where PWAs cannot lock orientation, a prompt asks the user to rotate the phone back; system accessibility features remain available. The website in a browser and the desktop app are unaffected.
 
 Key files: `ngsw-config.json` (service worker caching, production builds only), `public/manifest.webmanifest`, `public/icons/` and the cache headers in `vercel.json`. To test locally: run `ng build` and serve `dist/louvorhub/browser` on `http://localhost` (service workers require HTTPS or localhost).
 

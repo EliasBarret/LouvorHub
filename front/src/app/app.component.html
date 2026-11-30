@@ -1,2 +1,11 @@
-<router-outlet />
-<app-pwa-update-banner />
+<div class="app-shell" [class.app-shell--mobile]="appNoCelular()" [class.app-shell--ios]="appNoIphone()" [attr.inert]="pedirOrientacaoVertical() ? '' : null">
+  <router-outlet />
+  <app-pwa-update-banner />
+</div>
+
+@if (pedirOrientacaoVertical()) {
+  <div class="orientacao-aviso" role="status">
+    <span class="material-icons-outlined" aria-hidden="true">screen_rotation</span>
+    <p>Para usar o RecPlay, vire o celular para a posição vertical.</p>
+  </div>
+}
