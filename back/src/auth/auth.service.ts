@@ -5,8 +5,13 @@ import {
   ConflictException,
   BadRequestException,
   NotFoundException,
+  HttpException,
+  HttpStatus,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { OAuth2Client } from 'google-auth-library';
+import { Prisma, Usuario } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -15,10 +20,16 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  private readonly googleClient = new OAuth2Client();
+
+  get googleClientId(): string | null {
+    return process.env.GOOGLE_CLIENT_ID?.trim() || null;
+  }
 
   constructor(
     private prisma: PrismaService,
@@ -78,6 +89,102 @@ export class AuthService {
     const token = this.generateToken(usuario.id, usuario.email);
     return {
       data: { usuario: this.sanitize(usuario), token },
+      sucesso: true,
+      mensagem: 'Login realizado com sucesso.',
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  async googleLogin(dto: GoogleLoginDto) {
+    const clientId = this.googleClientId;
+    if (!clientId) {
+      throw new ServiceUnavailableException('Login Google não configurado.');
+    }
+
+    let payload;
+    try {
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken: dto.credential,
+        audience: clientId,
+      });
+      payload = ticket.getPayload();
+    } catch (error) {
+      this.logger.warn(`Falha ao verificar credencial Google: ${error instanceof Error ? error.name : 'erro desconhecido'}`);
+      throw new UnauthorizedException('Não foi possível verificar a credencial Google.');
+    }
+    if (!payload?.sub || !payload.email || !payload.email_verified) {
+      throw new UnauthorizedException('A conta Google precisa ter um e-mail verificado.');
+    }
+
+    let usuario = await this.prisma.usuario.findUnique({ where: { googleId: payload.sub } });
+    if (!usuario) {
+      const email = payload.email.toLowerCase();
+      const matches = await this.prisma.usuario.findMany({
+        where: { email: { equals: email, mode: 'insensitive' } },
+        take: 2,
+      });
+      if (matches.length > 1) {
+        throw new ConflictException('Há mais de uma conta com este e-mail. Entre em contato com o suporte.');
+      }
+      usuario = matches[0] ?? null;
+      if (usuario) {
+        if (usuario.googleId) {
+          throw new ConflictException('Este e-mail já está vinculado a outra conta Google.');
+        }
+        const googleAutoridade = email.endsWith('@gmail.com') ||
+          (!!payload.hd && email.endsWith(`@${payload.hd.toLowerCase()}`));
+        if (!googleAutoridade || !usuario.emailVerificado) {
+          if (!dto.senha) {
+            throw new HttpException('Confirme a senha da conta existente para vincular o Google.', HttpStatus.PRECONDITION_REQUIRED);
+          }
+          if (!(await bcrypt.compare(dto.senha, usuario.senhaHash))) {
+            throw new UnauthorizedException('Senha da conta existente incorreta.');
+          }
+        }
+        try {
+          const result = await this.prisma.usuario.updateMany({
+            where: {
+              id: usuario.id, googleId: null, email: usuario.email,
+              senhaHash: usuario.senhaHash, emailVerificado: usuario.emailVerificado,
+            },
+            data: {
+              googleId: payload.sub,
+              emailVerificado: true,
+              tokenVerificacao: null,
+            },
+          });
+          if (result.count !== 1) {
+            throw new ConflictException('Não foi possível vincular esta conta Google. Tente novamente.');
+          }
+          usuario = await this.prisma.usuario.findUniqueOrThrow({ where: { id: usuario.id } });
+        } catch (error) {
+          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            throw new ConflictException('Esta conta Google já está vinculada.');
+          }
+          throw error;
+        }
+      } else {
+        const senhaHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+        try {
+          usuario = await this.prisma.usuario.create({
+            data: {
+              nome: payload.name?.trim() || email,
+              email,
+              googleId: payload.sub,
+              senhaHash,
+              emailVerificado: true,
+            },
+          });
+        } catch (error) {
+          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            throw new ConflictException('A conta foi alterada durante o login. Tente novamente.');
+          }
+          throw error;
+        }
+      }
+    }
+    return {
+      data: { usuario: this.sanitize(usuario), token: this.generateToken(usuario.id, usuario.email) },
       sucesso: true,
       mensagem: 'Login realizado com sucesso.',
       timestamp: new Date().toISOString(),
@@ -147,14 +254,17 @@ export class AuthService {
       throw new BadRequestException('Token de verificação expirado. Solicite um novo e-mail de confirmação.');
     }
 
-    await this.prisma.usuario.update({
-      where: { id: usuario.id },
+    const updated = await this.prisma.usuario.updateMany({
+      where: { id: usuario.id, email: usuario.email, tokenVerificacao: token },
       data: {
         emailVerificado: true,
         tokenVerificacao: null,
         tokenExpiracao: null,
       },
     });
+    if (updated.count !== 1) {
+      throw new BadRequestException('Token de verificação inválido ou já utilizado.');
+    }
 
     const jwtToken = this.generateToken(usuario.id, usuario.email);
     return {
@@ -180,10 +290,13 @@ export class AuthService {
     const tokenVerificacao = crypto.randomBytes(32).toString('hex');
     const tokenExpiracao = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    await this.prisma.usuario.update({
-      where: { id: usuario.id },
+    const updated = await this.prisma.usuario.updateMany({
+      where: { id: usuario.id, email: usuario.email, emailVerificado: false },
       data: { tokenVerificacao, tokenExpiracao },
     });
+    if (updated.count !== 1) {
+      throw new ConflictException('A conta foi alterada. Solicite novamente a verificação.');
+    }
 
     await this.emailService.sendVerificationEmail(usuario.nome, usuario.email, tokenVerificacao);
 
@@ -199,8 +312,8 @@ export class AuthService {
     return this.jwtService.sign({ sub: id, email });
   }
 
-  private sanitize(usuario: any) {
-    const { senhaHash: _, tokenVerificacao: _t, tokenRedefinicaoSenha: _r, tokenExpiracao: _e, ...rest } = usuario;
+  private sanitize(usuario: Usuario) {
+    const { senhaHash: _, googleId: _g, tokenVerificacao: _t, tokenRedefinicaoSenha: _r, tokenExpiracao: _e, ...rest } = usuario;
     return rest;
   }
 }

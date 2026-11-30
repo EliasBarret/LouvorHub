@@ -46,6 +46,9 @@ JWT_EXPIRES_IN="7d"
 PORT=3000
 CORS_ORIGINS="http://localhost:4200"
 
+# Login Google (opcional)
+GOOGLE_CLIENT_ID="seu-client-id.apps.googleusercontent.com"
+
 # E-mail (Nodemailer)
 SMTP_HOST="smtp.gmail.com"
 SMTP_PORT=587
@@ -61,6 +64,14 @@ VAPID_SUBJECT="mailto:contato@suaigreja.com.br"
 ```
 
 No Railway, configure essas variáveis no serviço do backend, usando a URL pública do frontend em `APP_URL`. Para `SMTP_PASS`, gere uma senha de app na conta Google com a verificação em duas etapas ativada; não use a senha normal da conta. A rede deve permitir conexões SMTP de saída para o Gmail (porta 587).
+
+### Login com Google
+
+No Google Cloud Console, configure a tela de consentimento OAuth e crie um **ID do cliente OAuth para aplicativo da Web**. Em **Origens JavaScript autorizadas**, adicione as origens exatas do frontend (por exemplo, `http://localhost:4200` e a URL HTTPS de produção, sem caminho). Se a aplicação estiver em modo de teste, adicione os usuários de teste na tela de consentimento. Não é necessário configurar URI de redirecionamento para este fluxo.
+
+Configure o ID público em `GOOGLE_CLIENT_ID` no backend e aplique as migrations com `npx prisma migrate deploy` antes de ativar a nova versão. Não é necessário informar segredo do cliente. Sem o ID, o botão Google fica desativado; o login por senha continua funcionando.
+
+Novos usuários Google são cadastrados com e-mail verificado. Contas existentes são vinculadas automaticamente apenas quando o e-mail da conta já foi verificado no RecPlay e o Google é responsável pelo endereço (Gmail ou Google Workspace); nos demais casos é necessário confirmar a senha atual do RecPlay. Uma alteração de e-mail no perfil invalida a verificação anterior. O vínculo usa o identificador estável da conta Google, preservando os dados da conta existente. Para criar uma senha para uma conta criada pelo Google, use **Esqueci minha senha**.
 
 ### 3. Gerar o Prisma Client
 

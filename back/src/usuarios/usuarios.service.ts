@@ -15,11 +15,17 @@ export class UsuariosService {
   }
 
   async updateMe(userId: number, dto: UpdatePerfilDto) {
+    const atual = dto.email
+      ? await this.prisma.usuario.findUnique({ where: { id: userId }, select: { email: true } })
+      : null;
+    if (dto.email && !atual) throw new NotFoundException('Usuário não encontrado.');
+    const emailAlterado = !!dto.email && dto.email !== atual?.email;
     const usuario = await this.prisma.usuario.update({
-      where: { id: userId },
+      where: { id: userId, ...(atual && { email: atual.email }) },
       data: {
         ...(dto.nome && { nome: dto.nome }),
         ...(dto.email && { email: dto.email }),
+        ...(emailAlterado && { emailVerificado: false, tokenVerificacao: null }),
         ...(dto.funcao !== undefined && { funcao: dto.funcao }),
         ...(dto.ministerio !== undefined && { ministerio: dto.ministerio }),
         ...(dto.avatar !== undefined && { avatar: dto.avatar }),
@@ -79,7 +85,7 @@ export class UsuariosService {
   }
 
   private sanitize(usuario: any) {
-    const { senhaHash: _, ...rest } = usuario;
+    const { senhaHash: _, googleId: _g, ...rest } = usuario;
     const primeiroNome = rest.nome?.split(' ')[0] ?? '';
     const iniciais = rest.nome
       ?.split(' ')

@@ -15,6 +15,7 @@ model Usuario {
   id           Int      @id @default(autoincrement())
   nome         String
   email        String   @unique
+  googleId     String?  @unique @map("google_id")
   senhaHash    String   @map("senha_hash")
   funcao       String   @default("")
   ministerio   String   @default("")

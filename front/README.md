@@ -52,6 +52,8 @@ ng serve
 
 Acesse em: `http://localhost:4200`
 
+Para habilitar o login Google, configure `GOOGLE_CLIENT_ID` no backend e autorize a origem do frontend no Google Cloud Console; consulte a seção **Login com Google** no README do backend. Sem essa configuração, o login por e-mail permanece disponível.
+
 ### 4. Build para produção
 
 ```bash

@@ -72,7 +72,7 @@ export class IgrejasService {
     if (exists) throw new ConflictException('Usuário já é membro desta igreja.');
     return this.prisma.membroIgreja.create({
       data: { igrejaId, usuarioId: dto.usuarioId, perfil: dto.perfil },
-      include: { usuario: true, igreja: true },
+      include: { usuario: { omit: { googleId: true } }, igreja: true },
     });
   }
 

@@ -47,6 +47,23 @@ export class AuthService {
       );
   }
 
+  googleConfig(): Observable<ApiResponse<{ clientId: string | null }>> {
+    return this.http.get<ApiResponse<{ clientId: string | null }>>(`${this.api}/auth/google/config`);
+  }
+
+  googleLogin(credential: string, senha?: string): Observable<ApiResponse<AuthData>> {
+    return this.http
+      .post<ApiResponse<{ token: string; usuario: any }>>(`${this.api}/auth/google`, { credential, ...(senha ? { senha } : {}) })
+      .pipe(map(res => {
+        const data: AuthData = {
+          token: res.data.token,
+          usuario: enrichUsuario(res.data.usuario),
+        };
+        this.saveSession(data);
+        return { ...res, data };
+      }));
+  }
+
   register(form: RegisterForm): Observable<ApiResponse<AuthData>> {
     return this.http
       .post<ApiResponse<{ token: string; usuario: any }>>(`${this.api}/auth/register`, form)

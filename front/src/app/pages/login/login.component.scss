@@ -82,6 +82,26 @@
   color: var(--text-secondary);
 }
 
+.google-login {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.google-login[hidden] {
+  display: none;
+}
+
+.google-button {
+  display: flex;
+  justify-content: center;
+}
+
+.google-separator {
+  margin: 16px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 // Fields
 .field-group {
   margin-bottom: 20px;

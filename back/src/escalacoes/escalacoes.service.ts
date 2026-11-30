@@ -65,7 +65,7 @@ export class EscalacoesService {
       where: { id: repertorioId },
       include: {
         musicas: { include: { musica: true } },
-        aprovacao: { include: { pastor: true } },
+        aprovacao: { include: { pastor: { omit: { googleId: true } } } },
       },
     });
     if (!repertorio) throw new NotFoundException('Repertório não encontrado.');

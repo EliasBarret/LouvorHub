@@ -12,11 +12,46 @@
     </div>
 
     <!-- Tab switcher (login / register only) -->
-    @if (mode !== 'forgot') {
+    @if (mode === 'login' || mode === 'register') {
       <div class="tab-switcher">
         <button class="tab-btn" [class.active]="mode === 'login'" (click)="switchMode('login')" type="button">Entrar</button>
         <button class="tab-btn" [class.active]="mode === 'register'" (click)="switchMode('register')" type="button">Criar conta</button>
       </div>
+    }
+
+    <div class="google-login" [hidden]="(mode !== 'login' && mode !== 'register') || registerEmailSent">
+      <div #googleButton class="google-button"></div>
+      @if (googleError) { <p class="field-error" role="alert">{{ googleError }}</p> }
+      @if (googleEnabled && !googleError) { <p class="google-separator">ou use seu e-mail</p> }
+    </div>
+
+    @if (mode === 'google-link') {
+      <button type="button" class="back-btn" (click)="switchMode('login')">
+        <span class="material-icons-outlined">arrow_back</span> Voltar ao login
+      </button>
+      <div class="login-header">
+        <h1 class="login-title">Vincular conta Google</h1>
+        <p class="login-desc">Para proteger sua conta existente, confirme sua senha do RecPlay.</p>
+      </div>
+      <form [formGroup]="googleLinkForm" (ngSubmit)="confirmGoogleLink()" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="google-link-senha">Senha atual</label>
+          <div class="input-wrapper">
+            <span class="input-icon material-icons-outlined">lock_outline</span>
+            <input id="google-link-senha" type="password" class="field-input"
+              formControlName="senha" autocomplete="current-password" />
+          </div>
+          @if (googleLinkForm.get('senha')?.invalid && googleLinkForm.get('senha')?.touched) {
+            <span class="field-error">Informe sua senha atual (mínimo de 6 caracteres).</span>
+          }
+        </div>
+        @if (errorMessage) {
+          <div class="login-error" role="alert">{{ errorMessage }}</div>
+        }
+        <button type="submit" class="btn-login" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Confirmando…' : 'Confirmar e entrar' }}
+        </button>
+      </form>
     }
 
     <!-- LOGIN -->
