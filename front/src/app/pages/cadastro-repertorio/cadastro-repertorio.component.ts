@@ -10,6 +10,7 @@ import { MockApiService } from '../../services/mock-api.service';
 import { IgrejaService } from '../../services/igreja.service';
 import { TiposCultoService } from '../../services/tipos-culto.service';
 import { Musica, Tag, Igreja, MembroIgreja, Repertorio, TipoCulto } from '../../models';
+import { getNavigationReturnUrl } from '../../utils/navigation-return';
 
 export const BLOCOS_PREDEFINIDOS = [
   'Abertura',
@@ -85,6 +86,7 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
   repertorioId: number | null = null;
   repertorioOriginal: Repertorio | null = null;
   isLoadingRepertorio = false;
+  private readonly returnUrl: string;
 
   novoNomeBloco = '';
   showAddBloco = false;
@@ -96,7 +98,9 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
     private tiposCultoService: TiposCultoService,
     private router: Router,
     private route: ActivatedRoute,
-  ) {}
+  ) {
+    this.returnUrl = getNavigationReturnUrl(this.router, '/repertorios');
+  }
 
   ngOnInit(): void {
     this.buildForm();
@@ -444,7 +448,9 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
         next: (res) => {
           if (res.sucesso) {
             this.submitSuccess = true;
-            setTimeout(() => this.router.navigate(['/repertorios', this.repertorioId]), 1500);
+            setTimeout(() => this.router.navigate(['/repertorios', this.repertorioId], {
+              state: { returnUrl: this.returnUrl },
+            }), 1500);
           } else {
             this.submitError = res.mensagem;
           }
@@ -476,7 +482,7 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
 
   onCancel(): void {
     if (this.modoEdicao && this.repertorioId) {
-      this.router.navigate(['/repertorios', this.repertorioId]);
+      this.router.navigate(['/repertorios', this.repertorioId], { state: { returnUrl: this.returnUrl } });
     } else {
       this.router.navigate(['/repertorios']);
     }

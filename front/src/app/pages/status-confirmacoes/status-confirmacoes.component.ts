@@ -15,6 +15,7 @@ import {
   Tag,
   Usuario,
 } from '../../models';
+import { getNavigationReturnUrl, getPreviousNavigationUrl } from '../../utils/navigation-return';
 
 /** Visão por música: quais músicos confirmaram/negaram/pendente */
 interface ConfirmacaoDeMusica {
@@ -48,6 +49,8 @@ export class StatusConfirmacoesComponent implements OnInit {
   enviando = false;
   mensagemSucesso = '';
   mensagemErro = '';
+  private readonly previousUrl: string | null;
+  private readonly returnUrl: string;
 
   constructor(
     private escalacaoService: EscalacaoService,
@@ -56,7 +59,10 @@ export class StatusConfirmacoesComponent implements OnInit {
     private api: MockApiService,
     private router: Router,
     private route: ActivatedRoute,
-  ) {}
+  ) {
+    this.previousUrl = getPreviousNavigationUrl(this.router);
+    this.returnUrl = getNavigationReturnUrl(this.router, '/repertorios');
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -176,11 +182,19 @@ export class StatusConfirmacoesComponent implements OnInit {
   }
 
   goBack(): void {
-    this.router.navigate(['/repertorios', this.repertorio?.id ?? '']);
+    if (this.previousUrl) {
+      this.router.navigateByUrl(this.previousUrl, { state: { returnUrl: this.returnUrl } });
+      return;
+    }
+    this.goToRepertorio();
   }
 
   goToRepertorio(): void {
-    this.router.navigate(['/repertorios', this.repertorio?.id ?? '']);
+    if (!this.repertorio) {
+      this.router.navigate(['/repertorios']);
+      return;
+    }
+    this.router.navigate(['/repertorios', this.repertorio.id], { state: { returnUrl: this.returnUrl } });
   }
 
   getStatusClass(status: string): string { return `status-${status}`; }

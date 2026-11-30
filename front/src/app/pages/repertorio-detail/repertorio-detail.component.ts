@@ -5,6 +5,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { MockApiService } from '../../services/mock-api.service';
 import { EscalacaoService } from '../../services/escalacao.service';
 import { DetalheEscalacao, Repertorio, Tag, Usuario } from '../../models';
+import { getNavigationReturnUrl } from '../../utils/navigation-return';
 
 @Component({
   selector: 'app-repertorio-detail',
@@ -21,6 +22,7 @@ export class RepertorioDetailComponent implements OnInit {
   isLoading = true;
   escalacaoRecolhido = false;
   openMenuMusicaId: number | null = null;
+  private readonly returnUrl: string;
 
   @HostListener('document:click')
   onDocumentClick(): void {
@@ -37,7 +39,9 @@ export class RepertorioDetailComponent implements OnInit {
     private escalacaoService: EscalacaoService,
     private router: Router,
     private route: ActivatedRoute,
-  ) {}
+  ) {
+    this.returnUrl = getNavigationReturnUrl(this.router, '/repertorios');
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -94,20 +98,20 @@ export class RepertorioDetailComponent implements OnInit {
   }
 
   goBack(): void {
-    this.router.navigate(['/repertorios']);
+    this.router.navigateByUrl(this.returnUrl);
   }
 
   goToEditarMusica(musicaId: number): void {
-    this.router.navigate(['/musicas', musicaId, 'editar']);
+    this.router.navigate(['/musicas', musicaId, 'editar'], { state: { returnUrl: this.returnUrl } });
   }
 
   goToNovaMusica(): void {
-    this.router.navigate(['/musicas/nova']);
+    this.router.navigate(['/musicas/nova'], { state: { returnUrl: this.returnUrl } });
   }
 
   goToEditar(): void {
     if (!this.repertorio) return;
-    this.router.navigate(['/repertorios', this.repertorio.id, 'editar']);
+    this.router.navigate(['/repertorios', this.repertorio.id, 'editar'], { state: { returnUrl: this.returnUrl } });
   }
 
   podeEditar(): boolean {
@@ -117,7 +121,7 @@ export class RepertorioDetailComponent implements OnInit {
 
   goToConfirmacoes(): void {
     if (!this.repertorio) return;
-    this.router.navigate(['/repertorios', this.repertorio.id, 'confirmacoes']);
+    this.router.navigate(['/repertorios', this.repertorio.id, 'confirmacoes'], { state: { returnUrl: this.returnUrl } });
   }
 
   getStatusClass(status: string): string {

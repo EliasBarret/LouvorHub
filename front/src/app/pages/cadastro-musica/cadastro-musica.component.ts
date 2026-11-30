@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { Router, ActivatedRoute } from '@angular/router';
 import { MockApiService } from '../../services/mock-api.service';
 import { TipoMusica, MusicaHistoricoItem } from '../../models';
+import { getNavigationReturnUrl, getPreviousNavigationUrl } from '../../utils/navigation-return';
 
 @Component({
   selector: 'app-cadastro-musica',
@@ -23,6 +24,8 @@ export class CadastroMusicaComponent implements OnInit {
   musicaId: number | null = null;
   historico: MusicaHistoricoItem[] = [];
   historicoLoading = false;
+  private readonly previousUrl: string | null;
+  private readonly returnUrl: string;
 
   readonly tiposMusica: { valor: TipoMusica; label: string }[] = [
     { valor: 'Adoracao',              label: 'Adoração' },
@@ -38,7 +41,13 @@ export class CadastroMusicaComponent implements OnInit {
     private api: MockApiService,
     private router: Router,
     private route: ActivatedRoute,
-  ) {}
+  ) {
+    this.previousUrl = getPreviousNavigationUrl(this.router);
+    this.returnUrl = getNavigationReturnUrl(
+      this.router,
+      this.route.snapshot.paramMap.has('id') ? '/musicas' : '/repertorios',
+    );
+  }
 
   ngOnInit(): void {
     this.buildForm();
@@ -148,7 +157,7 @@ export class CadastroMusicaComponent implements OnInit {
       next: (res) => {
         if (res.sucesso) {
           this.submitSuccess = true;
-          setTimeout(() => this.router.navigate(['/repertorios']), 1500);
+          setTimeout(() => this.voltarParaOrigem(), 1500);
         } else {
           this.submitError = res.mensagem;
         }
@@ -162,6 +171,13 @@ export class CadastroMusicaComponent implements OnInit {
   }
 
   onCancel(): void {
-    this.router.navigate(['/repertorios']);
+    this.voltarParaOrigem();
+  }
+
+  private voltarParaOrigem(): void {
+    const fallback = this.modoEdicao ? '/musicas' : '/repertorios';
+    this.router.navigateByUrl(this.previousUrl ?? fallback, {
+      state: { returnUrl: this.returnUrl },
+    });
   }
 }
