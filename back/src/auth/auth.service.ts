@@ -10,7 +10,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { OAuth2Client } from 'google-auth-library';
+import { OAuth2Client, TokenPayload } from 'google-auth-library';
 import { Prisma, Usuario } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
@@ -101,7 +101,7 @@ export class AuthService {
       throw new ServiceUnavailableException('Login Google não configurado.');
     }
 
-    let payload;
+    let payload: TokenPayload | undefined;
     try {
       const ticket = await this.googleClient.verifyIdToken({
         idToken: dto.credential,
@@ -115,6 +115,9 @@ export class AuthService {
     if (!payload?.sub || !payload.email || !payload.email_verified) {
       throw new UnauthorizedException('A conta Google precisa ter um e-mail verificado.');
     }
+    const avatarGoogle = payload.picture?.startsWith('https://')
+      ? payload.picture
+      : null;
 
     let usuario = await this.prisma.usuario.findUnique({ where: { googleId: payload.sub } });
     if (!usuario) {
@@ -146,11 +149,13 @@ export class AuthService {
             where: {
               id: usuario.id, googleId: null, email: usuario.email,
               senhaHash: usuario.senhaHash, emailVerificado: usuario.emailVerificado,
+              avatar: usuario.avatar,
             },
             data: {
               googleId: payload.sub,
               emailVerificado: true,
               tokenVerificacao: null,
+              ...(!usuario.avatar && avatarGoogle ? { avatar: avatarGoogle } : {}),
             },
           });
           if (result.count !== 1) {
@@ -173,6 +178,7 @@ export class AuthService {
               googleId: payload.sub,
               senhaHash,
               emailVerificado: true,
+              avatar: avatarGoogle,
             },
           });
         } catch (error) {
@@ -182,6 +188,16 @@ export class AuthService {
           throw error;
         }
       }
+    } else if (!usuario.avatar && avatarGoogle) {
+      const updated = await this.prisma.usuario.updateMany({
+        where: { id: usuario.id, avatar: null },
+        data: { avatar: avatarGoogle },
+      });
+      usuario = updated.count === 1
+        ? { ...usuario, avatar: avatarGoogle }
+        : await this.prisma.usuario.findUniqueOrThrow({
+          where: { id: usuario.id },
+        });
     }
     return {
       data: { usuario: this.sanitize(usuario), token: this.generateToken(usuario.id, usuario.email) },

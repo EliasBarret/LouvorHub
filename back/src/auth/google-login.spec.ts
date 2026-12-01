@@ -28,10 +28,11 @@ describe('Login Google', () => {
   const payload: TokenPayload = {
     iss: 'https://accounts.google.com', aud: 'client-id', sub: 'google-123',
     exp: 9999999999, iat: 1, email: 'pessoa@gmail.com', email_verified: true, name: 'Pessoa',
+    picture: 'https://lh3.googleusercontent.com/avatar.jpg',
   };
   const user = {
     id: 1, nome: 'Pessoa', email: 'pessoa@gmail.com', googleId: null,
-    senhaHash: '', emailVerificado: true, tokenVerificacao: null,
+    senhaHash: '', emailVerificado: true, tokenVerificacao: null, avatar: null,
   };
 
   function credential(data: TokenPayload) {
@@ -46,7 +47,12 @@ describe('Login Google', () => {
     prisma.usuario.findMany.mockResolvedValue([]);
     prisma.usuario.create.mockImplementation(({ data }) => ({ ...user, ...data }));
     prisma.usuario.updateMany.mockResolvedValue({ count: 1 });
-    prisma.usuario.findUniqueOrThrow.mockResolvedValue({ ...user, googleId: payload.sub, emailVerificado: true });
+    prisma.usuario.findUniqueOrThrow.mockResolvedValue({
+      ...user,
+      googleId: payload.sub,
+      emailVerificado: true,
+      avatar: payload.picture,
+    });
   });
 
   afterAll(() => {
@@ -59,7 +65,12 @@ describe('Login Google', () => {
     const result = await service.googleLogin({ credential: 'credencial' });
     expect(verify).toHaveBeenCalledWith({ idToken: 'credencial', audience: 'client-id' });
     expect(prisma.usuario.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ email: payload.email, googleId: payload.sub, emailVerificado: true }),
+      data: expect.objectContaining({
+        email: payload.email,
+        googleId: payload.sub,
+        emailVerificado: true,
+        avatar: payload.picture,
+      }),
     });
     expect(result.data.token).toBe('jwt');
     expect(result.data.usuario).not.toHaveProperty('senhaHash');
@@ -78,7 +89,24 @@ describe('Login Google', () => {
     prisma.usuario.findUnique.mockResolvedValue({ ...user, googleId: payload.sub });
     const result = await service.googleLogin({ credential: 'credencial' });
     expect(result.data.usuario.id).toBe(user.id);
+    expect(result.data.usuario.avatar).toBe(payload.picture);
+    expect(prisma.usuario.updateMany).toHaveBeenCalledWith({
+      where: { id: user.id, avatar: null },
+      data: { avatar: payload.picture },
+    });
     expect(prisma.usuario.findMany).not.toHaveBeenCalled();
+  });
+
+  it('preserva a foto personalizada já definida pelo usuário', async () => {
+    const avatarPersonalizado = 'data:image/jpeg;base64,abc';
+    prisma.usuario.findUnique.mockResolvedValue({
+      ...user, googleId: payload.sub, avatar: avatarPersonalizado,
+    });
+
+    const result = await service.googleLogin({ credential: 'credencial' });
+
+    expect(result.data.usuario.avatar).toBe(avatarPersonalizado);
+    expect(prisma.usuario.updateMany).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -89,7 +117,11 @@ describe('Login Google', () => {
     prisma.usuario.findMany.mockResolvedValue([{ ...user, email: identity.email }]);
     await service.googleLogin({ credential: 'credencial' });
     expect(prisma.usuario.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ googleId: payload.sub, emailVerificado: true }),
+      data: expect.objectContaining({
+        googleId: payload.sub,
+        emailVerificado: true,
+        avatar: payload.picture,
+      }),
     }));
   });
 

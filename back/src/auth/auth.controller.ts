@@ -3,8 +3,10 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+/*
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+*/
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
@@ -15,6 +17,7 @@ import { Public } from '../common/decorators/public.decorator';
 export class AuthController {
   constructor(private authService: AuthService) {}
 
+  /*
   @Public()
   @Post('register')
   @ApiOperation({ summary: 'Cadastrar novo usuário (envia e-mail de verificação)' })
@@ -28,6 +31,7 @@ export class AuthController {
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
+  */
 
   @Public()
   @Get('google/config')

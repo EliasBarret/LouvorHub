@@ -11,18 +11,22 @@
       </div>
     </div>
 
-    <!-- Tab switcher (login / register only) -->
+    <!--
     @if (mode === 'login' || mode === 'register') {
       <div class="tab-switcher">
         <button class="tab-btn" [class.active]="mode === 'login'" (click)="switchMode('login')" type="button">Entrar</button>
         <button class="tab-btn" [class.active]="mode === 'register'" (click)="switchMode('register')" type="button">Criar conta</button>
       </div>
     }
+    -->
 
-    <div class="google-login" [hidden]="(mode !== 'login' && mode !== 'register') || registerEmailSent">
+    <div class="google-login" [hidden]="mode !== 'login'">
+      <div class="login-header">
+        <h1 class="login-title">Entre ou crie sua conta</h1>
+        <p class="login-desc">Continue com sua conta Google para acessar o ministério.</p>
+      </div>
       <div #googleButton class="google-button"></div>
       @if (googleError) { <p class="field-error" role="alert">{{ googleError }}</p> }
-      @if (googleEnabled && !googleError) { <p class="google-separator">ou use seu e-mail</p> }
     </div>
 
     @if (mode === 'google-link') {
@@ -54,7 +58,7 @@
       </form>
     }
 
-    <!-- LOGIN -->
+    <!--
     @if (mode === 'login') {
       <div class="login-header">
         <h1 class="login-title">Bem-vindo de volta</h1>
@@ -109,8 +113,9 @@
         </button>
       </form>
     }
+    -->
 
-    <!-- REGISTER: form -->
+    <!--
     @if (mode === 'register' && !registerEmailSent) {
       <div class="login-header">
         <h1 class="login-title">Criar nova conta</h1>
@@ -211,7 +216,6 @@
       </form>
     }
 
-    <!-- REGISTER: e-mail enviado -->
     @if (mode === 'register' && registerEmailSent) {
       <div class="email-sent-panel">
         <div class="email-sent-icon">
@@ -227,8 +231,9 @@
         <button type="button" class="link-btn-center" (click)="resendVerification()">Reenviar e-mail</button>
       </div>
     }
+    -->
 
-    <!-- FORGOT PASSWORD: form -->
+    <!--
     @if (mode === 'forgot' && !forgotEmailSent) {
       <button type="button" class="back-btn" (click)="switchMode('login')">
         <span class="material-icons-outlined">arrow_back</span>
@@ -275,6 +280,7 @@
         <button class="btn-login" (click)="switchMode('login')">Ir para o login</button>
       </div>
     }
+    -->
 
     @if (!pwaInstall.emModoApp()) {
       <a class="install-app-link" routerLink="/instalar">

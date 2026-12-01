@@ -62,12 +62,14 @@ describe('LoginComponent - Google', () => {
     expect(navigate).toHaveBeenCalledWith(['/inicio']);
   });
 
-  it('informa falha ao consultar a configuração sem impedir login normal', () => {
+  it('informa falha ao consultar a configuração e mantém somente o acesso Google', () => {
     const fixture = TestBed.createComponent(LoginComponent);
     fixture.detectChanges();
     config.error(new Error('indisponível'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Não foi possível verificar a disponibilidade do login Google.');
-    expect(fixture.nativeElement.querySelector('input[type="email"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Entre ou crie sua conta');
+    expect(fixture.nativeElement.querySelector('input[type="email"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Criar nova conta');
   });
 });
