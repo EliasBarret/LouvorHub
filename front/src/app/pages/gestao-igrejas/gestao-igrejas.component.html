@@ -230,10 +230,13 @@
 
           <!-- Add member form -->
           <div class="add-membro-card">
-            <h4 class="add-membro-title">
-              <span class="material-icons-outlined">person_add</span>
-              Adicionar Membro
-            </h4>
+            <div class="add-membro-heading">
+              <span class="add-membro-icon material-icons-outlined" aria-hidden="true">person_add</span>
+              <div>
+                <h4 class="add-membro-title">Adicionar membro</h4>
+                <p>Selecione uma pessoa e sua função nesta igreja.</p>
+              </div>
+            </div>
 
             @if (membroErro) {
               <div class="alert alert-error" style="margin-bottom:12px">
@@ -243,20 +246,27 @@
             }
 
             <div class="add-membro-row">
-              <select class="form-control" [(ngModel)]="novoMembroUsuarioId">
-                <option [ngValue]="null">Selecione um usuário</option>
-                @for (u of usuariosDisponiveis; track u.id) {
-                  <option [value]="u.id">{{ u.nome }} — {{ u.funcao }}</option>
-                }
-              </select>
-              <select class="form-control select-perfil" [(ngModel)]="novoMembroPerfil">
-                <option value="Ministro">Ministro de Louvor</option>
-                <option value="Pastor">Pastor</option>
-                <option value="Sonoplasta">Sonoplasta</option>
-                <option value="Musico">Músico</option>
-                <option value="Cantor">Cantor(a)</option>
-              </select>
+              <label class="membro-field membro-user">
+                <span>Usuário</span>
+                <select class="app-select" [(ngModel)]="novoMembroUsuarioId">
+                  <option [ngValue]="null">Selecione um usuário</option>
+                  @for (u of usuariosDisponiveis; track u.id) {
+                    <option [value]="u.id">{{ u.nome }}{{ u.funcao ? ' — ' + u.funcao : '' }}</option>
+                  }
+                </select>
+              </label>
+              <label class="membro-field membro-perfil">
+                <span>Função na igreja</span>
+                <select class="app-select" [(ngModel)]="novoMembroPerfil">
+                  <option value="Ministro">Ministro de Louvor</option>
+                  <option value="Pastor">Pastor</option>
+                  <option value="Sonoplasta">Sonoplasta</option>
+                  <option value="Musico">Músico</option>
+                  <option value="Cantor">Cantor(a)</option>
+                </select>
+              </label>
               <button
+                type="button"
                 class="btn-primary btn-add-membro"
                 (click)="adicionarMembro()"
                 [disabled]="!novoMembroUsuarioId || addingMembro"
@@ -266,6 +276,7 @@
                 } @else {
                   <span class="material-icons-outlined">person_add</span>
                 }
+                {{ addingMembro ? 'Adicionando…' : 'Adicionar' }}
               </button>
             </div>
 

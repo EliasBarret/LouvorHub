@@ -175,7 +175,7 @@
             </label>
             <label class="form-field">
               <span>Perfil de acesso</span>
-              <select name="perfil" [(ngModel)]="perfil">
+              <select class="app-select" name="perfil" [(ngModel)]="perfil">
                 @for (opcao of perfisDisponiveis; track opcao.valor) {
                   <option [ngValue]="opcao.valor">{{ opcao.rotulo }}</option>
                 }
@@ -246,6 +246,7 @@
                   <label class="church-role">
                     <span>Função</span>
                     <select
+                      class="app-select"
                       [name]="'perfil-igreja-' + item.igreja.id"
                       [(ngModel)]="item.perfil"
                       [attr.aria-label]="'Função na igreja ' + item.igreja.nome"

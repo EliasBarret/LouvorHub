@@ -166,11 +166,16 @@ export class GestaoUsuariosComponent implements OnInit {
 
     this.usuarioService.updateUsuarioAdmin(this.usuarioSelecionado.id, form).subscribe({
       next: (res) => {
+        if (!res.sucesso) {
+          this.erro = res.mensagem || 'Não foi possível salvar as alterações.';
+          this.salvando = false;
+          return;
+        }
         this.usuarios = this.usuarios.map((usuario) =>
           usuario.id === res.data.id ? res.data : usuario,
         );
-        this.usuarioSelecionado = res.data;
         this.salvando = false;
+        this.usuarioSelecionado = null;
         this.sucesso = 'Dados do usuário atualizados com sucesso.';
       },
       error: (error: { error?: { message?: string | string[] }; message?: string }) => {
