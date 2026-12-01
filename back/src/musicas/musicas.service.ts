@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMusicaDto, UpdateMusicaDto } from './dto/create-musica.dto';
+import { getHojeDataCulto } from '../common/utils/data-culto';
+import { agregarUsoMusicas, menosMeses, UsoMusica } from './uso-musicas';
+
+/** Quanto do histórico é consultado para saber a última vez que uma música foi tocada. */
+const MESES_DE_HISTORICO = 24;
 
 const TAGS_DEFAULT = [
   { nome: 'Adoração', cor: '#8B5FC0' },
@@ -140,6 +145,39 @@ export class MusicasService {
 
   getInstrumentos() {
     return INSTRUMENTOS;
+  }
+
+  /**
+   * Quando e quantas vezes cada música foi tocada, calculado dos repertórios (o campo
+   * `ultimoUso` da música não é atualizado). Repertórios reprovados não contam. Músicas
+   * sem nenhum uso no histórico consultado não aparecem na lista.
+   */
+  async getUso(opcoes: {
+    igrejaId?: number;
+    meses?: number;
+    excluirRepertorioId?: number;
+  }): Promise<UsoMusica[]> {
+    const hoje = getHojeDataCulto();
+    const meses = Math.min(Math.max(opcoes.meses ?? 3, 1), MESES_DE_HISTORICO);
+    const registros = await this.prisma.repertorioMusica.findMany({
+      where: {
+        repertorio: {
+          status: { not: 'reprovado' },
+          dataCulto: { gte: menosMeses(hoje, MESES_DE_HISTORICO) },
+          ...(opcoes.igrejaId !== undefined && { igrejaId: opcoes.igrejaId }),
+          ...(opcoes.excluirRepertorioId !== undefined && { id: { not: opcoes.excluirRepertorioId } }),
+        },
+      },
+      select: { musicaId: true, repertorio: { select: { dataCulto: true } } },
+    });
+    return agregarUsoMusicas(
+      registros.map((registro) => ({
+        musicaId: registro.musicaId,
+        dataCulto: registro.repertorio.dataCulto,
+      })),
+      hoje,
+      menosMeses(hoje, meses),
+    );
   }
 
   async getHistorico(id: number) {

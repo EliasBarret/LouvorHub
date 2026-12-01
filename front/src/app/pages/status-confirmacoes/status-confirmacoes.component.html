@@ -80,6 +80,15 @@
 
     <!-- Summary Cards -->
     @if (visaoGeral) {
+      @if (visaoGeral.pedirConfirmacao && visaoGeral.presenca) {
+        <app-presenca-secao
+          [repertorioId]="repertorio.id"
+          [visaoGeral]="visaoGeral"
+          [podeGerenciar]="podeGerenciar"
+          (atualizado)="recarregar()"
+        />
+      }
+
       <div class="summary-grid">
         <div class="summary-card summary-musicians">
           <span class="material-icons-outlined summary-icon">group</span>
@@ -119,33 +128,42 @@
         </h2>
         <div class="musico-grid">
           @for (pm of visaoGeral.porMusico; track pm.usuario.id) {
-            <div class="musico-card">
+            <div class="musico-card" [class.recusou]="recusou(pm)">
               <div class="musico-card-header">
                 <div class="musico-avatar">
                   @if (pm.usuario.avatar) {
                     <img [src]="pm.usuario.avatar" [alt]="pm.usuario.nome" />
                   } @else {
-                    {{ pm.usuario.iniciais }}
+                    {{ iniciais(pm.usuario.nome) }}
                   }
                 </div>
                 <div>
                   <span class="musico-nome">{{ pm.usuario.nome }}</span>
                   <span class="musico-funcao">{{ pm.usuario.funcao }}</span>
+                  @if (recusou(pm)) {
+                    <span class="musico-recusa">Não poderá participar</span>
+                  }
                 </div>
               </div>
               <div class="musico-musicas">
                 @for (mc of pm.musicasComConfirmacao; track mc.musica.id) {
                   <div class="musico-musica-row">
                     <span class="musico-musica-titulo">{{ mc.musica.titulo }}</span>
-                    <span class="conf-dot" [class]="'dot-' + mc.confirmacao">
-                      @if (mc.confirmacao === 'conhece') {
-                        <span class="material-icons-outlined">check_circle</span>
-                      } @else if (mc.confirmacao === 'nao_conhece') {
-                        <span class="material-icons-outlined">cancel</span>
-                      } @else {
-                        <span class="material-icons-outlined">hourglass_empty</span>
-                      }
-                    </span>
+                    @if (recusou(pm)) {
+                      <span class="conf-dot dot-recusou">
+                        <span class="material-icons-outlined">remove_circle_outline</span>
+                      </span>
+                    } @else {
+                      <span class="conf-dot" [class]="'dot-' + mc.confirmacao">
+                        @if (mc.confirmacao === 'conhece') {
+                          <span class="material-icons-outlined">check_circle</span>
+                        } @else if (mc.confirmacao === 'nao_conhece') {
+                          <span class="material-icons-outlined">cancel</span>
+                        } @else {
+                          <span class="material-icons-outlined">hourglass_empty</span>
+                        }
+                      </span>
+                    }
                   </div>
                 }
               </div>
@@ -169,37 +187,47 @@
         }
 
         @for (item of porMusica; track item.musicaId; let i = $index) {
-          <div class="musica-card" [class]="'risco-' + item.risco">
+          <div class="musica-card" [class]="'risco-' + item.risco" [class.sem-equipe]="item.semEquipe">
             <div class="musica-card-header">
               <div class="musica-order-badge">{{ i + 1 }}</div>
               <div class="musica-card-info">
                 <span class="musica-card-titulo">{{ item.musicaTitulo }}</span>
                 <span class="musica-card-tom">Tom: {{ item.musicaTom }}</span>
               </div>
-              <div class="musica-risco-badge" [class]="'risco-badge-' + item.risco">
-                @if (item.risco === 'ok') {
-                  <span class="material-icons-outlined">check_circle</span>
-                  Todos confirmaram
-                } @else if (item.risco === 'atencao') {
-                  <span class="material-icons-outlined">hourglass_empty</span>
-                  Pendências
-                } @else {
-                  <span class="material-icons-outlined">warning</span>
-                  Não conhece
-                }
-              </div>
+              @if (item.semEquipe) {
+                <div class="musica-risco-badge risco-badge-atencao">
+                  <span class="material-icons-outlined">person_off</span>
+                  Sem equipe confirmada
+                </div>
+              } @else {
+                <div class="musica-risco-badge" [class]="'risco-badge-' + item.risco">
+                  @if (item.risco === 'ok') {
+                    <span class="material-icons-outlined">check_circle</span>
+                    Todos confirmaram
+                  } @else if (item.risco === 'atencao') {
+                    <span class="material-icons-outlined">hourglass_empty</span>
+                    Pendências
+                  } @else {
+                    <span class="material-icons-outlined">warning</span>
+                    Não conhece
+                  }
+                </div>
+              }
             </div>
 
             <div class="musica-confirmacoes">
-              @for (conf of item.confirmacoes; track conf.usuario.id) {
+              @for (conf of item.confirmacoes; track conf.usuarioId) {
                 <div class="confirmacao-row" [class]="'conf-' + conf.status">
-                  <div class="conf-avatar">{{ conf.usuario.iniciais }}</div>
+                  <div class="conf-avatar">{{ conf.iniciais }}</div>
                   <div class="conf-info">
-                    <span class="conf-nome">{{ conf.usuario.primeiroNome }}</span>
+                    <span class="conf-nome">{{ conf.primeiroNome }}</span>
                     <span class="conf-instrumento">{{ conf.instrumento }}</span>
                   </div>
                   <div class="conf-status">
-                    @if (conf.status === 'conhece') {
+                    @if (conf.recusou) {
+                      <span class="material-icons-outlined status-icon rec">block</span>
+                      <span class="status-text rec">Não poderá participar</span>
+                    } @else if (conf.status === 'conhece') {
                       <span class="material-icons-outlined status-icon ok">check_circle</span>
                       <span class="status-text ok">Conhece</span>
                     } @else if (conf.status === 'nao_conhece') {

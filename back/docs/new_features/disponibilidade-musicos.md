@@ -3,7 +3,7 @@
 **Módulo:** Disponibilidade  
 **Versão do documento:** 1.0  
 **Data:** 29/04/2026  
-**Status:** Aguardando aprovação  
+**Status:** Substituído — a necessidade foi atendida pela confirmação de presença por escala e pelas indisponibilidades por data (ver [Nova escala](./nova-escala/analise.md), seções 5 e 11)  
 
 ---
 

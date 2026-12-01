@@ -154,6 +154,26 @@
                   </h4>
 
                   <!-- Stats -->
+                  @if (item.resumoPresenca; as presenca) {
+                    <div class="presenca-resumo">
+                      <span class="presenca-principal">
+                        <span class="material-icons-outlined" aria-hidden="true">how_to_reg</span>
+                        {{ presenca.principal }}
+                      </span>
+                      @if (presenca.recusados) {
+                        <span class="conf-stat err">
+                          <span class="material-icons-outlined" aria-hidden="true">cancel</span>
+                          {{ presenca.recusados }}
+                        </span>
+                      }
+                      @if (presenca.pendentes) {
+                        <span class="conf-stat pend">
+                          <span class="material-icons-outlined" aria-hidden="true">hourglass_empty</span>
+                          {{ presenca.pendentes }}
+                        </span>
+                      }
+                    </div>
+                  }
                   <div class="conf-stats">
                     <div class="conf-stat ok">
                       <span class="material-icons-outlined">check_circle</span>
@@ -176,26 +196,33 @@
                         @if (pm.usuario.avatar) {
                           <img [src]="pm.usuario.avatar" [alt]="pm.usuario.nome" />
                         } @else {
-                          {{ pm.usuario.iniciais }}
+                          {{ iniciais(pm.usuario.nome) }}
                         }
                       </div>
                       <div class="musico-info">
                         <span class="musico-nome">{{ pm.usuario.nome }}</span>
                         <span class="musico-funcao">{{ pm.usuario.funcao }}</span>
-                      </div>
-                      <div class="musico-confirmacoes-chips">
-                        @for (mc of pm.musicasComConfirmacao; track mc.musica.id) {
-                          <span class="conf-chip" [class]="'chip-' + mc.confirmacao" [title]="mc.musica.titulo">
-                            @if (mc.confirmacao === 'conhece') {
-                              <span class="material-icons-outlined">check_circle</span>
-                            } @else if (mc.confirmacao === 'nao_conhece') {
-                              <span class="material-icons-outlined">cancel</span>
-                            } @else {
-                              <span class="material-icons-outlined">hourglass_empty</span>
-                            }
+                        @if (recusouPresenca(item.visaoGeral, pm)) {
+                          <span class="musico-recusa">
+                            Não poderá participar{{ pm.motivoRecusa ? ': ' + pm.motivoRecusa : '' }}
                           </span>
                         }
                       </div>
+                      @if (!recusouPresenca(item.visaoGeral, pm)) {
+                        <div class="musico-confirmacoes-chips">
+                          @for (mc of pm.musicasComConfirmacao; track mc.musica.id) {
+                            <span class="conf-chip" [class]="'chip-' + mc.confirmacao" [title]="mc.musica.titulo">
+                              @if (mc.confirmacao === 'conhece') {
+                                <span class="material-icons-outlined">check_circle</span>
+                              } @else if (mc.confirmacao === 'nao_conhece') {
+                                <span class="material-icons-outlined">cancel</span>
+                              } @else {
+                                <span class="material-icons-outlined">hourglass_empty</span>
+                              }
+                            </span>
+                          }
+                        </div>
+                      }
                     </div>
                   }
                 </div>

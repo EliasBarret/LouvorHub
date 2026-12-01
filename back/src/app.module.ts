@@ -12,6 +12,8 @@ import { IgrejasModule } from './igrejas/igrejas.module';
 import { MusicasModule } from './musicas/musicas.module';
 import { RepertoriosModule } from './repertorios/repertorios.module';
 import { EscalacoesModule } from './escalacoes/escalacoes.module';
+import { IndisponibilidadesModule } from './indisponibilidades/indisponibilidades.module';
+import { EscalasModule } from './escalas/escalas.module';
 import { NotificacoesModule } from './notificacoes/notificacoes.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { TiposCultoModule } from './tipos-culto/tipos-culto.module';
@@ -38,6 +40,8 @@ import { AppService } from './app.service';
     MusicasModule,
     RepertoriosModule,
     EscalacoesModule,
+    IndisponibilidadesModule,
+    EscalasModule,
     NotificacoesModule,
     DashboardModule,
     TiposCultoModule,

@@ -1,0 +1,217 @@
+<div class="ne-pagina">
+  @if (store.carregando()) {
+    <div class="ne-vazio-grande" role="status">
+      <span class="material-icons-outlined">autorenew</span>
+      <span>Carregando…</span>
+    </div>
+  } @else if (store.erroCarga()) {
+    <div class="ne-vazio-grande" role="alert">
+      <span class="material-icons-outlined">error_outline</span>
+      <b>{{ store.erroCarga() }}</b>
+      <button type="button" class="ne-btn pri" (click)="voltar()">Voltar</button>
+    </div>
+  } @else if (enviado()) {
+    @if (enviado(); as env) {
+      <div class="ne-vazio-grande" role="status">
+        <span class="material-icons-outlined">task_alt</span>
+        <b>{{ env.editando ? 'Escala atualizada e enviada para aprovação' : 'Escala enviada para aprovação' }}</b>
+        <span>{{ env.nome }}</span>
+      </div>
+      <div class="ne-card ne-lista">
+        <div class="ne-linha">
+          <span class="ne-linha-icone"><span class="material-icons-outlined">how_to_reg</span></span>
+          <span class="ne-linha-txt">
+            <b>O pastor foi avisado</b>
+            <small>Publicar a escala continua sendo a aprovação dele.</small>
+          </span>
+        </div>
+        <div class="ne-linha">
+          <span class="ne-linha-icone">
+            <span class="material-icons-outlined">{{ env.pediuConfirmacao ? 'thumbs_up_down' : 'notifications' }}</span>
+          </span>
+          <span class="ne-linha-txt">
+            @if (env.pediuConfirmacao) {
+              <b>{{ env.pessoas === 1 ? '1 pessoa recebeu' : env.pessoas + ' pessoas receberam' }} o pedido de presença</b>
+              <small>Você acompanha as respostas em “Ver confirmações”.</small>
+            } @else {
+              <b>{{ env.pessoas === 1 ? '1 pessoa foi avisada' : env.pessoas + ' pessoas foram avisadas' }}</b>
+              <small>Sem pedido de confirmação de presença.</small>
+            }
+          </span>
+        </div>
+      </div>
+      <div class="ne-barra">
+        @if (veioDoMes) {
+          <button type="button" class="ne-btn sec" (click)="voltar()">Voltar ao mês</button>
+        } @else {
+          <button type="button" class="ne-btn sec" (click)="novaEscala()">Nova escala</button>
+        }
+        <button type="button" class="ne-btn pri cheio" (click)="verEscala(env.id)">Ver escala</button>
+      </div>
+    }
+  } @else {
+    <header class="ne-cabecalho">
+      <button type="button" class="ne-icone-btn" aria-label="Fechar o assistente" (click)="sair()">
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+      <h1 class="ne-titulo">
+        {{ store.editando() ? 'Editar escala' : 'Nova escala' }}
+        <span class="ne-subtitulo">
+          {{ store.editando() ? 'Ao salvar, a escala volta para a aprovação do pastor.' : 'Quatro passos rápidos.' }}
+        </span>
+      </h1>
+      @if (!store.editando()) {
+        <span class="ne-rascunho"><span class="material-icons-outlined xs" aria-hidden="true">cloud_done</span> Rascunho salvo</span>
+      }
+    </header>
+
+    @if (store.rascunhoRecuperado()) {
+      <div class="ne-banner neutro" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">restore</span>
+        <span>Rascunho recuperado neste aparelho.</span>
+        <button type="button" class="ne-btn-link" (click)="store.recomecar()">Começar de novo</button>
+      </div>
+    }
+    @if (store.rascunho().origem === 'copia' && store.rascunho().copiadaDe) {
+      <div class="ne-banner neutro" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">content_copy</span>
+        <span>Copiada de <b>{{ store.rascunho().copiadaDe }}</b>. Confira a data e siga.</span>
+      </div>
+    }
+    @if (store.rascunho().origem === 'automatica') {
+      <div class="ne-banner auto" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>
+        <span>Escala gerada automaticamente. Revise antes de enviar.</span>
+        <button type="button" class="ne-btn-link" (click)="store.abrirFolha({ tipo: 'criterios' })">Critérios</button>
+      </div>
+    }
+
+    <nav class="ne-etapas" role="tablist" aria-label="Etapas">
+      @for (e of etapas(); track e.indice) {
+        <button
+          type="button"
+          role="tab"
+          class="ne-etapa"
+          [class.on]="store.etapa() === e.indice"
+          [class.ok]="e.ok"
+          [attr.aria-selected]="store.etapa() === e.indice"
+          (click)="irParaEtapa(e.indice)"
+        >
+          <span class="ne-etapa-topo">
+            <span class="material-icons-outlined" aria-hidden="true">{{ e.icone }}</span>
+            @if (e.total !== null) { <b>{{ e.total }}</b> }
+          </span>
+          <span>{{ e.rotulo }}</span>
+        </button>
+      }
+    </nav>
+
+    @if (mensagemEtapa()) {
+      <div class="ne-aviso-linha" role="alert">
+        <span class="material-icons-outlined xs" aria-hidden="true">info</span> {{ mensagemEtapa() }}
+      </div>
+    }
+
+    @switch (store.etapa()) {
+      @case (0) { <app-ne-etapa-detalhes /> }
+      @case (1) { <app-ne-etapa-musicas /> }
+      @case (2) { <app-ne-etapa-equipe /> }
+      @case (3) {
+        @if (store.automatica()) {
+          <div class="ne-chips">
+            <button type="button" class="ne-chip sm" [disabled]="store.gerando()" (click)="gerarOutra()">
+              <span class="material-icons-outlined xs" aria-hidden="true">{{ store.gerando() ? 'hourglass_top' : 'refresh' }}</span>
+              {{ store.gerando() ? 'Gerando…' : 'Gerar outra sugestão' }}
+            </button>
+            <button type="button" class="ne-chip sm" [disabled]="store.gerando()" (click)="store.abrirFolha({ tipo: 'gerar' })">
+              <span class="material-icons-outlined xs" aria-hidden="true">tune</span>
+              Ajustar parâmetros
+            </button>
+          </div>
+          @if (store.erroGeracao()) {
+            <div class="ne-aviso-linha erro" role="alert">
+              <span class="material-icons-outlined xs" aria-hidden="true">error_outline</span> {{ store.erroGeracao() }}
+            </div>
+          }
+          @for (aviso of store.sugestao()?.avisos ?? []; track $index) {
+            <div class="ne-aviso-linha" role="status">
+              <span class="material-icons-outlined xs" aria-hidden="true">warning_amber</span> {{ aviso }}
+            </div>
+          }
+        }
+        <app-ne-etapa-revisao />
+      }
+    }
+
+    @if (store.erroEnvio()) {
+      <div class="ne-aviso-linha" role="alert">
+        <span class="material-icons-outlined xs" aria-hidden="true">error_outline</span> {{ store.erroEnvio() }}
+      </div>
+    }
+
+    <div class="ne-barra">
+      @if (store.etapa() > 0) {
+        <button type="button" class="ne-btn sec" aria-label="Etapa anterior" (click)="store.etapaAnterior()">
+          <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+        </button>
+      }
+      @if (store.etapa() === 3) {
+        <button type="button" class="ne-btn pri cheio" [disabled]="store.enviando()" (click)="enviar()">
+          <span class="material-icons-outlined" aria-hidden="true">send</span>
+          {{ store.enviando() ? 'Enviando…' : 'Enviar para aprovação' }}
+        </button>
+      } @else {
+        <button type="button" class="ne-btn pri cheio" (click)="proxima()">
+          Próximo: {{ etapas()[store.etapa() + 1].rotulo }}
+          <span class="material-icons-outlined" aria-hidden="true">arrow_forward</span>
+        </button>
+      }
+    </div>
+
+    <button type="button" class="ne-link-mais" (click)="abrirFormularioClassico()">
+      <span class="material-icons-outlined sm" aria-hidden="true">edit_note</span>
+      Prefere o formulário clássico?
+    </button>
+
+    @switch (store.folha()?.tipo) {
+      @case ('comecar') { <app-ne-comecar-folha /> }
+      @case ('copiar') { <app-ne-copiar-folha /> }
+      @case ('paleta') { <app-ne-paleta-folha /> }
+      @case ('musicas') { <app-ne-musicas-folha /> }
+      @case ('equipeMusica') { <app-ne-equipe-musica-folha /> }
+      @case ('pessoa') { <app-ne-pessoa-folha /> }
+      @case ('gerar') { <app-ne-gerar-folha /> }
+      @case ('criterios') { <app-ne-criterios-folha /> }
+      @case ('trocar') { <app-ne-trocar-folha /> }
+    }
+
+    @if (store.dialogo(); as d) {
+      <div class="ne-folha-fundo" style="align-items: center" (click)="store.fecharDialogo()">
+        <div class="ne-dialogo" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+          @switch (d.tipo) {
+            @case ('sair') {
+              <h2>Sair do assistente?</h2>
+              <p>O rascunho fica salvo neste aparelho e você pode continuar depois.</p>
+              <div class="ne-dialogo-acoes">
+                <button type="button" class="ne-btn pri" (click)="store.fecharDialogo(); voltar()">Sair e manter o rascunho</button>
+                <button type="button" class="ne-btn sec" (click)="descartarESair()">Descartar rascunho</button>
+                <button type="button" class="ne-btn sec" (click)="store.fecharDialogo()">Continuar editando</button>
+              </div>
+            }
+            @case ('enviarComAlertas') {
+              <h2>Enviar mesmo assim?</h2>
+              <p>
+                A revisão encontrou {{ d.graves === 1 ? '1 problema grave' : d.graves + ' problemas graves' }}
+                (pessoas indisponíveis ou músicas sem equipe). Você pode corrigir antes de enviar.
+              </p>
+              <div class="ne-dialogo-acoes">
+                <button type="button" class="ne-btn pri" (click)="store.fecharDialogo()">Voltar e corrigir</button>
+                <button type="button" class="ne-btn sec" (click)="enviar(true)">Enviar mesmo assim</button>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

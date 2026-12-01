@@ -30,6 +30,7 @@ export class TiposCultoService {
         nome: dto.nome,
         horario: dto.horario,
         horarioFim: dto.horarioFim ?? null,
+        diasSemana: this.normalizarDias(dto.diasSemana),
         igrejaId: dto.igrejaId ?? null,
       },
       include: { igreja: { select: { id: true, nome: true } } },
@@ -44,6 +45,8 @@ export class TiposCultoService {
         nome: dto.nome,
         horario: dto.horario,
         horarioFim: dto.horarioFim ?? null,
+        // Telas antigas não enviam os dias: omitir preserva o que já foi cadastrado.
+        ...(dto.diasSemana !== undefined && { diasSemana: this.normalizarDias(dto.diasSemana) }),
         igrejaId: dto.igrejaId ?? null,
       },
       include: { igreja: { select: { id: true, nome: true } } },
@@ -53,5 +56,9 @@ export class TiposCultoService {
   async remove(id: number) {
     await this.getById(id);
     await this.prisma.tipoCulto.delete({ where: { id } });
+  }
+
+  private normalizarDias(dias?: number[]) {
+    return [...new Set(dias ?? [])].sort((a, b) => a - b);
   }
 }

@@ -37,6 +37,7 @@ model Usuario {
   escalacoes       EscalacaoMusico[]
   notificacoes     Notificacao[]
   inscricoesPush   InscricaoPush[]
+  indisponibilidades IndisponibilidadeMusico[]
 
   @@map("usuarios")
 }
@@ -53,6 +54,7 @@ model Igreja {
   membros      MembroIgreja[]
   repertorios  Repertorio[]
   tiposCulto   TipoCulto[]
+  preferenciasGeracao PreferenciaGeracao[]
 
   @@map("igrejas")
 }
@@ -64,9 +66,11 @@ model TipoCulto {
   nome        String
   horario     String
   horarioFim  String?  @map("horario_fim")
+  diasSemana  Int[]    @default([]) @map("dias_semana") // 0 = domingo … 6 = sábado; sugere a data na nova escala
   igrejaId    Int?     @map("igreja_id")
   igreja      Igreja?  @relation(fields: [igrejaId], references: [id], onDelete: SetNull)
   criadoEm   DateTime @default(now()) @map("criado_em")
+  preferenciasGeracao PreferenciaGeracao[]
 
   @@map("tipos_culto")
 }
@@ -166,6 +170,8 @@ model Repertorio {
   tipoCulto   String           @map("tipo_culto")
   localCulto  String?          @map("local_culto")
   aviso       String?
+  paletaCores Json?            @map("paleta_cores") // [{ descricao, cores: ["#RRGGBB"] }]
+  pedirConfirmacao Boolean     @default(true) @map("pedir_confirmacao")
   status      StatusRepertorio @default(aguardando_aprovacao)
   criadoEm   DateTime         @default(now()) @map("criado_em")
 
@@ -231,11 +237,20 @@ model EscalacaoMusico {
   repertorioId Int        @map("repertorio_id")
   usuario      Usuario    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   usuarioId    Int        @map("usuario_id")
+  statusPresenca StatusPresenca @default(pendente) @map("status_presenca")
+  motivoRecusa   String?        @map("motivo_recusa")
+  respondidoEm   DateTime?      @map("respondido_em")
 
   musicasEscaladas MusicaEscalada[]
 
   @@unique([repertorioId, usuarioId])
   @@map("escalacoes_musicos")
+}
+
+enum StatusPresenca {
+  pendente
+  confirmado
+  recusado
 }
 
 model MusicaEscalada {
@@ -285,6 +300,8 @@ enum TipoNotificacao {
   repertorio_pendente_aprovacao
   confirmacao_pendente
   musico_confirmou
+  presenca_recusada
+  lembrete_presenca
 }
 
 model Notificacao {
@@ -300,6 +317,39 @@ model Notificacao {
   referenciaTipo String?         @map("referencia_tipo")
 
   @@map("notificacoes")
+}
+
+// ─── Indisponibilidades ──────────────────────────────────────────────────────
+
+// Períodos em que a pessoa não pode ser escalada (viagem, férias…). Fora deles ela está disponível.
+// Vale para todas as igrejas do usuário.
+model IndisponibilidadeMusico {
+  id         Int      @id @default(autoincrement())
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuarioId  Int      @map("usuario_id")
+  dataInicio DateTime @map("data_inicio") @db.Date
+  dataFim    DateTime @map("data_fim") @db.Date
+  motivo     String?
+  criadoEm   DateTime @default(now()) @map("criado_em")
+
+  @@index([usuarioId, dataInicio])
+  @@map("indisponibilidades_musicos")
+}
+
+// ─── Geração automática de escalas ───────────────────────────────────────────
+
+// Parâmetros salvos como padrão para um tipo de culto numa igreja (JSON validado no DTO).
+model PreferenciaGeracao {
+  id           Int       @id @default(autoincrement())
+  igreja       Igreja    @relation(fields: [igrejaId], references: [id], onDelete: Cascade)
+  igrejaId     Int       @map("igreja_id")
+  tipoCulto    TipoCulto @relation(fields: [tipoCultoId], references: [id], onDelete: Cascade)
+  tipoCultoId  Int       @map("tipo_culto_id")
+  config       Json
+  atualizadoEm DateTime  @updatedAt @map("atualizado_em")
+
+  @@unique([igrejaId, tipoCultoId])
+  @@map("preferencias_geracao")
 }
 
 // ─── Inscrições de Web Push (notificações no celular/navegador) ──────────────

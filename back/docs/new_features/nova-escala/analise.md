@@ -1,10 +1,10 @@
 # Nova escala — análise e protótipo
 
 **Módulo:** Repertórios e escalas  
-**Data:** 30/11/2026  
-**Status:** proposta para validação (nada implementado ainda)  
+**Data:** 30/11/2026 (implementado em 01/12/2026)  
+**Status:** implementado — Fases 1.1, 1.2, 1.3, 2.1 e 2.2 (ver a [seção 11](#11-implementação))  
 **Protótipo navegável:** [prototipo.html](./prototipo.html)  
-**Relacionado:** [RF — Disponibilidade semanal dos músicos](../disponibilidade-musicos.md)
+**Relacionado:** [RF — Disponibilidade semanal dos músicos](../disponibilidade-musicos.md) (substituído por esta proposta)
 
 > **Como usar o protótipo:** abra `prototipo.html` no navegador (só as fontes e os ícones vêm da internet). O painel da esquerda pula para cada tela; o da direita explica as decisões e, na revisão, mostra o payload que seria enviado à API. Os dados são fictícios e ficam só no navegador. O botão **Reiniciar** volta ao início.
 
@@ -364,25 +364,80 @@ Tamanhos relativos (P/M/G). A 1.1 resolve a reclamação atual e não depende da
 
 ---
 
-## 9. Decisões em aberto
+## 9. Decisões
 
-1. **Presença:** seguir a recomendação C (por escala + indisponibilidades) no lugar da disponibilidade semanal do doc existente?
-2. **Quando pedir a presença:** ao enviar (antes da aprovação do pastor, como proposto) ou só depois da aprovação?
-3. **Sonoplastas** também confirmam presença?
-4. **Prazo de resposta:** além do lembrete diário, avisar o ministro quando faltarem X horas e ainda houver pendentes?
-5. **Momentos:** manter a lista fixa (`BLOCOS_PREDEFINIDOS`) ou permitir momentos personalizados por igreja?
-6. **Paleta:** cores livres ou uma paleta definida pela igreja?
+As perguntas em aberto foram resolvidas com as recomendações desta análise, aprovadas pela liderança e pelos usuários:
+
+1. **Presença:** por escala + indisponibilidades por data (recomendação C), no lugar da disponibilidade semanal do RF anterior.
+2. **Quando pedir a presença:** ao enviar a escala para aprovação (antes do pastor aprovar), desde que `pedirConfirmacao` esteja ligado (padrão nas escalas novas; as antigas ficam desligadas).
+3. **Sonoplastas** não confirmam: são escalados automaticamente, só acompanham e nunca aparecem na equipe nem na presença.
+4. **Prazo de resposta:** além do lembrete diário (08h, cultos de hoje até 3 dias), quem montou a escala é avisado quando faltarem 2 dias ou menos e ainda houver pendentes. O ministro também pode lembrar manualmente (no máximo uma vez por hora).
+5. **Momentos:** lista fixa (a mesma dos blocos do formulário clássico).
+6. **Paleta:** cores livres, com atalhos para as mais comuns.
 
 ---
 
 ## 10. Critérios de aceite — Fase 1.1
 
-- [ ] Escolher culto e data em até 2 toques (a data é sugerida pelo culto).
-- [ ] Adicionar músicas sem criar blocos; os blocos são gravados conforme os momentos.
-- [ ] Escalar a mesma equipe em todas as músicas com um toque por pessoa.
-- [ ] Mudar para "equipe por música", editar uma música e aplicar às seguintes.
-- [ ] Copiar uma escala anterior escolhendo o que copiar.
-- [ ] Cadastrar a paleta de cores e vê-la no detalhe da escala e na imagem compartilhada.
-- [ ] Ver o checklist da revisão e enviar para aprovação.
-- [ ] Editar uma escala mantém as confirmações de quem não mudou e só avisa quem foi afetado.
-- [ ] Fechar o app no meio e retomar o rascunho.
+Todos atendidos e conferidos por testes automatizados, pelo teste ponta a ponta contra um banco local e no navegador.
+
+- [x] Escolher culto e data em até 2 toques (a data é sugerida pelo culto).
+- [x] Adicionar músicas sem criar blocos; os blocos são gravados conforme os momentos.
+- [x] Escalar a mesma equipe em todas as músicas com um toque por pessoa.
+- [x] Mudar para "equipe por música", editar uma música e aplicar às seguintes.
+- [x] Copiar uma escala anterior escolhendo o que copiar.
+- [x] Cadastrar a paleta de cores e vê-la no detalhe da escala e na imagem compartilhada.
+- [x] Ver o checklist da revisão e enviar para aprovação.
+- [x] Editar uma escala mantém as confirmações de quem não mudou e só avisa quem foi afetado.
+- [x] Fechar o app no meio e retomar o rascunho.
+
+---
+
+## 11. Implementação
+
+**Situação em 01/12/2026:** tudo está no código, sem publicação em produção. As migrações precisam ser aplicadas antes do deploy (11.4). Os endpoints, modelos e a estrutura do código estão no [README do back](../../../README.md); o do front descreve rotas e telas.
+
+### 11.1 O que foi entregue
+
+| Incremento | Backend | Frontend |
+|---|---|---|
+| **1.1** Assistente | Colunas `paleta_cores`, `pedir_confirmacao` e `dias_semana`; `PUT /repertorios/:id` incremental (compara equipe por pessoa e música); `GET /musicas/uso` | `pages/nova-escala` (4 etapas, folhas, store com rascunho local); formulário clássico mantido em `/repertorios/novo-classico` |
+| **1.2** Presença | `status_presenca`, `motivo_recusa`, `respondido_em` em `escalacoes_musicos`; responder, substituir, lembrar; notificações `presenca_recusada` e `lembrete_presenca`; job diário das 08h | Cartão "Você pode participar?" no detalhe, painel do ministro com lembrar/substituir, resumo na aprovação e selos no início |
+| **1.3** Indisponibilidades | Tabela `indisponibilidades_musicos`, CRUD, `GET /igrejas/:id/disponibilidade` | "Minhas indisponibilidades" no perfil e avisos na equipe do assistente; dias da semana em Tipos de Culto |
+| **2.1** Gerar escala | `/api/escalas` (parâmetros, sugestão, preferências), pontuação determinística com motivos e alternativas | "Gerar automaticamente" no "Como começar", motivos, "Trocar", "Gerar outra sugestão", "Ajustar parâmetros" e "Critérios" |
+| **2.2** Gerar o mês | `POST /api/escalas/sugestao-mes` (em sequência, pulando datas passadas e já preenchidas) | `/repertorios/gerar-mes`: lista com marcação, "Revisar" no assistente e envio de todas de uma vez |
+
+### 11.2 Diferenças em relação à proposta e ao protótipo
+
+- A escala gerada para uma data abre na Revisão do mesmo assistente; "Gerar outra sugestão" penaliza só as escolhas atuais.
+- "Substituir" uma pessoa recusada **não** devolve a escala para a aprovação do pastor; editar a escala (qualquer outra mudança) continua devolvendo.
+- O **motivo da recusa** só é visto por ADM, Pastor, Ministro e pela própria pessoa; as listagens de repertório nunca o trazem.
+- Alterar só o local avisa todos sem zerar as presenças; mudar data ou horário avisa todos e zera.
+- Em "Gerar o mês", a lista fica guardada na sessão do navegador: ao voltar do assistente (botão "Revisar") ela continua ali, e as datas enviadas por lá aparecem como "Enviada".
+- No "Trocar", as pessoas alternativas já excluem indisponíveis e quem está escalado no dia (as músicas, as que já estão na escala).
+
+### 11.3 Plano B e segurança do banco
+
+O formulário clássico continua disponível (`/repertorios/novo-classico` e `/repertorios/:id/editar-classico`) pelo link "Prefere o formulário clássico?". A migração do banco **não** apaga nada: só acrescenta colunas e tabelas, e as escalas e escalações que já existem entram com `pedir_confirmacao = false` e `status_presenca = 'confirmado'`, então ninguém recebe cobrança retroativa.
+
+### 11.4 Como publicar
+
+1. Fazer um backup/snapshot do banco.
+2. Em `back/`, aplicar as migrações `20261203_*` a `20261206_*` com `npx prisma migrate deploy`. **Nunca** usar `prisma db push` nem `migrate dev` no banco de produção (ver o README do back).
+3. Publicar o back e o front (o app instalado mostra o aviso "Atualizar").
+4. Cadastrar os **dias da semana** de cada culto em Tipos de Culto (sem eles não há sugestão de data nem "Gerar o mês") e pedir que os músicos confiram os instrumentos no perfil (a geração escala por instrumento).
+
+### 11.5 Limitações conhecidas
+
+- A recusa só pesa na geração enquanto a escalação recusada existir: ao substituir a pessoa, o histórico dessa recusa se perde.
+- "Copiar escala anterior" e o aviso de escala duplicada olham a primeira página (50) de `GET /repertorios`; igrejas com muito mais escalas podem não ver as mais antigas.
+- A presença só pode ser respondida até o início do culto (fuso de Brasília).
+- As folhas de músicas trazem até 100 músicas por consulta; para o resto, use a busca.
+- Músicas sem tipo só entram na geração como adoração; com poucas músicas elegíveis as regras são relaxadas e a tela avisa.
+- Com menos de 4 escalas do culto no histórico a geração avisa que a sugestão pode ficar menos precisa.
+
+### 11.6 Verificação
+
+- Back: 20 suites e 151 testes (jest), incluindo o cálculo de diferenças da edição incremental, a geração e as presenças.
+- Teste ponta a ponta contra um Postgres local (migrações antigas marcadas como aplicadas + `migrate deploy` das novas, sem diferença para o schema): criação, edição incremental, presença, substituição, lembretes, indisponibilidades, geração de uma data e do mês.
+- Front: 204 testes (Karma) e build de produção sem novos avisos de orçamento; telas conferidas no navegador em celular e computador, nos temas claro e escuro.

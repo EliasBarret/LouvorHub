@@ -61,6 +61,15 @@
       </div>
     </div>
 
+    @if (mostrarPresenca && detalheEscalacao) {
+      <app-presenca-card
+        [repertorioId]="repertorio.id"
+        [status]="statusPresenca"
+        [motivoRecusa]="detalheEscalacao.escalacaoMusico.motivoRecusa ?? null"
+        (respondido)="aoResponderPresenca($event)"
+      />
+    }
+
     @if (sonoplastas.length > 0) {
       <section class="sonoplastas-banner" aria-label="Equipe de sonoplastia">
         <span class="material-icons-outlined">graphic_eq</span>
@@ -82,8 +91,12 @@
       </div>
     }
 
+    @if (repertorio.paletaCores?.length) {
+      <app-paleta-cores-card [paleta]="repertorio.paletaCores ?? []" />
+    }
+
     <!-- Minha Escalação: card de confirmação -->
-    @if (usuarioLogado && usuarioLogado.perfil !== 'Sonoplasta' && detalheEscalacao && detalheEscalacao.musicasComConfirmacao.length > 0 && !todasMusicasConfirmadas()) {
+    @if (usuarioLogado && usuarioLogado.perfil !== 'Sonoplasta' && detalheEscalacao && !recusouPresenca && detalheEscalacao.musicasComConfirmacao.length > 0 && !todasMusicasConfirmadas()) {
       <div class="escalacao-card" [class.recolhido]="escalacaoRecolhido">
         <div class="escalacao-card-header" (click)="toggleEscalacaoCard()" style="cursor:pointer">
           <span class="material-icons-outlined escalacao-icon">check_circle</span>

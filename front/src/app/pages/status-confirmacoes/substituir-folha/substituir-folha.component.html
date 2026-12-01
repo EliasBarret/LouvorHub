@@ -1,0 +1,104 @@
+<div class="fundo" (click)="pedirFechar()">
+  <section
+    class="folha"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="folha-titulo"
+    tabindex="-1"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="topo">
+      <h2 id="folha-titulo" class="titulo">Substituir {{ primeiroNome() }}</h2>
+      <button type="button" class="btn-fechar" aria-label="Fechar" [disabled]="salvando()" (click)="pedirFechar()">
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div class="corpo">
+      <p class="nota">
+        <span class="material-icons-outlined" aria-hidden="true">info</span>
+        <span>
+          A pessoa assume todas as músicas de {{ primeiroNome() }} e recebe o pedido de presença.
+          {{ primeiroNome() }} sai da escala e é avisado(a).
+        </span>
+      </p>
+
+      @if (carregando()) {
+        <div class="estado" role="status">
+          <span class="material-icons-outlined girando" aria-hidden="true">autorenew</span>
+          Buscando quem toca {{ funcoesTexto() }}…
+        </div>
+      } @else if (erroCarga()) {
+        <div class="estado estado-erro" role="alert">
+          <span>{{ erroCarga() }}</span>
+          <button type="button" class="btn-sec" (click)="carregar()">Tentar de novo</button>
+        </div>
+      } @else if (candidatos().length === 0) {
+        <p class="vazio">Ninguém mais da igreja toca {{ funcoesTexto() }}, ou todos já estão nesta escala.</p>
+      } @else {
+        <p class="legenda" id="candidatos-legenda">Quem toca {{ funcoesTexto() }}, com disponíveis primeiro.</p>
+        <div class="candidatos" role="radiogroup" aria-labelledby="candidatos-legenda">
+          @for (candidato of candidatos(); track candidato.usuarioId) {
+            <label
+              class="candidato"
+              [class.escolhido]="escolhidoId() === candidato.usuarioId"
+              [class.restrito]="candidato.status !== 'disponivel'"
+            >
+              <input
+                type="radio"
+                class="radio"
+                name="substituto"
+                [value]="candidato.usuarioId"
+                [checked]="escolhidoId() === candidato.usuarioId"
+                [disabled]="salvando()"
+                (change)="escolher(candidato.usuarioId)"
+              />
+              <span class="avatar" aria-hidden="true">
+                @if (candidato.avatar) {
+                  <img [src]="candidato.avatar" alt="" />
+                } @else {
+                  {{ candidato.iniciais }}
+                }
+              </span>
+              <span class="dados">
+                <span class="nome">{{ candidato.nome }}</span>
+                @if (candidato.funcao) {
+                  <span class="funcao">{{ candidato.funcao }}</span>
+                }
+                <span class="selo" [class]="'selo-' + candidato.status">{{ candidato.rotulo }}</span>
+                <span class="meta">{{ candidato.meta }}</span>
+              </span>
+              <span class="marca" aria-hidden="true"></span>
+            </label>
+          }
+        </div>
+      }
+    </div>
+
+    <footer class="rodape">
+      @if (erroSalvar()) {
+        <p class="aviso aviso-erro" role="alert">
+          <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+          {{ erroSalvar() }}
+        </p>
+      } @else if (avisoEscolhido()) {
+        <p class="aviso aviso-atencao" role="status">
+          <span class="material-icons-outlined" aria-hidden="true">warning_amber</span>
+          {{ avisoEscolhido() }}
+        </p>
+      }
+      <div class="botoes">
+        <button type="button" class="btn-sec" [disabled]="salvando()" (click)="pedirFechar()">Cancelar</button>
+        <button type="button" class="btn-pri" [disabled]="!escolhido() || salvando()" (click)="confirmar()">
+          @if (salvando()) {
+            <span class="material-icons-outlined girando" aria-hidden="true">autorenew</span>
+            Substituindo…
+          } @else {
+            <span class="material-icons-outlined" aria-hidden="true">swap_horiz</span>
+            {{ rotuloConfirmar() }}
+          }
+        </button>
+      </div>
+    </footer>
+  </section>
+</div>

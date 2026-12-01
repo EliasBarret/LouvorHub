@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificacoesService } from './notificacoes.service';
+import { getHojeDataCulto, getInicioCulto, somarDias } from '../common/utils/data-culto';
 
 @Injectable()
 export class NotificacoesScheduler {
@@ -136,6 +137,67 @@ export class NotificacoesScheduler {
 
     if (agrupado.size > 0) {
       this.logger.log(`Lembretes de confirmação pendente enviados: ${agrupado.size}`);
+    }
+  }
+
+  /**
+   * Uma vez ao dia (às 08h) cobra a presença de quem ainda não respondeu (cultos de hoje até
+   * daqui a 3 dias) e avisa quem montou a escala quando faltam até 2 dias e há pendências.
+   */
+  @Cron('0 8 * * *')
+  async lembretePresencasPendentes() {
+    const agora = new Date();
+    const hoje = getHojeDataCulto();
+    const pendentes = await this.prisma.escalacaoMusico.findMany({
+      where: {
+        statusPresenca: 'pendente',
+        musicasEscaladas: { some: {} },
+        usuario: { perfil: { not: 'Sonoplasta' } },
+        repertorio: {
+          pedirConfirmacao: true,
+          status: { not: 'reprovado' },
+          dataCulto: { gte: hoje, lte: somarDias(hoje, 3) },
+        },
+      },
+      select: {
+        usuarioId: true,
+        repertorio: {
+          select: { id: true, nome: true, dataCulto: true, horario: true, criadorId: true },
+        },
+      },
+    });
+
+    const porRepertorio = new Map<number, { repertorio: (typeof pendentes)[number]['repertorio']; pendentes: number }>();
+    let lembretes = 0;
+    for (const { usuarioId, repertorio } of pendentes) {
+      if (getInicioCulto(repertorio.dataCulto, repertorio.horario) < agora) continue;
+      const enviado = await this.notificacoes.notificarLembretePresenca(
+        usuarioId,
+        repertorio.id,
+        repertorio.nome,
+        repertorio.dataCulto,
+        20,
+      );
+      if (enviado) lembretes++;
+      const resumo = porRepertorio.get(repertorio.id) ?? { repertorio, pendentes: 0 };
+      resumo.pendentes++;
+      porRepertorio.set(repertorio.id, resumo);
+    }
+
+    const limiteAviso = somarDias(hoje, 2);
+    for (const { repertorio, pendentes: total } of porRepertorio.values()) {
+      if (repertorio.dataCulto > limiteAviso) continue;
+      await this.notificacoes.notificarPendenciasPresenca(
+        repertorio.criadorId,
+        repertorio.id,
+        repertorio.nome,
+        repertorio.dataCulto,
+        total,
+      );
+    }
+
+    if (lembretes > 0) {
+      this.logger.log(`Lembretes de presença enviados: ${lembretes}`);
     }
   }
 }

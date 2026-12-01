@@ -1,5 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsInt, Matches, MinLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+} from 'class-validator';
 
 export class CreateTipoCultoDto {
   @ApiProperty({ example: 'Culto de Domingo — Manhã' })
@@ -17,6 +28,20 @@ export class CreateTipoCultoDto {
   @IsString()
   @Matches(/^\d{2}:\d{2}$/, { message: 'Horário de fim deve estar no formato HH:MM' })
   horarioFim?: string;
+
+  @ApiPropertyOptional({
+    type: [Number],
+    example: [0],
+    description: 'Dias da semana em que o culto acontece (0 = domingo … 6 = sábado). Sugere a data na nova escala.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(7)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
+  diasSemana?: number[];
 
   @ApiPropertyOptional({ example: 1, description: 'ID da igreja (opcional)' })
   @IsOptional()

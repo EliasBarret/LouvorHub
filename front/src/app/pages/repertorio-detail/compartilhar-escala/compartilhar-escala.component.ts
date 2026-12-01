@@ -8,6 +8,7 @@ import {
   OpcoesCompartilhamento,
   TemaImagem,
   gerarTextoEscala,
+  incluirPadrao,
   montarEscalaCompartilhada,
   nomeArquivoEscala,
 } from '../../../utils/escala-compartilhar';
@@ -47,6 +48,7 @@ const CONTEUDOS: { valor: ConteudoEscala; titulo: string }[] = [
   { valor: 'tons', titulo: 'Tons' },
   { valor: 'musicos', titulo: 'Músicos' },
   { valor: 'roteiro', titulo: 'Roteiro' },
+  { valor: 'paleta', titulo: 'Paleta de cores' },
   { valor: 'observacoes', titulo: 'Observações' },
 ];
 
@@ -101,6 +103,7 @@ export class CompartilharEscalaComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.incluir.set(incluirPadrao(this.escala()));
     this.overflowAnterior = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
   }
@@ -123,6 +126,7 @@ export class CompartilharEscalaComponent implements OnInit, OnDestroy {
   estaDesabilitado(conteudo: ConteudoEscala): boolean {
     if (conteudo === 'tons' || conteudo === 'musicos') return !this.incluir().includes('musicas');
     if (conteudo === 'observacoes') return !this.escala().observacoes;
+    if (conteudo === 'paleta') return this.escala().paleta.length === 0;
     return false;
   }
 
@@ -130,7 +134,7 @@ export class CompartilharEscalaComponent implements OnInit, OnDestroy {
     this.formato.set(OPCOES_PADRAO.formato);
     this.estilo.set(OPCOES_PADRAO.estilo);
     this.tema.set(OPCOES_PADRAO.tema);
-    this.incluir.set(OPCOES_PADRAO.incluir);
+    this.incluir.set(incluirPadrao(this.escala()));
     this.aviso.set(null);
   }
 

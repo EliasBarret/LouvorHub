@@ -1,15 +1,32 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsString,
   IsOptional,
   IsDateString,
   IsArray,
+  IsBoolean,
   IsInt,
   IsEnum,
+  Matches,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { StatusRepertorio } from '@prisma/client';
+
+export class PaletaCoresItemDto {
+  @ApiProperty({ example: 'Camisa', description: 'Peça de roupa ou grupo a que as cores se aplicam' })
+  @IsString()
+  @MaxLength(60)
+  descricao: string;
+
+  @ApiProperty({ type: [String], example: ['#FFFFFF', '#1F3A5F'], description: 'Cores no formato #RRGGBB' })
+  @IsArray()
+  @ArrayMaxSize(8)
+  @Matches(/^#[0-9A-Fa-f]{6}$/, { each: true, message: 'Cada cor deve estar no formato #RRGGBB.' })
+  cores: string[];
+}
 
 export class MusicoEscaladoDto {
   @ApiProperty({ example: 1 })
@@ -94,6 +111,25 @@ export class CreateRepertorioDto {
   @IsOptional()
   @IsString()
   aviso?: string;
+
+  @ApiPropertyOptional({
+    type: [PaletaCoresItemDto],
+    description: 'Paleta de cores (vestimentas) combinada para o culto. Enviar [] remove a paleta; omitir mantém a atual.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => PaletaCoresItemDto)
+  paletaCores?: PaletaCoresItemDto[];
+
+  @ApiPropertyOptional({
+    default: true,
+    description: 'Pede que os escalados confirmem se poderão participar. Omitir mantém o valor atual (true ao criar).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  pedirConfirmacao?: boolean;
 
   @ApiPropertyOptional({ enum: StatusRepertorio })
   @IsOptional()

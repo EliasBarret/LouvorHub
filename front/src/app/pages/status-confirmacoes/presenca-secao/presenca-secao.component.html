@@ -1,0 +1,168 @@
+<section class="secao" aria-labelledby="presenca-secao-titulo">
+  <h2 id="presenca-secao-titulo" class="secao-titulo">
+    <span class="material-icons-outlined" aria-hidden="true">how_to_reg</span>
+    Presença
+  </h2>
+
+  <div class="contadores" role="group" aria-label="Resumo da presença">
+    <div class="contador contador-ok">
+      <span class="contador-valor">{{ resumo().confirmados }}</span>
+      <span class="contador-rotulo">Confirmaram</span>
+    </div>
+    <div class="contador contador-pend">
+      <span class="contador-valor">{{ resumo().pendentes }}</span>
+      <span class="contador-rotulo">Aguardando</span>
+    </div>
+    <div class="contador contador-nao">
+      <span class="contador-valor">{{ resumo().recusados }}</span>
+      <span class="contador-rotulo">Não poderão</span>
+    </div>
+  </div>
+
+  @if (resumo().total > 0) {
+    <div class="barra" aria-hidden="true">
+      <span class="barra-ok" [style.width.%]="percentual(resumo().confirmados)"></span>
+      <span class="barra-pend" [style.width.%]="percentual(resumo().pendentes)"></span>
+      <span class="barra-nao" [style.width.%]="percentual(resumo().recusados)"></span>
+    </div>
+  }
+
+  @if (podeGerenciar() && resumo().pendentes > 0) {
+    <button type="button" class="btn-lembrar-todos" [disabled]="enviandoTodos()" (click)="lembrarTodos()">
+      @if (enviandoTodos()) {
+        <span class="material-icons-outlined girando" aria-hidden="true">autorenew</span>
+        Enviando…
+      } @else {
+        <span class="material-icons-outlined" aria-hidden="true">notifications_active</span>
+        Lembrar todos os pendentes
+      }
+    </button>
+  }
+
+  <div class="avisos" aria-live="polite">
+    @if (aviso(); as mensagem) {
+      <p class="aviso" [class]="'aviso-' + mensagem.tipo" [attr.role]="mensagem.tipo === 'erro' ? 'alert' : null">
+        <span class="material-icons-outlined" aria-hidden="true">
+          {{ mensagem.tipo === 'erro' ? 'error_outline' : mensagem.tipo === 'ok' ? 'check_circle' : 'info' }}
+        </span>
+        {{ mensagem.texto }}
+      </p>
+    }
+  </div>
+
+  @if (pessoas().length === 0) {
+    <p class="vazio">Ninguém foi escalado ainda.</p>
+  } @else {
+    <ul class="lista" [class.com-acoes]="podeGerenciar()" role="list">
+      @for (pessoa of pessoas(); track pessoa.usuarioId) {
+        <li class="linha">
+          <div class="avatar" aria-hidden="true">
+            @if (pessoa.avatar) {
+              <img [src]="pessoa.avatar" alt="" />
+            } @else {
+              {{ pessoa.iniciais }}
+            }
+          </div>
+
+          <div class="info">
+            <span class="nome">{{ pessoa.nome }}</span>
+            @if (pessoa.funcoes.length) {
+              <span class="funcoes">{{ pessoa.funcoes.join(' · ') }}</span>
+            }
+            @if (pessoa.status === 'recusado' && podeGerenciar()) {
+              <span class="motivo">{{ pessoa.motivo ? 'Motivo: ' + pessoa.motivo : 'Sem motivo informado' }}</span>
+            }
+            @if (pessoa.respondidoEm && pessoa.status !== 'pendente') {
+              <span class="respondeu">Respondeu em {{ pessoa.respondidoEm | date: "dd/MM 'às' HH:mm" }}</span>
+            }
+          </div>
+
+          <span class="selo" [class]="'selo-' + pessoa.status">
+            <span class="material-icons-outlined" aria-hidden="true">{{ icones[pessoa.status] }}</span>
+            {{ rotulos[pessoa.status] }}
+          </span>
+
+          @if (podeGerenciar()) {
+            <div class="acoes">
+              @if (pessoa.status === 'pendente') {
+                <button
+                  type="button"
+                  class="btn-acao"
+                  [disabled]="lembretes()[pessoa.usuarioId] !== undefined"
+                  (click)="lembrar(pessoa)"
+                >
+                  @switch (lembretes()[pessoa.usuarioId]) {
+                    @case ('enviando') {
+                      <span class="material-icons-outlined girando" aria-hidden="true">autorenew</span>
+                      Enviando…
+                    }
+                    @case ('enviado') {
+                      <span class="material-icons-outlined" aria-hidden="true">done</span>
+                      Lembrado
+                    }
+                    @case ('recente') {
+                      <span class="material-icons-outlined" aria-hidden="true">done</span>
+                      Lembrado há pouco
+                    }
+                    @default {
+                      <span class="material-icons-outlined" aria-hidden="true">notifications_active</span>
+                      Lembrar
+                    }
+                  }
+                </button>
+              }
+
+              @if (pessoa.status === 'recusado') {
+                <button type="button" class="btn-acao btn-acao-destaque" (click)="abrirSubstituir(pessoa)">
+                  <span class="material-icons-outlined" aria-hidden="true">swap_horiz</span>
+                  Substituir
+                </button>
+              } @else {
+                <div class="menu-area" (focusout)="aoSairDoMenu($event)">
+                  <button
+                    type="button"
+                    class="btn-menu"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="menuAberto() === pessoa.usuarioId"
+                    [attr.aria-label]="'Mais ações para ' + pessoa.nome"
+                    [attr.data-menu]="pessoa.usuarioId"
+                    (click)="alternarMenu(pessoa.usuarioId, $event)"
+                  >
+                    <span class="material-icons-outlined" aria-hidden="true">more_vert</span>
+                  </button>
+                  @if (menuAberto() === pessoa.usuarioId) {
+                    <div class="menu" role="menu" [attr.aria-label]="'Ações para ' + pessoa.nome">
+                      <button type="button" class="menu-item" role="menuitem" (click)="abrirSubstituir(pessoa)">
+                        <span class="material-icons-outlined" aria-hidden="true">swap_horiz</span>
+                        Substituir
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (avisosLinha()[pessoa.usuarioId]; as mensagem) {
+              <p
+                class="aviso-linha"
+                [class]="'aviso-linha-' + mensagem.tipo"
+                [attr.role]="mensagem.tipo === 'erro' ? 'alert' : 'status'"
+              >
+                {{ mensagem.texto }}
+              </p>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (substituindo(); as pessoa) {
+  <app-substituir-folha
+    [repertorioId]="repertorioId()"
+    [pessoa]="pessoa"
+    (fechar)="fecharSubstituir()"
+    (substituido)="aoSubstituir($event)"
+  />
+}

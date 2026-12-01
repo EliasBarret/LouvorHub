@@ -1,0 +1,84 @@
+<app-ne-folha titulo="Adicionar músicas" (fechar)="store.fecharFolha()">
+  <div class="topo-fixo">
+    <div class="ne-busca">
+      <span class="material-icons-outlined" aria-hidden="true">search</span>
+      <input
+        type="search"
+        placeholder="Buscar música ou artista"
+        aria-label="Buscar música"
+        autocomplete="off"
+        enterkeyhint="search"
+        [value]="termo()"
+        (input)="digitar($event)"
+      />
+    </div>
+    @if (!buscando()) {
+      <div class="ne-abas" role="tablist" aria-label="Lista de músicas">
+        @for (item of abas; track item.id) {
+          <button
+            type="button"
+            role="tab"
+            class="ne-aba"
+            aria-controls="ne-musicas-lista"
+            [class.on]="aba() === item.id"
+            [attr.aria-selected]="aba() === item.id"
+            (click)="aba.set(item.id)"
+          >
+            {{ item.rotulo }}
+          </button>
+        }
+      </div>
+      <p class="ne-dica">{{ dica() }}</p>
+    }
+  </div>
+
+  <div id="ne-musicas-lista" class="area" [attr.role]="buscando() ? null : 'tabpanel'">
+    @if (carregando() && itens().length === 0) {
+      <p class="ne-vazio" role="status">Carregando músicas…</p>
+    } @else if (erro()) {
+      <div class="ne-vazio" role="alert">
+        Não foi possível carregar as músicas.
+        <button type="button" class="ne-btn-link" (click)="tentarNovamente()">Tentar novamente</button>
+      </div>
+    } @else if (itens().length === 0) {
+      <p class="ne-vazio">{{ vazio() }}</p>
+    } @else {
+      <div class="ne-card ne-lista" [class.atualizando]="carregando()" [attr.aria-busy]="carregando()">
+        @for (item of itens(); track item.musica.id) {
+          <button
+            type="button"
+            class="ne-linha"
+            [class.sel]="escolhidas().has(item.musica.id)"
+            [attr.aria-pressed]="escolhidas().has(item.musica.id)"
+            (click)="alternar(item.musica)"
+          >
+            <span class="ne-linha-txt">
+              <b>{{ item.musica.titulo }}</b>
+              <small>{{ item.detalhe }}</small>
+              @if (item.selos.length > 0) {
+                <small>
+                  @for (selo of item.selos; track selo.texto) {
+                    <span [class]="'ne-badge ' + selo.tom">{{ selo.texto }}</span>
+                  }
+                </small>
+              }
+            </span>
+            <span class="ne-selo" [class.on]="escolhidas().has(item.musica.id)" aria-hidden="true">
+              <span class="material-icons-outlined">{{ escolhidas().has(item.musica.id) ? 'check' : 'add' }}</span>
+            </span>
+          </button>
+        }
+      </div>
+      @if (truncada()) {
+        <p class="ne-dica centro">Só as 100 primeiras músicas aparecem. Use a busca para encontrar as outras.</p>
+      }
+    }
+  </div>
+
+  <div rodape>
+    <button type="button" class="ne-btn pri cheio" (click)="store.fecharFolha()">
+      <span class="material-icons-outlined" aria-hidden="true">check</span>
+      Concluir ({{ total() }})
+    </button>
+  </div>
+</app-ne-folha>

@@ -2,18 +2,29 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Body,
   Param,
   ParseIntPipe,
   HttpCode,
   HttpStatus,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EscalacoesService } from './escalacoes.service';
 import { CreateEscalacaoDto } from './dto/create-escalacao.dto';
 import { ConfirmacaoDto } from './dto/confirmacao.dto';
+import { PresencaDto, SubstituirDto } from './dto/presenca.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+
+const PERFIS_QUE_GERENCIAM = ['ADM', 'Pastor', 'Ministro'];
+
+function exigirGestao(user: { perfil: string }) {
+  if (!PERFIS_QUE_GERENCIAM.includes(user.perfil)) {
+    throw new ForbiddenException('Apenas Administrador, Pastor ou Ministro podem gerenciar a equipe.');
+  }
+}
 
 @ApiTags('Escalações')
 @ApiBearerAuth()
@@ -34,6 +45,62 @@ export class EscalacoesController {
     @CurrentUser() user: any,
   ) {
     return this.escalacaoService.getDetalhe(repertorioId, user.id, user.perfil);
+  }
+
+  @Patch('escalacoes/:repertorioId/presenca')
+  @ApiOperation({ summary: 'Confirmar ou recusar a própria presença na escala' })
+  responderPresenca(
+    @Param('repertorioId', ParseIntPipe) repertorioId: number,
+    @Body() dto: PresencaDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.escalacaoService.responderPresenca(user.id, repertorioId, dto);
+  }
+
+  @Post('escalacoes/:repertorioId/substituir')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Substituir uma pessoa por outra em todas as músicas dela (ADM, Pastor ou Ministro)' })
+  substituir(
+    @Param('repertorioId', ParseIntPipe) repertorioId: number,
+    @Body() dto: SubstituirDto,
+    @CurrentUser() user: any,
+  ) {
+    exigirGestao(user);
+    return this.escalacaoService.substituir(user, repertorioId, dto);
+  }
+
+  @Get('escalacoes/:repertorioId/substitutos/:usuarioId')
+  @ApiOperation({ summary: 'Sugestões de quem pode assumir o lugar de alguém na escala' })
+  getSubstitutos(
+    @Param('repertorioId', ParseIntPipe) repertorioId: number,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @CurrentUser() user: any,
+  ) {
+    exigirGestao(user);
+    return this.escalacaoService.getSubstitutos(user, repertorioId, usuarioId);
+  }
+
+  @Post('escalacoes/:repertorioId/lembrar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Lembrar todos que ainda não responderam a presença' })
+  lembrarTodos(
+    @Param('repertorioId', ParseIntPipe) repertorioId: number,
+    @CurrentUser() user: any,
+  ) {
+    exigirGestao(user);
+    return this.escalacaoService.lembrar(user, repertorioId);
+  }
+
+  @Post('escalacoes/:repertorioId/lembrar/:usuarioId')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Lembrar uma pessoa que ainda não respondeu a presença' })
+  lembrar(
+    @Param('repertorioId', ParseIntPipe) repertorioId: number,
+    @Param('usuarioId', ParseIntPipe) usuarioId: number,
+    @CurrentUser() user: any,
+  ) {
+    exigirGestao(user);
+    return this.escalacaoService.lembrar(user, repertorioId, usuarioId);
   }
 
   @Post('escalacoes')

@@ -1,0 +1,33 @@
+@use '../utilitarios';
+
+:host {
+  display: block;
+}
+
+.ne-chips .ne-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ne-chip-sub {
+  flex: none;
+  white-space: nowrap;
+}
+
+.chip-data {
+  cursor: pointer;
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.ne-data-oculta {
+  height: 100%;
+}
+
+/* Alvo de toque de 36px também no link de texto. */
+.ne-link-mais {
+  min-height: 36px;
+}

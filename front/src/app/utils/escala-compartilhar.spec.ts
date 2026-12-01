@@ -1,5 +1,14 @@
 import { Repertorio } from '../models';
-import { gerarTextoEscala, montarEscalaCompartilhada, montarItensRoteiro, partesDataCulto } from './escala-compartilhar';
+import {
+  FormatoImagem,
+  OPCOES_PADRAO,
+  gerarTextoEscala,
+  incluirPadrao,
+  montarEscalaCompartilhada,
+  montarItensRoteiro,
+  partesDataCulto,
+} from './escala-compartilhar';
+import { desenharEscala } from './escala-compartilhar-canvas';
 
 const repertorio = {
   id: 1,
@@ -8,6 +17,10 @@ const repertorio = {
   horario: '18:00',
   localCulto: 'Templo',
   aviso: '  Chegar 30 min antes  ',
+  paletaCores: [
+    { descricao: 'Camisa', cores: ['#2196F3', '#D81B60'] },
+    { descricao: 'Calça', cores: ['#4E342E'] },
+  ],
   blocos: [
     {
       id: 1,
@@ -70,8 +83,58 @@ describe('compartilhamento da escala', () => {
     expect(gerarTextoEscala(escala, ['musicas'])).not.toContain('Observações');
   });
 
+  it('inclui a paleta de cores no texto com o nome de cada cor, só quando pedida', () => {
+    expect(escala.paleta.map(item => item.cores.map(cor => cor.nome))).toEqual([['azul', 'rosa'], ['marrom']]);
+
+    const texto = gerarTextoEscala(escala, ['musicas', 'paleta']);
+    expect(texto).toContain('Templo\nPaleta: Camisa: azul, rosa · Calça: marrom\n\n1. Rio de vida');
+    expect(gerarTextoEscala(escala, ['musicas'])).not.toContain('Paleta');
+  });
+
+  it('mostra o hex das cores fora da lista e descarta vestimentas sem cor válida', () => {
+    const personalizada = montarEscalaCompartilhada({
+      ...repertorio,
+      paletaCores: [
+        { descricao: ' Camisa ', cores: ['#123abc', 'azul'] },
+        { descricao: 'Calça', cores: [] },
+        { descricao: '', cores: ['#FFFFFF'] },
+      ],
+    });
+
+    expect(gerarTextoEscala(personalizada, ['paleta'])).toContain('Paleta: Camisa: #123ABC · branco');
+    expect(montarEscalaCompartilhada({ ...repertorio, paletaCores: null }).paleta).toEqual([]);
+  });
+
+  it('sugere a paleta por padrão apenas quando a escala tem uma', () => {
+    expect(incluirPadrao(escala)).toEqual([...OPCOES_PADRAO.incluir, 'paleta']);
+    expect(incluirPadrao(montarEscalaCompartilhada({ ...repertorio, paletaCores: undefined }))).toEqual(OPCOES_PADRAO.incluir);
+  });
+
   it('interpreta a data do culto no formato dd/MM/yyyy', () => {
     expect(partesDataCulto('30/11/2026')).toEqual(jasmine.objectContaining({ dia: '30', mesNome: 'NOVEMBRO' }));
     expect(partesDataCulto('2026-11-30')).toBeNull();
+  });
+
+  it('desenha as bolinhas da paleta em todos os formatos, só quando ela é incluída', () => {
+    const pixelsAzuis = (canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      let total = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 33 && data[i + 1] === 150 && data[i + 2] === 243) total++;
+      }
+      return total;
+    };
+    const desenhar = (formato: FormatoImagem, incluir: typeof OPCOES_PADRAO.incluir) => {
+      const canvas = document.createElement('canvas');
+      desenharEscala(canvas, escala, { ...OPCOES_PADRAO, formato, incluir });
+      return canvas;
+    };
+
+    for (const formato of ['story', 'quadrado', 'vertical'] as const) {
+      expect(pixelsAzuis(desenhar(formato, ['musicas', 'observacoes', 'paleta'])))
+        .withContext(`${formato} com paleta`).toBeGreaterThan(300);
+      expect(pixelsAzuis(desenhar(formato, ['musicas', 'observacoes'])))
+        .withContext(`${formato} sem paleta`).toBe(0);
+    }
   });
 });

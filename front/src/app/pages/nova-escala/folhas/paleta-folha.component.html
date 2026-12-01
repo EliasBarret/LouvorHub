@@ -1,0 +1,148 @@
+<app-ne-folha titulo="Paleta de cores" (fechar)="pedirParaFechar()">
+  <p class="ne-dica">Combine as roupas do culto. Cada vestimenta pode ter até {{ limiteCores }} cores.</p>
+
+  @if (ultimaPaleta() || itens().length > 0) {
+    <div class="ne-secao">Atalhos</div>
+    <div class="ne-chips">
+      @if (ultimaPaleta(); as ultima) {
+        <button type="button" class="ne-chip" (click)="usarUltimaPaleta()">
+          <span class="ne-pontos" aria-hidden="true">
+            @for (cor of pontosDa(ultima); track $index) {
+              <i [style.background]="cor"></i>
+            }
+          </span>
+          Usar a paleta da última escala
+        </button>
+      }
+      @if (itens().length > 0) {
+        <button type="button" class="ne-chip" (click)="limpar()">
+          <span class="material-icons-outlined xs" aria-hidden="true">block</span>
+          Limpar
+        </button>
+      }
+    </div>
+  }
+
+  <div class="ne-secao">Vestimentas <span class="ne-muted">{{ itens().length }}</span></div>
+  @for (item of itens(); track item.id; let i = $index) {
+    <div class="ne-card pad" [attr.data-vestimenta]="item.id">
+      <div class="vest-topo">
+        <label class="ne-campo cheio">
+          <span>Descrição</span>
+          <input
+            class="ne-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Ex.: Camisa"
+            [attr.maxlength]="limiteDescricao"
+            [value]="item.descricao"
+            (input)="definirDescricao(item.id, valorDe($event))"
+          />
+        </label>
+        <button
+          type="button"
+          class="ne-icone-btn perigo"
+          [attr.aria-label]="'Remover a vestimenta ' + (item.descricao.trim() || i + 1)"
+          (click)="removerVestimenta(item.id)"
+        >
+          <span class="material-icons-outlined" aria-hidden="true">delete</span>
+        </button>
+      </div>
+
+      <div class="cores">
+        @for (cor of item.cores; track cor) {
+          <span class="cor" [style.background]="cor" [attr.title]="nomeDaCor(cor)">
+            <button
+              type="button"
+              class="cor-x"
+              [attr.aria-label]="'Remover a cor ' + nomeDaCor(cor)"
+              (click)="removerCor(item.id, cor)"
+            >
+              <span class="material-icons-outlined" aria-hidden="true">close</span>
+            </button>
+          </span>
+        }
+        @if (item.cores.length < limiteCores) {
+          <button
+            type="button"
+            class="cor cor-add"
+            [class.on]="gradeAberta() === item.id"
+            [attr.aria-expanded]="gradeAberta() === item.id"
+            aria-label="Adicionar cor"
+            (click)="alternarGrade(item.id)"
+          >
+            <span class="material-icons-outlined" aria-hidden="true">add</span>
+          </button>
+        }
+      </div>
+      @if (item.cores.length > 0) {
+        <p class="nomes-das-cores quebra">{{ nomesDasCores(item.cores) }}</p>
+      }
+
+      @if (gradeAberta() === item.id) {
+        <div class="grade" role="group" aria-label="Cores disponíveis">
+          @for (cor of coresProntas; track cor.hex) {
+            @let escolhida = item.cores.includes(cor.hex);
+            <button
+              type="button"
+              class="amostra"
+              [class.on]="escolhida"
+              [style.background]="cor.hex"
+              [attr.aria-label]="cor.nome"
+              [attr.aria-pressed]="escolhida"
+              [attr.title]="cor.nome"
+              [disabled]="!escolhida && item.cores.length >= limiteCores"
+              (click)="alternarCor(item.id, cor.hex)"
+            ></button>
+          }
+        </div>
+        @if (item.cores.length < limiteCores) {
+          <div class="ne-chips cor-livre">
+            <label class="ne-chip">
+              <span class="material-icons-outlined xs" aria-hidden="true">palette</span>
+              Outra cor
+              <input
+                class="ne-data-oculta"
+                type="color"
+                aria-label="Escolher outra cor"
+                (change)="adicionarCorLivre(item.id, $event)"
+              />
+            </label>
+          </div>
+        }
+      }
+    </div>
+  } @empty {
+    <p class="ne-vazio">Nenhuma vestimenta. Adicione uma (camisa, calça, vestido…).</p>
+  }
+
+  <button
+    type="button"
+    class="ne-btn sec cheio ne-mt"
+    [disabled]="itens().length >= limiteVestimentas"
+    (click)="adicionarVestimenta()"
+  >
+    <span class="material-icons-outlined" aria-hidden="true">add</span>
+    Adicionar vestimenta
+  </button>
+  @if (itens().length >= limiteVestimentas) {
+    <p class="ne-dica centro">Máximo de {{ limiteVestimentas }} vestimentas.</p>
+  }
+
+  <div rodape>
+    @if (confirmandoDescarte()) {
+      <div class="descartar" role="alert">
+        <p>Descartar as alterações da paleta?</p>
+        <div class="descartar-acoes">
+          <button type="button" class="ne-btn sec cheio" (click)="confirmandoDescarte.set(false)">Continuar editando</button>
+          <button type="button" class="ne-btn perigo cheio" (click)="store.fecharFolha()">Descartar</button>
+        </div>
+      </div>
+    } @else {
+      <button type="button" class="ne-btn pri cheio" (click)="concluir()">
+        <span class="material-icons-outlined" aria-hidden="true">check</span>
+        Concluir
+      </button>
+    }
+  </div>
+</app-ne-folha>

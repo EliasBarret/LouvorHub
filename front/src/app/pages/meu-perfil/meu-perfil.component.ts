@@ -6,11 +6,12 @@ import { AuthService } from '../../services/auth.service';
 import { UsuarioService } from '../../services/usuario.service';
 import { AvatarService } from '../../services/avatar.service';
 import { Usuario, PerfilStats } from '../../models';
+import { IndisponibilidadesCardComponent } from './indisponibilidades-card/indisponibilidades-card.component';
 import { PushNotificationCardComponent } from './push-notification-card/push-notification-card.component';
 
 @Component({
   selector: 'app-meu-perfil',
-  imports: [CommonModule, ReactiveFormsModule, PushNotificationCardComponent],
+  imports: [CommonModule, ReactiveFormsModule, IndisponibilidadesCardComponent, PushNotificationCardComponent],
   templateUrl: './meu-perfil.component.html',
   styleUrl: './meu-perfil.component.scss'
 })

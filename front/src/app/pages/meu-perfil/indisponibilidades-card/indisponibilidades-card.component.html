@@ -1,0 +1,295 @@
+<section class="indisp" aria-labelledby="indisp-titulo">
+  <div class="indisp__heading">
+    <div class="indisp__icon" aria-hidden="true">
+      <span class="material-icons-outlined">event_busy</span>
+    </div>
+    <div>
+      <h3 id="indisp-titulo" class="indisp__title">Minhas indisponibilidades</h3>
+      <p class="indisp__subtitle">Avise quando não puder ser escalado. Fora desses períodos você está disponível.</p>
+    </div>
+  </div>
+
+  <div class="indisp__status" role="status">
+    @if (mensagem()) {
+      <p class="aviso aviso--ok">
+        <span class="material-icons-outlined" aria-hidden="true">check_circle</span>
+        <span class="aviso__corpo">{{ mensagem() }}</span>
+      </p>
+    }
+  </div>
+
+  @if (conflitos().length > 0) {
+    <div
+      class="aviso aviso--atencao"
+      role="group"
+      aria-labelledby="indisp-aviso-titulo"
+      aria-describedby="indisp-aviso-texto"
+      tabindex="-1"
+      data-aviso-conflito
+    >
+      <span class="material-icons-outlined" aria-hidden="true">warning_amber</span>
+      <div class="aviso__corpo">
+        <p id="indisp-aviso-titulo" class="aviso__titulo">Período salvo</p>
+        <p id="indisp-aviso-texto">Você já está escalado(a) neste período:</p>
+        <ul class="aviso__escalas" role="list">
+          @for (escala of conflitos(); track escala.repertorioId) {
+            <li>
+              <span class="aviso__escala">{{ escala.nome }} ({{ rotuloDaEscala(escala) }})</span>
+              <a
+                class="aviso__link"
+                [routerLink]="['/repertorios', escala.repertorioId]"
+                [attr.aria-label]="'Abrir escala ' + escala.nome"
+              >
+                <span>Abrir escala</span>
+                <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+              </a>
+            </li>
+          }
+        </ul>
+        <p>Abra a escala e toque em <strong>Não poderei</strong> para avisar o ministro.</p>
+      </div>
+      <button type="button" class="btn-icone" aria-label="Dispensar aviso" (click)="dispensarConflitos()">
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  @if (carregando()) {
+    <p class="estado" role="status">
+      <span class="material-icons-outlined spinning" aria-hidden="true">autorenew</span>
+      Carregando…
+    </p>
+  } @else if (erro()) {
+    <div class="aviso aviso--erro" role="alert">
+      <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+      <p class="aviso__corpo">{{ erro() }}</p>
+      <button type="button" class="btn btn--outline" (click)="carregar()">Tentar de novo</button>
+    </div>
+  } @else if (futuras().length === 0) {
+    <p class="vazio">Nenhuma indisponibilidade cadastrada.</p>
+  } @else {
+    <ul class="lista" role="list">
+      @for (item of futuras(); track item.id) {
+        <li class="item" [class.item--agora]="emAndamento(item)">
+          <span class="item__icone material-icons-outlined" aria-hidden="true">date_range</span>
+          <div class="item__corpo">
+            <p class="item__periodo">
+              {{ formatarIntervalo(item.dataInicio, item.dataFim) }}
+              @if (emAndamento(item)) {
+                <span class="selo">Em andamento</span>
+              }
+            </p>
+            @if (item.motivo) {
+              <p class="item__motivo">{{ item.motivo }}</p>
+            }
+          </div>
+
+          @if (confirmandoId() === item.id) {
+            <div class="item__confirma" role="group" aria-label="Confirmar remoção">
+              <p class="item__pergunta">Remover este período?</p>
+              @if (erroRemocao()) {
+                <p class="item__erro" role="alert">{{ erroRemocao() }}</p>
+              }
+              <div class="item__botoes">
+                <button
+                  type="button"
+                  class="btn btn--outline"
+                  data-cancelar-remocao
+                  [disabled]="removendoId() === item.id"
+                  [attr.aria-label]="'Cancelar remoção do período ' + formatarIntervalo(item.dataInicio, item.dataFim)"
+                  (click)="cancelarRemocao()"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--perigo-cheio"
+                  [disabled]="removendoId() === item.id"
+                  [attr.aria-label]="'Confirmar remoção do período ' + formatarIntervalo(item.dataInicio, item.dataFim)"
+                  (click)="remover(item)"
+                >
+                  @if (removendoId() === item.id) {
+                    <span class="material-icons-outlined spinning" aria-hidden="true">autorenew</span>
+                    Removendo…
+                  } @else {
+                    <span class="material-icons-outlined" aria-hidden="true">delete_outline</span>
+                    Remover
+                  }
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="item__botoes">
+              <button
+                type="button"
+                class="btn btn--outline"
+                [attr.data-editar]="item.id"
+                [attr.aria-label]="'Editar período ' + formatarIntervalo(item.dataInicio, item.dataFim)"
+                (click)="editar(item)"
+              >
+                <span class="material-icons-outlined" aria-hidden="true">edit</span>
+                Editar
+              </button>
+              <button
+                type="button"
+                class="btn btn--outline btn--perigo"
+                [attr.data-remover]="item.id"
+                [attr.aria-label]="'Remover período ' + formatarIntervalo(item.dataInicio, item.dataFim)"
+                (click)="pedirRemocao(item)"
+              >
+                <span class="material-icons-outlined" aria-hidden="true">delete_outline</span>
+                Remover
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="indisp__rodape">
+    <button type="button" class="btn btn--primary" data-adicionar [disabled]="carregando()" (click)="abrirNovo()">
+      <span class="material-icons-outlined" aria-hidden="true">add</span>
+      Adicionar período
+    </button>
+    <button type="button" class="link" [attr.aria-expanded]="anterioresVisiveis()" (click)="alternarAnteriores()">
+      {{ anterioresVisiveis() ? 'Ocultar períodos anteriores' : 'Ver períodos anteriores' }}
+    </button>
+  </div>
+
+  @if (anterioresVisiveis()) {
+    <div class="anteriores">
+      <h4 class="anteriores__titulo">Períodos anteriores</h4>
+      @if (carregandoAnteriores()) {
+        <p class="estado" role="status">
+          <span class="material-icons-outlined spinning" aria-hidden="true">autorenew</span>
+          Carregando…
+        </p>
+      } @else if (erroAnteriores()) {
+        <div class="aviso aviso--erro" role="alert">
+          <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+          <p class="aviso__corpo">{{ erroAnteriores() }}</p>
+          <button type="button" class="btn btn--outline" (click)="carregarAnteriores()">Tentar de novo</button>
+        </div>
+      } @else if (anteriores().length === 0) {
+        <p class="vazio">Nenhum período anterior.</p>
+      } @else {
+        <ul class="lista" role="list">
+          @for (item of anteriores(); track item.id) {
+            <li class="item item--passado">
+              <span class="item__icone material-icons-outlined" aria-hidden="true">history</span>
+              <div class="item__corpo">
+                <p class="item__periodo">{{ formatarIntervalo(item.dataInicio, item.dataFim) }}</p>
+                @if (item.motivo) {
+                  <p class="item__motivo">{{ item.motivo }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</section>
+
+@if (modalAberto()) {
+  <div class="fundo" (pointerdown)="aoPressionarFundo($event)" (click)="aoClicarNoFundo($event)">
+    <div
+      class="folha"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="indisp-modal-titulo"
+      (keydown)="aoTeclarNoDialogo($event)"
+    >
+      <form class="folha__form" novalidate (submit)="aoEnviar($event)">
+        <header class="folha__topo">
+          <h2 id="indisp-modal-titulo" class="folha__titulo">
+            {{ editandoId() === null ? 'Adicionar período' : 'Editar período' }}
+          </h2>
+          <button type="button" class="btn-icone" aria-label="Fechar" [disabled]="salvando()" (click)="fechar()">
+            <span class="material-icons-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="folha__corpo">
+          @if (erroForm()) {
+            <p class="aviso aviso--erro" role="alert">
+              <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+              <span class="aviso__corpo">{{ erroForm() }}</span>
+            </p>
+          }
+
+          <div class="datas">
+            <div class="campo">
+              <label class="campo__rotulo" for="indisp-de">De</label>
+              <input
+                id="indisp-de"
+                class="campo__input"
+                type="date"
+                required
+                aria-describedby="indisp-feedback"
+                [value]="dataInicio()"
+                [attr.min]="inicioMinimo()"
+                [attr.aria-invalid]="erroPeriodo() ? 'true' : null"
+                (input)="aoMudarDe($event)"
+              />
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="indisp-ate">Até</label>
+              <input
+                id="indisp-ate"
+                class="campo__input"
+                type="date"
+                required
+                aria-describedby="indisp-feedback"
+                [value]="dataFim()"
+                [attr.min]="minAte()"
+                [attr.max]="maxAte()"
+                [attr.aria-invalid]="erroPeriodo() ? 'true' : null"
+                (input)="aoMudarAte($event)"
+              />
+            </div>
+          </div>
+
+          <button type="button" class="atalho" [disabled]="!dataInicio()" (click)="somenteUmDia()">
+            <span class="material-icons-outlined" aria-hidden="true">today</span>
+            Só um dia
+          </button>
+
+          <p id="indisp-feedback" class="feedback" [class.feedback--erro]="!!erroPeriodo()" aria-live="polite">{{ erroPeriodo() || resumoPeriodo() }}</p>
+
+          <div class="campo">
+            <label class="campo__rotulo" for="indisp-motivo">Motivo (opcional)</label>
+            <textarea
+              id="indisp-motivo"
+              class="campo__input campo__input--texto"
+              rows="3"
+              placeholder="Ex.: viagem, férias, trabalho"
+              aria-describedby="indisp-motivo-ajuda"
+              [attr.maxlength]="maximoMotivo"
+              [value]="motivo()"
+              (input)="aoMudarMotivo($event)"
+            ></textarea>
+            <p id="indisp-motivo-ajuda" class="campo__ajuda">
+              <span>O motivo aparece só para ADM, Pastor e Ministro. Vale para todas as suas igrejas.</span>
+              <span class="campo__contador">{{ motivo().length }}/{{ maximoMotivo }}</span>
+            </p>
+          </div>
+        </div>
+
+        <footer class="folha__rodape">
+          <button type="button" class="btn btn--outline" [disabled]="salvando()" (click)="fechar()">Cancelar</button>
+          <button type="submit" class="btn btn--primary" [disabled]="!podeSalvar()">
+            @if (salvando()) {
+              <span class="material-icons-outlined spinning" aria-hidden="true">autorenew</span>
+              Salvando…
+            } @else {
+              <span class="material-icons-outlined" aria-hidden="true">check</span>
+              Salvar
+            }
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

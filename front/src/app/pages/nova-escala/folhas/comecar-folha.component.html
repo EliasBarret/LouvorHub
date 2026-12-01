@@ -1,0 +1,57 @@
+<app-ne-folha titulo="Como começar" (fechar)="store.fecharFolha()">
+  @if (store.igrejas().length > 1) {
+    <div class="ne-secao primeira" id="ne-comecar-igreja">Para qual igreja?</div>
+    <div class="ne-chips" role="group" aria-labelledby="ne-comecar-igreja">
+      @for (igreja of store.igrejas(); track igreja.id) {
+        <button
+          type="button"
+          class="ne-chip"
+          [class.on]="store.rascunho().igrejaId === igreja.id"
+          [attr.aria-pressed]="store.rascunho().igrejaId === igreja.id"
+          (click)="store.escolherIgreja(igreja.id)"
+        >
+          {{ igreja.nome }}
+        </button>
+      }
+    </div>
+    <div class="ne-secao">Como começar?</div>
+  } @else {
+    <p class="ne-dica">Como você quer montar a escala?</p>
+  }
+
+  <button type="button" class="opcao" (click)="store.fecharFolha()">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">edit_note</span></span>
+    <span class="ne-linha-txt">
+      <b>Começar do zero</b>
+      <small>Detalhes, músicas e equipe em 4 passos</small>
+    </span>
+    <span class="material-icons-outlined ne-muted" aria-hidden="true">chevron_right</span>
+  </button>
+
+  <button type="button" class="opcao" [disabled]="!temAnteriores()" (click)="store.abrirFolha({ tipo: 'copiar' })">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">content_copy</span></span>
+    <span class="ne-linha-txt">
+      <b>Copiar uma escala anterior</b>
+      <small>{{ dicaDeCopiar() }}</small>
+    </span>
+    <span class="material-icons-outlined ne-muted" aria-hidden="true">chevron_right</span>
+  </button>
+
+  <button type="button" class="opcao" (click)="store.abrirFolha({ tipo: 'gerar' })">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">auto_awesome</span></span>
+    <span class="ne-linha-txt">
+      <b>Gerar automaticamente</b>
+      <small>Sugere músicas e equipe pelo histórico; você revisa antes de enviar</small>
+    </span>
+    <span class="material-icons-outlined ne-muted" aria-hidden="true">chevron_right</span>
+  </button>
+
+  <button type="button" class="opcao" (click)="gerarMes()">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">event_repeat</span></span>
+    <span class="ne-linha-txt">
+      <b>Gerar o mês inteiro</b>
+      <small>Sugere as escalas de todas as datas de um culto de uma vez</small>
+    </span>
+    <span class="material-icons-outlined ne-muted" aria-hidden="true">chevron_right</span>
+  </button>
+</app-ne-folha>

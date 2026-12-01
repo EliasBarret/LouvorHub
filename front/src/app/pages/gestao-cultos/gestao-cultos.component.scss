@@ -111,6 +111,44 @@
   margin-top: 2px;
 }
 
+// ─── Dias da semana ──────────────────────────────────────────────────────────
+
+.dias-chips {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 420px;
+}
+
+.dia-chip {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-white);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+  &:hover { border-color: var(--primary); color: var(--text-primary); }
+  &:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  &.ativo {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-on);
+  }
+}
+
+@media (min-width: 481px) {
+  .dias-chips { gap: 8px; }
+}
+
+@media (max-width: 340px) {
+  .dias-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 .form-actions {
   display: flex;
   gap: 12px;
@@ -243,13 +281,63 @@
 
 .culto-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
   font-size: 13px;
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 
-  .meta-icon { font-size: 15px; }
+  .meta-icon {
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    overflow: hidden;
+    font-size: 15px;
+  }
   .sep { color: var(--border-default); }
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dias-selo {
+  padding: 1px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.sem-dias {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .culto-meta {
+    column-gap: 12px;
+
+    .sep { display: none; }
+  }
 }
 
 .culto-actions {

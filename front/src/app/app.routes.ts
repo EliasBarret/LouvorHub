@@ -9,7 +9,6 @@ import { NotificacoesComponent } from './pages/notificacoes/notificacoes.compone
 import { MeuPerfilComponent } from './pages/meu-perfil/meu-perfil.component';
 import { CadastroMusicaComponent } from './pages/cadastro-musica/cadastro-musica.component';
 import { MusicasComponent } from './pages/musicas/musicas.component';
-import { CadastroRepertorioComponent } from './pages/cadastro-repertorio/cadastro-repertorio.component';
 import { StatusConfirmacoesComponent } from './pages/status-confirmacoes/status-confirmacoes.component';
 import { AprovacoesComponent } from './pages/aprovacoes/aprovacoes.component';
 import { GestaoIgrejasComponent } from './pages/gestao-igrejas/gestao-igrejas.component';
@@ -33,8 +32,32 @@ export const routes: Routes = [
       { path: 'inicio', component: HomeComponent },
       { path: 'escalacoes', component: HomeComponent, data: { somenteEscalacoes: true } },
       { path: 'repertorios', component: RepertoriosComponent },
-      { path: 'repertorios/novo', component: CadastroRepertorioComponent, canActivate: [musicaAdminGuard] },
-      { path: 'repertorios/:id/editar', component: CadastroRepertorioComponent, canActivate: [musicaAdminGuard] },
+      {
+        path: 'repertorios/novo',
+        loadComponent: () => import('./pages/nova-escala/nova-escala.component').then((m) => m.NovaEscalaComponent),
+        canActivate: [musicaAdminGuard],
+      },
+      // Formulário antigo, mantido como plano B enquanto o assistente é adotado (carregado só quando alguém o abre).
+      {
+        path: 'repertorios/novo-classico',
+        loadComponent: () => import('./pages/cadastro-repertorio/cadastro-repertorio.component').then((m) => m.CadastroRepertorioComponent),
+        canActivate: [musicaAdminGuard],
+      },
+      {
+        path: 'repertorios/gerar-mes',
+        loadComponent: () => import('./pages/gerar-mes/gerar-mes.component').then((m) => m.GerarMesComponent),
+        canActivate: [musicaAdminGuard],
+      },
+      {
+        path: 'repertorios/:id/editar',
+        loadComponent: () => import('./pages/nova-escala/nova-escala.component').then((m) => m.NovaEscalaComponent),
+        canActivate: [musicaAdminGuard],
+      },
+      {
+        path: 'repertorios/:id/editar-classico',
+        loadComponent: () => import('./pages/cadastro-repertorio/cadastro-repertorio.component').then((m) => m.CadastroRepertorioComponent),
+        canActivate: [musicaAdminGuard],
+      },
       { path: 'repertorios/:id', component: RepertorioDetailComponent },
       { path: 'repertorios/:id/confirmacoes', component: StatusConfirmacoesComponent },
       { path: 'musicas', component: MusicasComponent, canActivate: [musicaAdminGuard] },

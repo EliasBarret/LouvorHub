@@ -1,0 +1,25 @@
+@if (itens().length) {
+  <section class="paleta" aria-labelledby="paleta-titulo">
+    <h3 id="paleta-titulo" class="paleta-titulo">
+      <span class="material-icons-outlined" aria-hidden="true">checkroom</span>
+      Paleta de cores
+    </h3>
+    <ul class="paleta-lista" role="list">
+      @for (item of itens(); track $index) {
+        <li class="paleta-item">
+          @if (item.descricao) {
+            <span class="paleta-descricao">{{ item.descricao }}</span>
+          }
+          <ul class="paleta-cores" role="list">
+            @for (cor of item.cores; track $index) {
+              <li class="paleta-cor">
+                <span class="paleta-ponto" [style.background-color]="cor.hex" aria-hidden="true"></span>
+                {{ cor.nome }}
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+  </section>
+}

@@ -375,6 +375,36 @@
   &.pend { color: var(--status-pending); }
 }
 
+.presenca-resumo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--accent-beige-light);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+
+.presenca-principal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+
+  .material-icons-outlined { font-size: 18px; color: var(--status-success); }
+}
+
+.musico-recusa {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--status-danger);
+}
+
 .musico-row {
   display: flex;
   align-items: center;

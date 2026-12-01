@@ -1,0 +1,86 @@
+<div role="status">
+  @if (aviso()) {
+    <div class="ne-banner info">
+      <span class="material-icons-outlined" aria-hidden="true">info</span>
+      <span>{{ aviso() }}</span>
+      <button type="button" class="ne-icone-btn sm" aria-label="Fechar aviso" (click)="aviso.set('')">
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+</div>
+
+<div class="ne-card ne-lista">
+  <button type="button" role="switch" class="ne-linha" [attr.aria-checked]="mesma()" (click)="alternarModo()">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">repeat</span></span>
+    <span class="ne-linha-txt">
+      <b>Mesma equipe em todas as músicas</b>
+      <small>{{ mesma() ? 'Escolha a equipe uma vez.' : 'Equipe definida música a música.' }}</small>
+    </span>
+    <span class="ne-switch" [class.on]="mesma()" aria-hidden="true"><span></span></span>
+  </button>
+</div>
+
+@if (mesma()) {
+  <app-ne-seletor-equipe />
+} @else if (cartoes().length === 0) {
+  <p class="ne-dica">Adicione músicas na etapa anterior.</p>
+} @else {
+  <p class="ne-dica">Cada música começa com a mesma equipe. Edite só onde mudar.</p>
+  @for (cartao of cartoes(); track cartao.musica.musicaId) {
+    <div class="ne-card cartao">
+      <div class="topo">
+        <span class="ne-ordem">{{ cartao.ordem }}</span>
+        <span class="ne-linha-txt">
+          <b>{{ cartao.musica.titulo }}</b>
+          <small>
+            {{ cartao.musica.momento }}
+            @if (cartao.relacao === 'igual') {
+              <span class="ne-badge neutro">= anterior</span>
+            } @else if (cartao.relacao === 'muda') {
+              <span class="ne-badge info">muda</span>
+            }
+          </small>
+        </span>
+        <button
+          type="button"
+          class="ne-btn sec sm"
+          [attr.aria-label]="'Editar a equipe de ' + cartao.musica.titulo"
+          (click)="editarEquipe(cartao.musica.musicaId)"
+        >
+          <span class="material-icons-outlined" aria-hidden="true">edit</span>
+          Equipe
+        </button>
+      </div>
+      @if (cartao.equipe.length > 0) {
+        <ul class="ne-chips" role="list" [attr.aria-label]="'Equipe de ' + cartao.musica.titulo">
+          @for (pessoa of cartao.equipe; track pessoa.usuarioId) {
+            <li class="ne-chip pessoa xs">
+              <app-ne-avatar
+                [usuarioId]="pessoa.usuarioId"
+                [iniciais]="pessoa.iniciais"
+                [foto]="pessoa.avatar"
+                [tamanho]="20"
+              />
+              {{ pessoa.primeiroNome }} <small>{{ pessoa.funcao }}</small>
+            </li>
+          }
+        </ul>
+      } @else {
+        <span class="ne-badge perigo">Sem equipe</span>
+      }
+    </div>
+  }
+}
+
+@if (sonoplastia()) {
+  <div class="ne-card ne-lista">
+    <div class="ne-linha">
+      <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">graphic_eq</span></span>
+      <span class="ne-linha-txt">
+        <b>Sonoplastia</b>
+        <small>{{ sonoplastia() }}</small>
+      </span>
+    </div>
+  </div>
+}

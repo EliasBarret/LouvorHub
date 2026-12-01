@@ -69,6 +69,12 @@
               {{ esc.totalParticipacoes === 1 ? 'participação' : 'participações' }}
               · {{ esc.horario }}
             </span>
+            @if (seloPresenca(esc); as selo) {
+              <span class="presenca-selo" [class]="'presenca-' + selo.status">
+                <span class="material-icons-outlined" aria-hidden="true">{{ selo.icone }}</span>
+                {{ selo.rotulo }}
+              </span>
+            }
           </div>
           <span class="escalacao-arrow">
             <span class="material-icons-outlined">arrow_forward</span>

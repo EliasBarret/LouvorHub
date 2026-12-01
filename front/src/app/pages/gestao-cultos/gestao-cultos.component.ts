@@ -2,9 +2,19 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { TiposCultoService } from '../../services/tipos-culto.service';
+import { DadosTipoCulto, TiposCultoService } from '../../services/tipos-culto.service';
 import { IgrejaService } from '../../services/igreja.service';
 import { TipoCulto, Igreja } from '../../models';
+
+const DIAS_SEMANA = [
+  { valor: 0, curto: 'Dom', longo: 'Domingo' },
+  { valor: 1, curto: 'Seg', longo: 'Segunda-feira' },
+  { valor: 2, curto: 'Ter', longo: 'Terça-feira' },
+  { valor: 3, curto: 'Qua', longo: 'Quarta-feira' },
+  { valor: 4, curto: 'Qui', longo: 'Quinta-feira' },
+  { valor: 5, curto: 'Sex', longo: 'Sexta-feira' },
+  { valor: 6, curto: 'Sáb', longo: 'Sábado' },
+] as const;
 
 @Component({
   selector: 'app-gestao-cultos',
@@ -13,6 +23,8 @@ import { TipoCulto, Igreja } from '../../models';
   styleUrl: './gestao-cultos.component.scss',
 })
 export class GestaoCultosComponent implements OnInit {
+
+  readonly diasSemana = DIAS_SEMANA;
 
   tiposCulto: TipoCulto[] = [];
   igrejas: Igreja[] = [];
@@ -25,6 +37,7 @@ export class GestaoCultosComponent implements OnInit {
   formNome = '';
   formHorario = '';
   formHorarioFim = '';
+  formDiasSemana = new Set<number>();
   formIgrejaId: number | null = null;
 
   saving = false;
@@ -62,6 +75,7 @@ export class GestaoCultosComponent implements OnInit {
     this.formNome = '';
     this.formHorario = '';
     this.formHorarioFim = '';
+    this.formDiasSemana = new Set();
     this.formIgrejaId = null;
     this.formErro = '';
     this.formSucesso = '';
@@ -73,6 +87,7 @@ export class GestaoCultosComponent implements OnInit {
     this.formNome = tipo.nome;
     this.formHorario = tipo.horario;
     this.formHorarioFim = tipo.horarioFim ?? '';
+    this.formDiasSemana = new Set(tipo.diasSemana ?? []);
     this.formIgrejaId = tipo.igrejaId ?? null;
     this.formErro = '';
     this.formSucesso = '';
@@ -83,6 +98,23 @@ export class GestaoCultosComponent implements OnInit {
     this.showForm = false;
     this.editingId = null;
     this.formErro = '';
+  }
+
+  diaSelecionado(dia: number): boolean {
+    return this.formDiasSemana.has(dia);
+  }
+
+  alternarDia(dia: number): void {
+    const dias = new Set(this.formDiasSemana);
+    if (!dias.delete(dia)) dias.add(dia);
+    this.formDiasSemana = dias;
+  }
+
+  rotuloDias(tipo: TipoCulto): string {
+    return DIAS_SEMANA
+      .filter(({ valor }) => tipo.diasSemana?.includes(valor))
+      .map(({ curto }) => curto)
+      .join(' · ');
   }
 
   salvar(): void {
@@ -98,10 +130,11 @@ export class GestaoCultosComponent implements OnInit {
     this.saving = true;
     this.formErro = '';
 
-    const payload = {
+    const payload: DadosTipoCulto = {
       nome: this.formNome.trim(),
       horario: this.formHorario,
       horarioFim: this.formHorarioFim || undefined,
+      diasSemana: [...this.formDiasSemana].sort((a, b) => a - b),
       igrejaId: this.formIgrejaId ? Number(this.formIgrejaId) : undefined,
     };
 

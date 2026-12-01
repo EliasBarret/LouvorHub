@@ -1,0 +1,55 @@
+<app-ne-folha titulo="Critérios usados" (fechar)="store.fecharFolha()">
+  @if (config(); as c) {
+    <div class="ne-card ne-lista primeira">
+      <div class="ne-linha">
+        <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">history</span></span>
+        <span class="ne-linha-txt">
+          <b>Histórico</b>
+          <small>Últimos {{ plural(c.periodoMeses, 'mês', 'meses') }} de escalas desta igreja</small>
+        </span>
+      </div>
+      <div class="ne-linha">
+        <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">library_music</span></span>
+        <span class="ne-linha-txt">
+          <b>Músicas · {{ rotuloMusicas() }}</b>
+          <small>
+            {{ momentos() || 'Nenhum momento definido' }}. Sem repetir as tocadas nas últimas
+            {{ plural(c.evitarSemanas, 'semana', 'semanas') }}, com bônus para as que a equipe marcou “conheço”.
+          </small>
+        </span>
+      </div>
+      <div class="ne-linha">
+        <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">groups</span></span>
+        <span class="ne-linha-txt">
+          <b>Equipe · {{ rotuloEquipe() }}</b>
+          <small>
+            {{ vagas() || 'Nenhuma vaga definida' }}. Ignora indisponíveis e quem já está em outro culto no dia; considera
+            as escalas e as recusas do período.
+          </small>
+        </span>
+      </div>
+    </div>
+
+    @if (store.sugestao()?.avisos?.length) {
+      <div class="ne-secao">Avisos da geração</div>
+      <div class="ne-card ne-lista">
+        @for (aviso of store.sugestao()?.avisos; track $index) {
+          <div class="ne-alerta-linha aviso">
+            <span class="material-icons-outlined" aria-hidden="true">warning_amber</span>
+            <span class="ne-linha-txt"><small>{{ aviso }}</small></span>
+          </div>
+        }
+      </div>
+    }
+    <p class="ne-dica">Pontuação simples e explicável, calculada no servidor. Nenhum dado vai para serviços externos.</p>
+  } @else {
+    <p class="ne-vazio">Esta escala não tem critérios salvos. Gere novamente para vê-los.</p>
+  }
+
+  <div rodape>
+    <button type="button" class="ne-btn sec cheio" (click)="ajustar()">
+      <span class="material-icons-outlined" aria-hidden="true">tune</span>
+      Ajustar parâmetros
+    </button>
+  </div>
+</app-ne-folha>

@@ -1,0 +1,51 @@
+@use './opcao';
+@use '../utilitarios';
+
+.radio,
+.caixa {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border-color);
+}
+
+.radio {
+  border-radius: 50%;
+}
+
+.opcao.on .radio {
+  border-color: var(--primary);
+
+  &::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+}
+
+.caixa {
+  border-radius: 6px;
+
+  &.on {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-on);
+  }
+
+  .material-icons-outlined {
+    font-size: 16px;
+  }
+}
+
+label.ne-linha {
+  position: relative;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--accent-beige-light);
+  }
+}

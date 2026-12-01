@@ -61,6 +61,8 @@ export class NotificacoesComponent implements OnInit {
     'repertorio_pendente_aprovacao',
     'confirmacao_pendente',
     'musico_confirmou',
+    'presenca_recusada',
+    'lembrete_presenca',
   ];
 
   getLink(notif: Notificacao): string | null {
@@ -71,8 +73,13 @@ export class NotificacoesComponent implements OnInit {
       return `/repertorios/${notif.referenciaId}`;
     }
 
-    // Ministro/pastor vendo quem confirmou → tela de status de confirmações
-    if (notif.tipo === 'musico_confirmou') {
+    // Ministro/pastor vendo quem confirmou ou recusou → tela de status de confirmações
+    if (notif.tipo === 'musico_confirmou' || notif.tipo === 'presenca_recusada') {
+      return `/repertorios/${notif.referenciaId}/confirmacoes`;
+    }
+
+    // Resumo de presenças pendentes (para quem montou a escala) → painel de confirmações
+    if (notif.tipo === 'lembrete_presenca' && notif.referenciaTipo === 'repertorio_pendencias') {
       return `/repertorios/${notif.referenciaId}/confirmacoes`;
     }
 
@@ -142,6 +149,8 @@ export class NotificacoesComponent implements OnInit {
       repertorio_aprovado: 'verified',
       repertorio_reprovado: 'cancel',
       repertorio_pendente_aprovacao: 'rate_review',
+      presenca_recusada: 'event_busy',
+      lembrete_presenca: 'pending_actions',
     };
     return icons[tipo] ?? 'notifications';
   }
@@ -157,6 +166,8 @@ export class NotificacoesComponent implements OnInit {
       confirmacao_pendente: 'warning',
       musico_confirmou: 'info',
       repertorio_alterado: 'info',
+      presenca_recusada: 'danger',
+      lembrete_presenca: 'warning',
     };
     return colors[tipo] ?? 'default';
   }

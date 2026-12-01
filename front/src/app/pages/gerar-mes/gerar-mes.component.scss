@@ -1,0 +1,166 @@
+/* "Gerar o mês": complementa os estilos `ne-*` compartilhados. Sem encapsulamento, por isso tudo usa o prefixo `gm-`. */
+
+.gm-secao-lista {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  text-transform: none;
+}
+
+.gm-mes {
+  text-transform: capitalize;
+}
+
+.gm-dica {
+  margin-top: 0;
+}
+
+.gm-aviso {
+  margin-top: 10px;
+}
+
+.gm-item {
+  padding: 12px 14px;
+}
+
+.gm-apagado .gm-data b {
+  color: var(--text-secondary);
+}
+
+.gm-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gm-data {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+
+  b {
+    font-size: 14.5px;
+  }
+}
+
+.gm-marca {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: 7px;
+  }
+}
+
+.gm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gm-caixa {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-white);
+
+  &.on {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-on);
+  }
+
+  .material-icons-outlined {
+    font-size: 17px;
+  }
+}
+
+.gm-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+}
+
+.gm-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+
+  > .material-icons-outlined {
+    flex: none;
+    margin-top: 1px;
+    color: var(--accent-gold);
+  }
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  b {
+    margin-right: 4px;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
+
+.gm-quebra {
+  overflow-wrap: anywhere;
+}
+
+.gm-nota {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+
+  a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+}
+
+.gm-ver {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.gm-aviso-item {
+  margin-top: 10px;
+}
+
+.gm-girando {
+  animation: gm-girar 1.2s linear infinite;
+}
+
+@keyframes gm-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-girando {
+    animation: none;
+  }
+}

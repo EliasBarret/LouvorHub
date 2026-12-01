@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, tap, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { Musica, MusicaForm, MusicaHistoricoItem, Tag, ApiResponse, PageResponse } from '../models';
+import { Musica, MusicaForm, MusicaHistoricoItem, Tag, UsoMusica, ApiResponse, PageResponse } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class MusicaService {
@@ -48,6 +48,15 @@ export class MusicaService {
 
   getMusicaHistorico(id: number): Observable<ApiResponse<MusicaHistoricoItem[]>> {
     return this.http.get<ApiResponse<MusicaHistoricoItem[]>>(`${this.api}/${id}/historico`);
+  }
+
+  /** Última vez, próxima vez e vezes no período de cada música já usada pela igreja. */
+  getUso(opcoes: { igrejaId?: number; meses?: number; excluirRepertorioId?: number } = {}): Observable<ApiResponse<UsoMusica[]>> {
+    let params = new HttpParams();
+    if (opcoes.igrejaId !== undefined) params = params.set('igrejaId', opcoes.igrejaId);
+    if (opcoes.meses !== undefined) params = params.set('meses', opcoes.meses);
+    if (opcoes.excluirRepertorioId !== undefined) params = params.set('excluirRepertorioId', opcoes.excluirRepertorioId);
+    return this.http.get<ApiResponse<UsoMusica[]>>(`${this.api}/uso`, { params });
   }
 
   // ─── Metadados ───────────────────────────────────────────────────────────

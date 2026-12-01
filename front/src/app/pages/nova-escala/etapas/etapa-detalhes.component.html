@@ -1,0 +1,204 @@
+@let r = store.rascunho();
+
+@if (store.igrejas().length === 0) {
+  <div class="ne-aviso-linha" role="status">
+    <span class="material-icons-outlined xs" aria-hidden="true">info</span>
+    Você ainda não está vinculado a nenhuma igreja.
+  </div>
+} @else if (mostrarChipsDeIgreja()) {
+  <div class="ne-secao primeira" id="ne-igreja-titulo">
+    Qual igreja? <span class="ne-obrig" aria-hidden="true">*</span><span class="sr-only">(obrigatório)</span>
+  </div>
+  <div class="ne-chips" role="group" aria-labelledby="ne-igreja-titulo">
+    @for (igreja of store.igrejas(); track igreja.id) {
+      <button
+        type="button"
+        class="ne-chip"
+        [class.on]="r.igrejaId === igreja.id"
+        [attr.aria-pressed]="r.igrejaId === igreja.id"
+        (click)="store.escolherIgreja(igreja.id)"
+      >
+        {{ igreja.nome }}
+      </button>
+    }
+  </div>
+} @else {
+  @if (igrejaDoRascunho(); as igreja) {
+    <div class="ne-igreja-pill">
+      <span class="material-icons-outlined xs" aria-hidden="true">church</span>
+      <span class="quebra">{{ igreja.nome }}</span>
+      <span class="ne-muted">· automática</span>
+    </div>
+  }
+}
+
+<div class="ne-secao" id="ne-culto-titulo">
+  Qual culto? <span class="ne-obrig" aria-hidden="true">*</span><span class="sr-only">(obrigatório)</span>
+</div>
+@if (semIgrejaEscolhida()) {
+  <p class="ne-dica">Escolha a igreja: os cultos dela aparecem aqui.</p>
+} @else if (store.tiposCulto().length > 0 || cultoAvulso()) {
+  <div class="ne-chips" role="group" aria-labelledby="ne-culto-titulo">
+    @for (tipo of store.tiposCulto(); track tipo.id) {
+      <button
+        type="button"
+        class="ne-chip"
+        [class.on]="r.tipoCultoId === tipo.id"
+        [attr.aria-pressed]="r.tipoCultoId === tipo.id"
+        (click)="store.escolherCulto(tipo)"
+      >
+        {{ tipo.nome }}<span class="ne-chip-sub">{{ tipo.horario }}</span>
+      </button>
+    }
+    @if (cultoAvulso(); as nome) {
+      <span class="ne-chip on">{{ nome }}</span>
+    }
+  </div>
+} @else {
+  <div class="ne-banner info" role="status">
+    <span class="material-icons-outlined" aria-hidden="true">info</span>
+    <span>
+      Nenhum culto cadastrado nesta igreja. Cadastre em <a routerLink="/cultos">Tipos de Culto</a> e volte para
+      continuar: o rascunho fica salvo.
+    </span>
+  </div>
+}
+
+<div class="ne-secao" id="ne-data-titulo">
+  Quando? <span class="ne-obrig" aria-hidden="true">*</span><span class="sr-only">(obrigatório)</span>
+</div>
+@if (!r.tipoCultoNome) {
+  <p class="ne-dica">Escolha o culto: as próximas datas dele aparecem aqui.</p>
+} @else {
+  <div class="ne-chips" role="group" aria-labelledby="ne-data-titulo">
+    @for (data of store.datasSugeridas(); track data) {
+      <button
+        type="button"
+        class="ne-chip"
+        [class.on]="r.dataCulto === data"
+        [attr.aria-pressed]="r.dataCulto === data"
+        (click)="store.escolherData(data)"
+      >
+        {{ rotuloDataCurta(data) }}
+      </button>
+    }
+    <label class="ne-chip chip-data" [class.on]="outraData()">
+      <span class="material-icons-outlined xs" aria-hidden="true">calendar_month</span>
+      {{ rotuloOutraData() }}
+      <input
+        class="ne-data-oculta"
+        type="date"
+        aria-label="Escolher outra data"
+        [value]="r.dataCulto"
+        (click)="abrirSeletorDeData($event)"
+        (change)="escolherDataDoSeletor($event)"
+      />
+    </label>
+  </div>
+  @if (semDiasCadastrados()) {
+    <p class="ne-dica">
+      Para ver datas sugeridas, cadastre os dias da semana deste culto em <a routerLink="/cultos">Tipos de Culto</a>.
+    </p>
+  }
+  @for (aviso of avisos(); track aviso.texto) {
+    <div class="ne-aviso-linha" role="status">
+      <span class="material-icons-outlined xs" aria-hidden="true">warning_amber</span>
+      {{ aviso.texto }}
+    </div>
+  }
+}
+
+<div class="ne-grid2">
+  <label class="ne-campo">
+    <span>Início</span>
+    <input class="ne-input" type="time" [value]="r.horario" (change)="store.definirCampo('horario', valorDe($event))" />
+  </label>
+  <label class="ne-campo">
+    <span>Término</span>
+    <input class="ne-input" type="time" [value]="r.horarioFim" (change)="store.definirCampo('horarioFim', valorDe($event))" />
+  </label>
+</div>
+
+<div class="ne-card ne-lista">
+  <button type="button" class="ne-linha" (click)="store.abrirFolha({ tipo: 'paleta' })">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">checkroom</span></span>
+    <span class="ne-linha-txt">
+      <b>Paleta de cores</b>
+      <small class="quebra">{{ resumoDaPaleta() || 'Nenhuma' }}</small>
+    </span>
+    @if (pontosDaPaleta().length > 0) {
+      <span class="ne-pontos" aria-hidden="true">
+        @for (cor of pontosDaPaleta(); track $index) {
+          <i [style.background]="cor"></i>
+        }
+      </span>
+    }
+    <span class="material-icons-outlined ne-muted" aria-hidden="true">chevron_right</span>
+  </button>
+  <div class="ne-linha inicio">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">notes</span></span>
+    <div class="ne-campo cheio">
+      <span id="ne-observacoes-rotulo">Observações</span>
+      <textarea
+        class="ne-input area"
+        aria-labelledby="ne-observacoes-rotulo"
+        aria-describedby="ne-observacoes-contador"
+        placeholder="Ex.: ensaio no sábado às 16h"
+        [attr.maxlength]="limiteObservacoes"
+        [value]="r.aviso"
+        (input)="digitarObservacoes($event)"
+      ></textarea>
+      <small class="ne-contador" id="ne-observacoes-contador">{{ r.aviso.length }}/{{ limiteObservacoes }}</small>
+    </div>
+  </div>
+</div>
+
+<div class="ne-card ne-lista">
+  <button
+    type="button"
+    class="ne-linha"
+    role="switch"
+    [attr.aria-checked]="r.pedirConfirmacao"
+    (click)="store.definirCampo('pedirConfirmacao', !r.pedirConfirmacao)"
+  >
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">thumbs_up_down</span></span>
+    <span class="ne-linha-txt">
+      <b>Pedir confirmação de presença</b>
+      <small>Os escalados confirmam se poderão participar</small>
+    </span>
+    <span class="ne-switch" [class.on]="r.pedirConfirmacao" aria-hidden="true"><span></span></span>
+  </button>
+</div>
+
+<button type="button" class="ne-link-mais" [attr.aria-expanded]="maisOpcoesAberto()" (click)="alternarMaisOpcoes()">
+  <span class="material-icons-outlined sm" aria-hidden="true">{{ maisOpcoesAberto() ? 'expand_less' : 'expand_more' }}</span>
+  Mais opções: nome e local
+</button>
+@if (maisOpcoesAberto()) {
+  <div class="ne-card pad">
+    <label class="ne-campo primeira">
+      <span>Nome da escala</span>
+      <input
+        class="ne-input"
+        type="text"
+        autocomplete="off"
+        [attr.maxlength]="limiteNomeELocal"
+        [placeholder]="placeholderDoNome()"
+        [value]="r.nome"
+        (input)="digitarTexto('nome', $event)"
+      />
+    </label>
+    <label class="ne-campo">
+      <span>Local</span>
+      <input
+        class="ne-input"
+        type="text"
+        autocomplete="off"
+        placeholder="Ex.: Templo principal"
+        [attr.maxlength]="limiteNomeELocal"
+        [value]="r.localCulto"
+        (input)="digitarTexto('localCulto', $event)"
+      />
+    </label>
+  </div>
+}

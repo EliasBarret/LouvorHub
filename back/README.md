@@ -100,6 +100,8 @@ npx prisma migrate dev --name init
 
 > ⚠️ **Banco de produção:** as migrações até `20260420_*` foram aplicadas manualmente pelo SQL Editor do Supabase. Em 30/11/2026 elas foram registradas como aplicadas (`prisma migrate resolve --applied`), e desde então novas migrações entram com `npx prisma migrate deploy`. **Nunca rode `prisma db push` nem `prisma migrate dev` contra produção:** o banco tem diferenças em relação ao `schema.prisma` (colunas `timestamptz`, regras das chaves estrangeiras e uma tabela `teste`) que seriam alteradas ou apagadas. Use `npx prisma migrate status` para conferir. A pasta `20260418_add_musicas` é um script de carga de músicas, não uma migração de estrutura, e não é executada.
 
+> **Nova escala (migrações `20261203_*` a `20261206_*`):** só acrescentam colunas e tabelas (paleta de cores, pedido de confirmação de presença, dias da semana dos cultos, presença por escalação, indisponibilidades e preferências de geração). Escalas que já existem entram com `pedir_confirmacao = false` e escalações existentes com `status_presenca = 'confirmado'`, então ninguém recebe cobrança retroativa. Como as migrações antigas não recriam um banco vazio, para ter um banco **local** de testes (nunca remoto) **defina `DATABASE_URL` no próprio terminal** apontando para o Postgres local (o `.env` do back aponta para produção e o dotenv não sobrescreve variáveis já definidas), crie o schema com `npx prisma db push` (ou aplique, com `npx prisma db execute --file`, o SQL de `npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`) e marque todas as migrações como aplicadas (`npx prisma migrate resolve --applied <nome>`). Para exercitar o SQL das migrações novas, crie o banco com o `schema.prisma` anterior a elas, marque só as antigas como aplicadas e rode `npx prisma migrate deploy`.
+
 ### 5. Iniciar o servidor
 
 ```bash
@@ -206,6 +208,7 @@ Authorization: Bearer <JWT_TOKEN>
 | GET | `/tags` | Listar tags disponíveis |
 | GET | `/tons` | Listar tons disponíveis |
 | GET | `/instrumentos` | Listar instrumentos disponíveis |
+| GET | `/uso?igrejaId=&meses=&excluirRepertorioId=` | Quando e quantas vezes cada música foi tocada (`ultimaVez`, `proximaVez`, `vezesNoPeriodo`), calculado dos repertórios |
 | GET | `/:id` | Buscar música por ID |
 | GET | `/:id/historico` | Histórico de uso (últimas 10 ocorrências) |
 | POST | `/` | Criar música |
@@ -237,6 +240,10 @@ Authorization: Bearer <JWT_TOKEN>
 
 **Estrutura interna**: as músicas são organizadas em **blocos** (`BlocoRepertorio`) com nome, ordem e descrição. Cada música pode ter um `tomOverride` específico para aquele culto.
 
+**Paleta de cores e confirmação de presença**: o corpo de `POST`/`PUT` aceita `paletaCores` (`[{ descricao, cores: ["#RRGGBB"] }]`; `[]` remove, omitir mantém) e `pedirConfirmacao` (padrão `true` ao criar; omitir ao editar mantém o valor).
+
+**`PUT /:id` é incremental**: compara a equipe gravada com a enviada por `(pessoa, música)` e mexe só no que mudou. Quem continua escalado mantém as respostas de "conheço" e de presença; só entram em contato os afetados (entrou, saiu, mudou de música/instrumento/tom). Mudança de data ou horário avisa todos e zera as presenças; mudar só o local avisa todos sem zerar. A escala sempre volta para `aguardando_aprovacao`.
+
 ---
 
 ### 📅 Escalações — `/api/escalacoes` e `/api/confirmacoes`
@@ -244,13 +251,19 @@ Authorization: Bearer <JWT_TOKEN>
 | Método | Rota | Descrição |
 |--------|------|-----------|
 | GET | `/escalacoes/minhas` | Minhas escalações (resumo) |
-| GET | `/escalacoes/detalhe/:repertorioId` | Detalhe da escalação por repertório |
+| GET | `/escalacoes/detalhe/:repertorioId` | Detalhe da escalação por repertório (inclui a presença) |
+| PATCH | `/escalacoes/:repertorioId/presenca` | O próprio escalado confirma ou recusa a presença (`{ status: 'confirmado' \| 'recusado', motivo? }`), até o início do culto |
+| GET | `/escalacoes/:repertorioId/substitutos/:usuarioId` | Quem pode assumir o lugar de alguém (mesmo instrumento; disponíveis e menos escalados primeiro) — ADM / Pastor / Ministro |
+| POST | `/escalacoes/:repertorioId/substituir` | Troca uma pessoa por outra em todas as músicas dela (`{ deUsuarioId, paraUsuarioId }`); não volta a escala para aprovação — ADM / Pastor / Ministro |
+| POST | `/escalacoes/:repertorioId/lembrar[/:usuarioId]` | Reenvia o pedido de presença (a todos os pendentes ou a uma pessoa; no máximo um por hora) — ADM / Pastor / Ministro |
 | POST | `/escalacoes` | Escalar músico para repertório |
 | DELETE | `/escalacoes/:id` | Remover músico do repertório |
 | POST | `/confirmacoes` | Confirmar/negar conhecimento de música |
-| GET | `/confirmacoes/repertorio/:id` | Visão geral das confirmações do repertório |
+| GET | `/confirmacoes/repertorio/:id` | Visão geral das confirmações do repertório (inclui `presenca` e o estado de cada pessoa) |
 
 **Status de confirmação**: `conhece` · `nao_conhece` · `pendente`
+
+**Presença** (`StatusPresenca`): `pendente` · `confirmado` · `recusado`. Só existe quando a escala tem `pedirConfirmacao = true`; sonoplastas não respondem (perfil somente leitura). A recusa avisa o criador e os pastores/ADMs da igreja. O **motivo da recusa** só é devolvido para ADM, Pastor, Ministro e para a própria pessoa (`/confirmacoes/repertorio/:id` e `/escalacoes/detalhe/:repertorioId`); as listagens e o detalhe de repertórios nunca o trazem. O job diário das 08h cobra as presenças pendentes (cultos de hoje até 3 dias) e, a 2 dias ou menos, avisa quem montou a escala.
 
 **Datas das escalações e do dashboard:** `dataCulto` representa uma data de calendário, armazenada em UTC, com o horário separado. Os filtros de próximas escalações e seus contadores incluem o dia atual inteiro no fuso `America/Sao_Paulo`, mesmo após as 21h (quando o dia já mudou em UTC).
 
@@ -268,7 +281,7 @@ Authorization: Bearer <JWT_TOKEN>
 | POST | `/push/inscricoes` | Registrar o aparelho para notificações push (corpo: `PushSubscription.toJSON()`) |
 | DELETE | `/push/inscricoes` | Parar de receber push no aparelho (corpo: `{ endpoint }`) |
 
-**Tipos de notificação**: `escalacao`, `confirmacao`, `aviso`, `sistema`, `lembrete_culto`, `lembrete_culto_hora`, `repertorio_alterado`, `repertorio_aprovado`, `repertorio_reprovado`, `repertorio_pendente_aprovacao`, `confirmacao_pendente`, `musico_confirmou`
+**Tipos de notificação**: `escalacao`, `confirmacao`, `aviso`, `sistema`, `lembrete_culto`, `lembrete_culto_hora`, `repertorio_alterado`, `repertorio_aprovado`, `repertorio_reprovado`, `repertorio_pendente_aprovacao`, `confirmacao_pendente`, `musico_confirmou`, `presenca_recusada`, `lembrete_presenca`
 
 **Notificações push (Web Push):** toda notificação criada também é enviada por push aos aparelhos inscritos do usuário, inclusive os lembretes agendados. O envio é gratuito (VAPID + serviços de push dos navegadores) e fica desativado enquanto `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` não estiverem configuradas. Só são aceitos endpoints dos serviços de push conhecidos (Google, Apple, Mozilla e Microsoft), e inscrições expiradas (404/410) são removidas automaticamente.
 
@@ -283,6 +296,37 @@ Authorization: Bearer <JWT_TOKEN>
 | POST | `/` | Criar tipo de culto |
 | PUT | `/:id` | Atualizar |
 | DELETE | `/:id` | Remover |
+
+`diasSemana` (`0` = domingo … `6` = sábado) indica quando o culto acontece e serve para sugerir a data na nova escala e gerar o mês. Ao editar, omitir o campo mantém os dias já cadastrados.
+
+---
+
+### 🚫 Indisponibilidades — `/api`
+
+Períodos em que a pessoa não pode ser escalada (viagem, férias…). Fora deles ela está disponível; vale para todas as igrejas dela. Só quem monta as escalas enxerga o motivo.
+
+| Método | Rota | Descrição | Perfil |
+|--------|------|-----------|--------|
+| GET | `/indisponibilidades[?todas=true]` | Minhas indisponibilidades (por padrão, só as que ainda não terminaram) | Qualquer |
+| POST | `/indisponibilidades` | Informar um período (`{ dataInicio, dataFim, motivo? }`, AAAA-MM-DD, até 1 ano); devolve também as escalas em que a pessoa já estava | Qualquer |
+| PUT | `/indisponibilidades/:id` | Alterar | O próprio |
+| DELETE | `/indisponibilidades/:id` | Remover | O próprio |
+| GET | `/igrejas/:igrejaId/disponibilidade?data=AAAA-MM-DD[&excluirRepertorioId=]` | Situação de cada membro na data (`disponivel`, `indisponivel` ou `escalado_no_dia`), com motivo e histórico de escalas | ADM / Pastor / Ministro da igreja |
+
+---
+
+### 🤖 Geração de escalas — `/api/escalas`
+
+Sugere músicas e equipe a partir do histórico, com pontuação determinística no próprio servidor (sem IA externa). **Nada é gravado:** o ministro revisa o rascunho no assistente e só o envio cria a escala. Perfis: ADM / Pastor / Ministro da igreja.
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/parametros?igrejaId=&tipoCultoId=` | Funções da igreja, padrões do culto (da última escala dele), preferência salva e quantidade de escalas no histórico |
+| POST | `/sugestao` | Sugestão para uma data (`estrategiaEquipe`, `estrategiaMusicas`, `vagas`, `momentos`, `evitarSemanas`, `periodoMeses`, `penalizar` para "gerar outra") |
+| POST | `/sugestao-mes` | Sugestões para todas as ocorrências do culto no mês (`mes: AAAA-MM`), em sequência |
+| GET / PUT | `/preferencias` | Parâmetros salvos como padrão por igreja e tipo de culto |
+
+Estratégias de equipe: `equilibrada` (quem tocou menos no período), `rodizio` (há mais tempo sem tocar) e `manter_base` (última equipe do culto). Estratégias de músicas: `rodizio`, `mais_tocadas` e `equilibrio`. Ficam fora da sugestão: indisponíveis, quem já está em outro culto no dia, sonoplastas, quem não tem instrumento cadastrado e músicas tocadas (ou já agendadas) nas últimas N semanas. Cada escolha vem com os **motivos** e as **alternativas** para trocar.
 
 ---
 
@@ -390,11 +434,13 @@ Authorization: Bearer <token>
 | `blocos_repertorio` | Blocos de músicas dentro do repertório |
 | `repertorios_musicas` | Relação repertório ↔ música com tom override e ordem |
 | `aprovacoes_repertorios` | Histórico de aprovações |
-| `escalacoes_musicos` | Músicos escalados por repertório |
+| `escalacoes_musicos` | Músicos escalados por repertório (com a resposta de presença) |
 | `musicas_escaladas` | Músicas por escalação (com instrumento) |
 | `confirmacoes_musicas` | Confirmações de conhecimento |
+| `indisponibilidades_musicos` | Períodos em que a pessoa não pode ser escalada |
+| `preferencias_geracao` | Parâmetros de geração salvos por igreja e tipo de culto |
 | `notificacoes` | Notificações dos usuários |
-| `tipos_culto` | Tipos de culto por igreja |
+| `tipos_culto` | Tipos de culto por igreja (com os dias da semana) |
 
 ---
 
@@ -402,18 +448,20 @@ Authorization: Bearer <token>
 
 ```
 src/
-├── auth/           # Autenticação JWT, guards, estratégias
-├── usuarios/       # Gestão de usuários e perfis
-├── igrejas/        # Gestão de igrejas e membros
-├── musicas/        # Catálogo de músicas e tags
-├── repertorios/    # Repertórios com blocos e fluxo de aprovação
-├── escalacoes/     # Escalações e confirmações de músicos
-├── notificacoes/   # Central de notificações com scheduler
-├── tipos-culto/    # Tipos de culto por igreja
-├── dashboard/      # Estatísticas e próximos eventos
-├── email/          # Serviço de envio de e-mails
-├── prisma/         # Módulo e serviço do Prisma
-└── common/         # Guards, interceptors, pipes, decorators globais
+├── auth/              # Autenticação JWT, guards, estratégias
+├── usuarios/          # Gestão de usuários e perfis
+├── igrejas/           # Gestão de igrejas e membros
+├── musicas/           # Catálogo de músicas, tags e uso nos repertórios
+├── repertorios/       # Repertórios com blocos, fluxo de aprovação e edição incremental
+├── escalacoes/        # Escalações, confirmações e presença
+├── indisponibilidades/# Indisponibilidades por data e disponibilidade da igreja
+├── escalas/           # Geração automática de escalas (pontuação explicável)
+├── notificacoes/      # Central de notificações com scheduler
+├── tipos-culto/       # Tipos de culto por igreja
+├── dashboard/         # Estatísticas e próximos eventos
+├── email/             # Serviço de envio de e-mails
+├── prisma/            # Módulo e serviço do Prisma
+└── common/            # Guards, interceptors, pipes, decorators globais
 ```
 
 ---
@@ -506,6 +554,8 @@ npx prisma migrate dev --name init
 ```
 
 > ⚠️ **Production database:** migrations up to `20260420_*` were applied manually through the Supabase SQL Editor. On 2026-11-30 they were recorded as applied (`prisma migrate resolve --applied`), and new migrations are applied with `npx prisma migrate deploy` from then on. **Never run `prisma db push` or `prisma migrate dev` against production:** the database differs from `schema.prisma` (`timestamptz` columns, foreign key rules and a `teste` table), and those commands would alter or drop them. Use `npx prisma migrate status` to check. The `20260418_add_musicas` folder is a song seed script, not a schema migration, and is not executed.
+
+> **New schedule flow (migrations `20261203_*` to `20261206_*`):** they only add columns and tables (color palette, presence confirmation request, service weekdays, presence per scheduled person, unavailabilities and generation preferences). Existing repertoires get `pedir_confirmacao = false` and existing escalations get `status_presenca = 'confirmado'`, so nobody receives retroactive requests. Because the old migrations cannot rebuild an empty database, to get a **local** test database (never a remote one) **set `DATABASE_URL` in your own terminal** to the local Postgres (the back `.env` points to production and dotenv does not override variables that are already set), create the schema with `npx prisma db push` (or apply, with `npx prisma db execute --file`, the SQL from `npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`) and mark every migration as applied (`npx prisma migrate resolve --applied <name>`). To exercise the SQL of the new migrations, create the database with the `schema.prisma` from before them, mark only the old ones as applied and run `npx prisma migrate deploy`.
 
 ### 5. Start the server
 
@@ -613,6 +663,7 @@ Authorization: Bearer <JWT_TOKEN>
 | GET | `/tags` | List available tags |
 | GET | `/tons` | List available musical keys |
 | GET | `/instrumentos` | List available instruments |
+| GET | `/uso?igrejaId=&meses=&excluirRepertorioId=` | When and how many times each song was played (`ultimaVez`, `proximaVez`, `vezesNoPeriodo`), computed from the repertoires |
 | GET | `/:id` | Get song by ID |
 | GET | `/:id/historico` | Usage history (last 10 occurrences) |
 | POST | `/` | Create song |
@@ -644,6 +695,10 @@ Authorization: Bearer <JWT_TOKEN>
 
 **Internal structure**: Songs are organized into **blocks** (`BlocoRepertorio`) with name, order, and description. Each song can have a `tomOverride` specific to that service.
 
+**Color palette and presence confirmation**: the `POST`/`PUT` body accepts `paletaCores` (`[{ descricao, cores: ["#RRGGBB"] }]`; `[]` clears it, omitting keeps it) and `pedirConfirmacao` (defaults to `true` on create; omitting it on edit keeps the current value).
+
+**`PUT /:id` is incremental**: it compares the stored team with the submitted one by `(person, song)` and only touches what changed. People who stay keep their "I know it" and presence answers; only those affected are notified (joined, left, changed song/instrument/key). A date or time change notifies everyone and resets presences; changing only the location notifies everyone without resetting. The repertoire always goes back to `aguardando_aprovacao`.
+
 ---
 
 ### 📅 Escalations — `/api/escalacoes` and `/api/confirmacoes`
@@ -651,13 +706,19 @@ Authorization: Bearer <JWT_TOKEN>
 | Method | Route | Description |
 |--------|-------|-------------|
 | GET | `/escalacoes/minhas` | My escalations (summary) |
-| GET | `/escalacoes/detalhe/:repertorioId` | Escalation details by repertoire |
+| GET | `/escalacoes/detalhe/:repertorioId` | Escalation details by repertoire (includes presence) |
+| PATCH | `/escalacoes/:repertorioId/presenca` | The scheduled person confirms or declines attendance (`{ status: 'confirmado' \| 'recusado', motivo? }`), until the service starts |
+| GET | `/escalacoes/:repertorioId/substitutos/:usuarioId` | Who can take someone's place (same instrument; available and least scheduled first) — ADM / Pastor / Ministro |
+| POST | `/escalacoes/:repertorioId/substituir` | Swap a person for another in all their songs (`{ deUsuarioId, paraUsuarioId }`); does not send the repertoire back to approval — ADM / Pastor / Ministro |
+| POST | `/escalacoes/:repertorioId/lembrar[/:usuarioId]` | Resend the presence request (to all pending people or one; at most one per hour) — ADM / Pastor / Ministro |
 | POST | `/escalacoes` | Schedule musician to repertoire |
 | DELETE | `/escalacoes/:id` | Remove musician from repertoire |
 | POST | `/confirmacoes` | Confirm/deny song knowledge |
-| GET | `/confirmacoes/repertorio/:id` | Overview of confirmations for a repertoire |
+| GET | `/confirmacoes/repertorio/:id` | Overview of confirmations for a repertoire (includes `presenca` and each person's state) |
 
 **Confirmation statuses**: `conhece` · `nao_conhece` · `pendente`
+
+**Presence** (`StatusPresenca`): `pendente` · `confirmado` · `recusado`. Only exists when the repertoire has `pedirConfirmacao = true`; sound technicians do not answer (read-only profile). A refusal notifies the creator and the church's pastors/admins. The **reason for a refusal** is only returned to ADM, Pastor, Ministro and the person themselves (`/confirmacoes/repertorio/:id` and `/escalacoes/detalhe/:repertorioId`); repertoire listings and details never include it. The daily 08:00 job chases pending presences (services from today up to 3 days ahead) and, at 2 days or less, warns whoever built the schedule.
 
 ---
 
@@ -673,7 +734,7 @@ Authorization: Bearer <JWT_TOKEN>
 | POST | `/push/inscricoes` | Register the device for push notifications (body: `PushSubscription.toJSON()`) |
 | DELETE | `/push/inscricoes` | Stop push notifications on the device (body: `{ endpoint }`) |
 
-**Notification types**: `escalacao`, `confirmacao`, `aviso`, `sistema`, `lembrete_culto`, `lembrete_culto_hora`, `repertorio_alterado`, `repertorio_aprovado`, `repertorio_reprovado`, `repertorio_pendente_aprovacao`, `confirmacao_pendente`, `musico_confirmou`
+**Notification types**: `escalacao`, `confirmacao`, `aviso`, `sistema`, `lembrete_culto`, `lembrete_culto_hora`, `repertorio_alterado`, `repertorio_aprovado`, `repertorio_reprovado`, `repertorio_pendente_aprovacao`, `confirmacao_pendente`, `musico_confirmou`, `presenca_recusada`, `lembrete_presenca`
 
 **Push notifications (Web Push):** every notification created is also pushed to the user's subscribed devices, including scheduled reminders. Delivery is free (VAPID + the browsers' push services) and stays disabled until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Only endpoints from known push services (Google, Apple, Mozilla and Microsoft) are accepted, and expired subscriptions (404/410) are removed automatically.
 
@@ -688,6 +749,37 @@ Authorization: Bearer <JWT_TOKEN>
 | POST | `/` | Create worship type |
 | PUT | `/:id` | Update |
 | DELETE | `/:id` | Delete |
+
+`diasSemana` (`0` = Sunday … `6` = Saturday) tells when the service happens and is used to suggest the date in the new schedule flow and to generate a whole month. When editing, omitting the field keeps the stored days.
+
+---
+
+### 🚫 Unavailabilities — `/api`
+
+Periods when a person cannot be scheduled (trips, vacations…). Outside them the person is available; it applies to all of their churches. Only people who build schedules can see the reason.
+
+| Method | Route | Description | Role |
+|--------|-------|-------------|------|
+| GET | `/indisponibilidades[?todas=true]` | My unavailabilities (by default only those not yet over) | Any |
+| POST | `/indisponibilidades` | Report a period (`{ dataInicio, dataFim, motivo? }`, YYYY-MM-DD, up to 1 year); also returns the schedules the person is already in | Any |
+| PUT | `/indisponibilidades/:id` | Update | Owner |
+| DELETE | `/indisponibilidades/:id` | Delete | Owner |
+| GET | `/igrejas/:igrejaId/disponibilidade?data=YYYY-MM-DD[&excluirRepertorioId=]` | Each member's situation on the date (`disponivel`, `indisponivel` or `escalado_no_dia`), with reason and schedule history | ADM / Pastor / Ministro of the church |
+
+---
+
+### 🤖 Schedule generation — `/api/escalas`
+
+Suggests songs and team from the history using deterministic scoring on the server (no external AI). **Nothing is saved:** the minister reviews the draft in the wizard and only sending it creates the schedule. Roles: ADM / Pastor / Ministro of the church.
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| GET | `/parametros?igrejaId=&tipoCultoId=` | Church functions, service defaults (from its last schedule), saved preference and history size |
+| POST | `/sugestao` | Suggestion for one date (`estrategiaEquipe`, `estrategiaMusicas`, `vagas`, `momentos`, `evitarSemanas`, `periodoMeses`, `penalizar` for "generate another") |
+| POST | `/sugestao-mes` | Suggestions for every occurrence of the service in a month (`mes: YYYY-MM`), in sequence |
+| GET / PUT | `/preferencias` | Parameters saved as default per church and service type |
+
+Team strategies: `equilibrada` (who played least in the period), `rodizio` (longest without playing) and `manter_base` (last team of that service). Song strategies: `rodizio`, `mais_tocadas` and `equilibrio`. Left out of the suggestion: unavailable people, anyone already in another service that day, sound technicians, people without a registered instrument, and songs played (or already scheduled) in the last N weeks. Every choice comes with its **reasons** and **alternatives** to swap.
 
 ---
 
@@ -714,11 +806,13 @@ Authorization: Bearer <JWT_TOKEN>
 | `blocos_repertorio` | Song blocks within a repertoire |
 | `repertorios_musicas` | Repertoire ↔ song with key override and order |
 | `aprovacoes_repertorios` | Approval history |
-| `escalacoes_musicos` | Musicians scheduled per repertoire |
+| `escalacoes_musicos` | Musicians scheduled per repertoire (with the presence answer) |
 | `musicas_escaladas` | Songs per escalation (with instrument) |
 | `confirmacoes_musicas` | Song knowledge confirmations |
+| `indisponibilidades_musicos` | Periods when a person cannot be scheduled |
+| `preferencias_geracao` | Generation parameters saved per church and service type |
 | `notificacoes` | User notifications |
-| `tipos_culto` | Worship service types per church |
+| `tipos_culto` | Worship service types per church (with weekdays) |
 
 ---
 
@@ -726,16 +820,18 @@ Authorization: Bearer <JWT_TOKEN>
 
 ```
 src/
-├── auth/           # JWT auth, guards, strategies
-├── usuarios/       # User and profile management
-├── igrejas/        # Church and member management
-├── musicas/        # Song catalog and tags
-├── repertorios/    # Repertoires with blocks and approval flow
-├── escalacoes/     # Musician escalations and confirmations
-├── notificacoes/   # Notification center with scheduler
-├── tipos-culto/    # Worship service types per church
-├── dashboard/      # Statistics and upcoming events
-├── email/          # Email sending service
-├── prisma/         # Prisma module and service
-└── common/         # Global guards, interceptors, pipes, decorators
+├── auth/              # JWT auth, guards, strategies
+├── usuarios/          # User and profile management
+├── igrejas/           # Church and member management
+├── musicas/           # Song catalog, tags and usage in repertoires
+├── repertorios/       # Repertoires with blocks, approval flow and incremental editing
+├── escalacoes/        # Escalations, confirmations and presence
+├── indisponibilidades/# Unavailability by date and church availability
+├── escalas/           # Automatic schedule generation (explainable scoring)
+├── notificacoes/      # Notification center with scheduler
+├── tipos-culto/       # Worship service types per church
+├── dashboard/         # Statistics and upcoming events
+├── email/             # Email sending service
+├── prisma/            # Prisma module and service
+└── common/            # Global guards, interceptors, pipes, decorators
 ```

@@ -38,6 +38,8 @@ export interface TipoCulto {
   nome: string;
   horario: string;
   horarioFim?: string;
+  /** Dias em que o culto acontece (0 = domingo … 6 = sábado). Sugere a data na nova escala. */
+  diasSemana?: number[];
   igrejaId?: number;
   igreja?: { id: number; nome: string };
   criadoEm?: string;
@@ -121,6 +123,9 @@ export interface Escalacao {
   totalParticipacoes: number;
   horario: string;
   repertorioId: number;
+  /** Resposta do usuário ao pedido de presença (só vem quando a escala pede confirmação). */
+  statusPresenca?: StatusPresenca;
+  pedirConfirmacao?: boolean;
 }
 
 export interface Tag {
@@ -160,6 +165,16 @@ export interface MusicaHistoricoItem {
   tipoCulto: string;
 }
 
+/** Quando e quantas vezes a música foi tocada nos repertórios da igreja (GET /musicas/uso). */
+export interface UsoMusica {
+  musicaId: number;
+  /** Último culto já realizado com a música (AAAA-MM-DD). */
+  ultimaVez: string | null;
+  /** Próximo culto já agendado com a música (AAAA-MM-DD). */
+  proximaVez: string | null;
+  vezesNoPeriodo: number;
+}
+
 export interface MusicaForm {
   titulo: string;
   artista: string;
@@ -188,6 +203,13 @@ export interface AprovacaoRepertorio {
   data: string;
 }
 
+/** Vestimenta e cores combinadas para o culto (ex.: Camisa → branco e azul). */
+export interface PaletaCoresItem {
+  descricao: string;
+  /** Cores no formato #RRGGBB. */
+  cores: string[];
+}
+
 export interface Repertorio {
   id: number;
   nome: string;
@@ -197,6 +219,9 @@ export interface Repertorio {
   tipoCulto: string;
   localCulto?: string;
   aviso?: string;
+  paletaCores?: PaletaCoresItem[] | null;
+  /** Os escalados confirmam se poderão participar. Escalas antigas vêm com false. */
+  pedirConfirmacao?: boolean;
   status: StatusRepertorio;
   igrejaId?: number;
   aprovacao?: AprovacaoRepertorio;
@@ -215,6 +240,9 @@ export interface RepertorioForm {
   tipoCulto: string;
   localCulto?: string;
   aviso?: string;
+  /** Enviar [] remove a paleta; omitir mantém a atual. */
+  paletaCores?: PaletaCoresItem[];
+  pedirConfirmacao?: boolean;
   status: StatusRepertorio;
   igrejaId?: number;
   blocos?: BlocoRepertorioItem[];
@@ -298,6 +326,31 @@ export interface EscalacaoMusico {
   usuarioId: number;
   usuario?: Usuario;
   musicasEscaladas: MusicaEscaladaItem[];
+  statusPresenca?: StatusPresenca;
+  motivoRecusa?: string | null;
+  respondidoEm?: string | null;
+}
+
+/** Resposta de presença na escala: o músico confirma que poderá participar ou recusa. */
+export type StatusPresenca = 'pendente' | 'confirmado' | 'recusado';
+
+export interface PresencaForm {
+  status: 'confirmado' | 'recusado';
+  motivo?: string;
+}
+
+export interface PresencaResposta {
+  repertorioId: number;
+  statusPresenca: StatusPresenca;
+  motivoRecusa: string | null;
+  respondidoEm: string | null;
+}
+
+export interface ResumoPresenca {
+  total: number;
+  confirmados: number;
+  pendentes: number;
+  recusados: number;
 }
 
 /** Formulário para escalar um músico em um repertório. */
@@ -340,17 +393,77 @@ export interface DetalheEscalacao {
 /** Confirmações de um músico específico num repertório (visão do líder). */
 export interface ConfirmacaoPorMusico {
   usuario: Usuario;
+  statusPresenca?: StatusPresenca;
+  motivoRecusa?: string | null;
+  respondidoEm?: string | null;
   musicasComConfirmacao: MusicaComConfirmacao[];
 }
 
 /** Visão geral das confirmações de todos os músicos de um repertório (visão do líder). */
 export interface VisaoGeralConfirmacoes {
   repertorioId: number;
+  /** Quando false, a presença não é pedida nem cobrada. */
+  pedirConfirmacao?: boolean;
   totalMusicos: number;
   totalConhecem: number;
   totalNaoConhecem: number;
   totalPendentes: number;
+  /** Zerado quando a escala não pede confirmação de presença. */
+  presenca?: ResumoPresenca;
   porMusico: ConfirmacaoPorMusico[];
+}
+
+// ─── Disponibilidade e indisponibilidades ─────────────────────────────────────
+
+export type StatusDisponibilidade = 'disponivel' | 'indisponivel' | 'escalado_no_dia';
+
+/** Situação de um membro da igreja numa data (GET /igrejas/:id/disponibilidade). */
+export interface DisponibilidadeMembro {
+  usuarioId: number;
+  status: StatusDisponibilidade;
+  /** Motivo informado pela pessoa. */
+  motivo: string | null;
+  /** Período da indisponibilidade ("24/12 a 27/12") ou culto em que já está escalada no dia. */
+  detalhe: string | null;
+  escalasNoPeriodo: number;
+  /** AAAA-MM-DD */
+  ultimaEscala: string | null;
+}
+
+/** Quem pode assumir o lugar de alguém na escala. */
+export interface SubstitutoSugerido extends DisponibilidadeMembro {
+  nome: string;
+  avatar: string | null;
+  funcao: string;
+  instrumentos: string[];
+  funcoes: string[];
+}
+
+/** Período em que o usuário não pode ser escalado. Datas no formato AAAA-MM-DD. */
+export interface Indisponibilidade {
+  id: number;
+  dataInicio: string;
+  dataFim: string;
+  motivo: string | null;
+  criadoEm: string;
+}
+
+export interface IndisponibilidadeForm {
+  dataInicio: string;
+  dataFim: string;
+  motivo?: string;
+}
+
+/** Escala em que a pessoa já estava quando informou a indisponibilidade. */
+export interface EscalaNoPeriodo {
+  repertorioId: number;
+  nome: string;
+  dataCulto: string;
+  horario: string | null;
+}
+
+export interface IndisponibilidadeSalva extends Indisponibilidade {
+  escalas: EscalaNoPeriodo[];
 }
 
 // ─── Notificações ─────────────────────────────────────────────────────────────
@@ -367,7 +480,9 @@ export type TipoNotificacao =
   | 'repertorio_reprovado'
   | 'repertorio_pendente_aprovacao'
   | 'confirmacao_pendente'
-  | 'musico_confirmou';
+  | 'musico_confirmou'
+  | 'presenca_recusada'
+  | 'lembrete_presenca';
 
 export interface Notificacao {
   id: number;
@@ -379,4 +494,98 @@ export interface Notificacao {
   criadoEm: string;
   referenciaId?: number;
   referenciaTipo?: string;
+}
+
+// ─── Geração automática de escalas ────────────────────────────────────────────
+
+export type EstrategiaEquipe = 'equilibrada' | 'rodizio' | 'manter_base';
+export type EstrategiaMusicas = 'rodizio' | 'mais_tocadas' | 'equilibrio';
+
+/** Parâmetros da geração (os mesmos que podem ser salvos como padrão do culto). */
+export interface ConfigGeracao {
+  estrategiaEquipe: EstrategiaEquipe;
+  estrategiaMusicas: EstrategiaMusicas;
+  /** Pessoas por função ('Vocal', 'Violão'…). */
+  vagas: Record<string, number>;
+  /** Músicas por momento ('Abertura', 'Adorações'…). */
+  momentos: Record<string, number>;
+  /** Não repetir músicas tocadas (ou já agendadas) nas últimas N semanas. */
+  evitarSemanas: number;
+  /** Período de análise do histórico: 1, 3, 6 ou 12 meses. */
+  periodoMeses: number;
+}
+
+/** GET /escalas/parametros: o que a tela de parâmetros precisa. */
+export interface ParametrosGeracaoInfo {
+  funcoesDisponiveis: { funcao: string; membros: number }[];
+  vagasPadrao: Record<string, number>;
+  momentosPadrao: Record<string, number>;
+  /** Última escala do mesmo culto, usada como modelo. */
+  baseadoEm: { repertorioId: number; nome: string; dataCulto: string } | null;
+  preferencia: ConfigGeracao | null;
+  escalasDoCulto: number;
+  /** Menos de 4 escalas do culto: o histórico é pouco para sugerir com confiança. */
+  poucoHistorico: boolean;
+}
+
+export interface AlternativaMusicaSugerida {
+  musicaId: number;
+  titulo: string;
+  artista: string;
+  tom: string;
+  motivos: string[];
+}
+
+export interface MusicaSugerida extends AlternativaMusicaSugerida {
+  momento: string;
+  alternativas: AlternativaMusicaSugerida[];
+}
+
+export interface AlternativaMembroSugerido {
+  usuarioId: number;
+  nome: string;
+  motivos: string[];
+}
+
+export interface MembroSugerido extends AlternativaMembroSugerido {
+  funcao: string;
+  alternativas: AlternativaMembroSugerido[];
+}
+
+/** Rascunho gerado para uma data. Nada é gravado até o ministro enviar pelo assistente. */
+export interface SugestaoEscala {
+  /** Na ordem do culto. */
+  musicas: MusicaSugerida[];
+  equipe: MembroSugerido[];
+  avisos: string[];
+  poucoHistorico: boolean;
+  parametros: ConfigGeracao & { data: string };
+}
+
+export interface PedidoSugestao extends Partial<ConfigGeracao> {
+  igrejaId: number;
+  tipoCultoId?: number;
+  /** AAAA-MM-DD */
+  data: string;
+  /** "Gerar outra sugestão": evita repetir as escolhas anteriores. */
+  penalizar?: { musicaIds: number[]; usuarioIds: number[] };
+  /** Escala em edição, ignorada no histórico e nos conflitos do dia. */
+  excluirRepertorioId?: number;
+}
+
+export interface PedidoSugestaoMes extends Partial<ConfigGeracao> {
+  igrejaId: number;
+  tipoCultoId: number;
+  /** AAAA-MM */
+  mes: string;
+}
+
+export interface SugestaoDoMes {
+  escalas: {
+    /** AAAA-MM-DD */
+    data: string;
+    passada?: boolean;
+    jaExiste?: { id: number; nome: string };
+    sugestao?: SugestaoEscala;
+  }[];
 }

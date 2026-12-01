@@ -10,9 +10,18 @@ import {
   UpdateRepertorioDto,
   MusicaRepertorioDto,
   BlocoRepertorioDto,
+  PaletaCoresItemDto,
 } from './dto/create-repertorio.dto';
 import { ReprovacaoDto } from './dto/aprovacao.dto';
-import { PerfilMembro, StatusRepertorio } from '@prisma/client';
+import { Prisma, PerfilMembro, StatusPresenca, StatusRepertorio } from '@prisma/client';
+import { isoDataCulto } from '../common/utils/data-culto';
+import {
+  calcularDiffEscalacoes,
+  DiffEscalacoes,
+  resolverPares,
+} from './escalacao-diff';
+
+type Cliente = Prisma.TransactionClient;
 
 @Injectable()
 export class RepertoriosService {
@@ -36,6 +45,8 @@ export class RepertoriosService {
     criador: { select: { id: true, nome: true, email: true } },
     igreja: true,
     escalacoes: {
+      // O motivo de uma recusa só é visto por quem monta a escala (ver EscalacoesService.getConfirmacoesRepertorio).
+      omit: { motivoRecusa: true },
       include: {
         usuario: {
           select: {
@@ -109,6 +120,7 @@ export class RepertoriosService {
     const todasMusicas = this.resolverMusicas(dto);
     await this.validarSemSonoplastasNasMusicas(todasMusicas);
 
+    const pedirConfirmacao = dto.pedirConfirmacao ?? true;
     const rep = await this.prisma.repertorio.create({
       data: {
         nome: dto.nome,
@@ -118,6 +130,8 @@ export class RepertoriosService {
         tipoCulto: dto.tipoCulto,
         localCulto: dto.localCulto,
         aviso: dto.aviso,
+        paletaCores: this.paletaParaBanco(dto.paletaCores) ?? undefined,
+        pedirConfirmacao,
         status: dto.status ?? StatusRepertorio.aguardando_aprovacao,
         criadorId: userId,
         igrejaId: dto.igrejaId,
@@ -129,12 +143,15 @@ export class RepertoriosService {
 
     await this.criarEscalacoes(rep.id, todasMusicas, dto.igrejaId);
 
-    const escaladosIds = await this.notificacoes.getEscaladosPorRepertorio(rep.id);
+    const escalados = await this.notificacoes.getEscaladosComPerfil(rep.id);
     const repertorioCompleto = await this.getById(rep.id);
     const dataCulto = new Date(dto.dataCulto);
     await Promise.all(
-      escaladosIds.map((uid) =>
-        this.notificacoes.notificarEscalacao(uid, rep.id, dto.nome, dataCulto),
+      escalados.map((escalado) =>
+        this.notificacoes.notificarEscalacao(escalado.usuarioId, rep.id, dto.nome, dataCulto, {
+          pedirConfirmacao,
+          sonoplasta: escalado.sonoplasta,
+        }),
       ),
     );
 
@@ -146,54 +163,121 @@ export class RepertoriosService {
     return repertorioCompleto;
   }
 
+  /**
+   * Edita o repertório sem apagar a equipe: compara o que está gravado com o que chegou
+   * e mexe só no que mudou. Quem continua escalado mantém as respostas de "conheço" e de
+   * presença, e só os afetados recebem aviso.
+   */
   async update(id: number, dto: UpdateRepertorioDto) {
     const todasMusicas = this.resolverMusicas(dto);
-    await this.getById(id);
     await this.validarSemSonoplastasNasMusicas(todasMusicas);
 
-    const escaladosAntes = await this.notificacoes.getEscaladosPorRepertorio(id);
-
-    await this.prisma.aprovacaoRepertorio.deleteMany({ where: { repertorioId: id } });
-    await this.prisma.escalacaoMusico.deleteMany({ where: { repertorioId: id } });
-    await this.prisma.repertorioMusica.deleteMany({ where: { repertorioId: id } });
-    await this.prisma.blocoRepertorio.deleteMany({ where: { repertorioId: id } });
-
-    const rep = await this.prisma.repertorio.update({
+    const antes = await this.prisma.repertorio.findUnique({
       where: { id },
-      data: {
-        nome: dto.nome,
-        dataCulto: new Date(dto.dataCulto),
-        horario: dto.horario,
-        horarioFim: dto.horarioFim,
-        tipoCulto: dto.tipoCulto,
-        localCulto: dto.localCulto,
-        aviso: dto.aviso,
-        igrejaId: dto.igrejaId,
-        status: StatusRepertorio.aguardando_aprovacao,
+      select: {
+        dataCulto: true,
+        horario: true,
+        horarioFim: true,
+        localCulto: true,
+        igrejaId: true,
+        pedirConfirmacao: true,
+        musicas: { select: { musicaId: true, tomOverride: true } },
+        escalacoes: {
+          select: {
+            usuarioId: true,
+            usuario: { select: { perfil: true } },
+            musicasEscaladas: { select: { musicaId: true, instrumento: true } },
+          },
+        },
       },
-      select: { id: true, igrejaId: true },
+    });
+    if (!antes) throw new NotFoundException('Repertório não encontrado.');
+
+    const dataCulto = new Date(dto.dataCulto);
+    const igrejaId = dto.igrejaId ?? antes.igrejaId;
+    const pedirConfirmacao = dto.pedirConfirmacao ?? antes.pedirConfirmacao;
+
+    const paresAntes = antes.escalacoes.flatMap((escalacao) =>
+      escalacao.musicasEscaladas.map((musica) => ({
+        usuarioId: escalacao.usuarioId,
+        musicaId: musica.musicaId,
+        instrumento: musica.instrumento,
+      })),
+    );
+    const diff = calcularDiffEscalacoes(paresAntes, resolverPares(todasMusicas));
+    const usuariosDaEquipe = new Set(
+      resolverPares(todasMusicas).map((par) => par.usuarioId),
+    );
+    // Quem não aparece mais em nenhuma música sai da escala (sonoplastas são tratados à parte).
+    const usuariosParaRemover = antes.escalacoes
+      .filter(
+        (escalacao) =>
+          escalacao.usuario.perfil !== PerfilMembro.Sonoplasta &&
+          !usuariosDaEquipe.has(escalacao.usuarioId),
+      )
+      .map((escalacao) => escalacao.usuarioId);
+
+    const mudancas = this.compararAgenda(antes, dto, dataCulto);
+    const tomAlterado = this.musicasComTomAlterado(antes.musicas, todasMusicas);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.aprovacaoRepertorio.deleteMany({ where: { repertorioId: id } });
+      await tx.repertorio.update({
+        where: { id },
+        data: {
+          nome: dto.nome,
+          dataCulto,
+          horario: dto.horario,
+          horarioFim: dto.horarioFim,
+          tipoCulto: dto.tipoCulto,
+          localCulto: dto.localCulto,
+          aviso: dto.aviso,
+          // Telas antigas não enviam estes campos: omitir preserva o que já existe.
+          ...(dto.paletaCores !== undefined && {
+            paletaCores: this.paletaParaBanco(dto.paletaCores) ?? Prisma.DbNull,
+          }),
+          ...(dto.pedirConfirmacao !== undefined && { pedirConfirmacao: dto.pedirConfirmacao }),
+          igrejaId: dto.igrejaId,
+          status: StatusRepertorio.aguardando_aprovacao,
+        },
+        select: { id: true },
+      });
+
+      await tx.repertorioMusica.deleteMany({ where: { repertorioId: id } });
+      await tx.blocoRepertorio.deleteMany({ where: { repertorioId: id } });
+      await this.salvarBlocosEMusicas(id, dto, tx);
+
+      await this.aplicarDiffEscalacoes(tx, id, diff, usuariosParaRemover);
+      await this.sincronizarSonoplastas(id, igrejaId, tx);
+      // Nova data/horário, ou confirmação ligada agora: todo mundo precisa responder de novo.
+      if (pedirConfirmacao && (mudancas.agenda || !antes.pedirConfirmacao)) {
+        await tx.escalacaoMusico.updateMany({
+          where: { repertorioId: id, usuario: { perfil: { not: PerfilMembro.Sonoplasta } } },
+          data: { statusPresenca: StatusPresenca.pendente, motivoRecusa: null, respondidoEm: null },
+        });
+      }
     });
 
-    await this.salvarBlocosEMusicas(rep.id, dto);
-
-    await this.criarEscalacoes(rep.id, todasMusicas, rep.igrejaId);
-
-    if (escaladosAntes.length > 0) {
-      await this.notificacoes.notificarAlteracaoRepertorio(escaladosAntes, id, dto.nome);
-    }
-
-    const novosEscalados = await this.notificacoes.getEscaladosPorRepertorio(id);
-    const dataCulto = new Date(dto.dataCulto);
-    await Promise.all(
-      novosEscalados.map((uid) =>
-        this.notificacoes.notificarEscalacao(uid, id, dto.nome, dataCulto),
-      ),
-    );
-
-    if (rep.igrejaId) {
-      const pastoresIds = await this.notificacoes.getPastoresAdmsPorIgreja(rep.igrejaId);
-      await this.notificacoes.notificarRepertorioPendenteAprovacao(pastoresIds, id, dto.nome);
-    }
+    await this.avisarAlteracoes({
+      repertorioId: id,
+      nome: dto.nome,
+      dataCulto,
+      horario: dto.horario,
+      igrejaId,
+      pedirConfirmacao,
+      ativouConfirmacao: pedirConfirmacao && !antes.pedirConfirmacao,
+      diff,
+      sonoplastasAntes: antes.escalacoes
+        .filter((escalacao) => escalacao.usuario.perfil === PerfilMembro.Sonoplasta)
+        .map((escalacao) => escalacao.usuarioId),
+      agendaMudou: mudancas.agenda,
+      localMudou: mudancas.local,
+      conteudoMudou:
+        diff.criar.length + diff.remover.length + diff.trocarInstrumento.length > 0 ||
+        tomAlterado.length > 0 ||
+        this.mudouConjuntoDeMusicas(antes.musicas, todasMusicas),
+      usuariosDeMusicasComTomAlterado: this.usuariosDasMusicas(todasMusicas, tomAlterado),
+    });
 
     return this.getById(id);
   }
@@ -272,11 +356,15 @@ export class RepertoriosService {
   }
 
   /** Persiste blocos (se presentes) e músicas (com ou sem bloco) no banco. */
-  private async salvarBlocosEMusicas(repertorioId: number, dto: CreateRepertorioDto) {
+  private async salvarBlocosEMusicas(
+    repertorioId: number,
+    dto: CreateRepertorioDto,
+    db: Cliente = this.prisma,
+  ) {
     if (dto.blocos?.length) {
       for (let blocoIdx = 0; blocoIdx < dto.blocos.length; blocoIdx++) {
         const blocoDto: BlocoRepertorioDto = dto.blocos[blocoIdx];
-        const bloco = await this.prisma.blocoRepertorio.create({
+        const bloco = await db.blocoRepertorio.create({
           data: {
             repertorioId,
             nome: blocoDto.nome,
@@ -287,7 +375,7 @@ export class RepertoriosService {
         });
         for (let musicaIdx = 0; musicaIdx < blocoDto.musicas.length; musicaIdx++) {
           const m = blocoDto.musicas[musicaIdx];
-          await this.prisma.repertorioMusica.create({
+          await db.repertorioMusica.create({
             data: {
               repertorioId,
               musicaId: m.musicaId,
@@ -302,7 +390,7 @@ export class RepertoriosService {
       // Legado: lista plana sem blocos
       for (let i = 0; i < dto.musicas.length; i++) {
         const m = dto.musicas[i];
-        await this.prisma.repertorioMusica.create({
+        await db.repertorioMusica.create({
           data: { repertorioId, musicaId: m.musicaId, ordem: i, tomOverride: m.tomOverride },
         });
       }
@@ -314,15 +402,44 @@ export class RepertoriosService {
     musicas: MusicaRepertorioDto[],
     igrejaId?: number | null,
   ) {
-    for (const musicaDto of musicas) {
-      for (const cantorId of musicaDto.cantores ?? []) {
-        await this.upsertMusicaEscalada(repertorioId, cantorId, musicaDto.musicaId, 'Cantor');
-      }
-      for (const musico of musicaDto.musicos ?? []) {
-        await this.upsertMusicaEscalada(repertorioId, musico.usuarioId, musicaDto.musicaId, musico.instrumento);
-      }
+    for (const par of resolverPares(musicas)) {
+      await this.upsertMusicaEscalada(this.prisma, repertorioId, par.usuarioId, par.musicaId, par.instrumento);
     }
-    await this.incluirSonoplastas(repertorioId, igrejaId);
+    await this.incluirSonoplastas(repertorioId, igrejaId, this.prisma);
+  }
+
+  /** Aplica só as diferenças na equipe: quem não mudou mantém "conheço" e presença. */
+  private async aplicarDiffEscalacoes(
+    db: Cliente,
+    repertorioId: number,
+    diff: DiffEscalacoes,
+    usuariosParaRemover: number[],
+  ) {
+    if (diff.remover.length > 0) {
+      await db.musicaEscalada.deleteMany({
+        where: {
+          escalacao: { repertorioId },
+          OR: diff.remover.map((par) => ({
+            musicaId: par.musicaId,
+            escalacao: { usuarioId: par.usuarioId },
+          })),
+        },
+      });
+    }
+    if (usuariosParaRemover.length > 0) {
+      await db.escalacaoMusico.deleteMany({
+        where: { repertorioId, usuarioId: { in: usuariosParaRemover } },
+      });
+    }
+    for (const par of diff.trocarInstrumento) {
+      await db.musicaEscalada.updateMany({
+        where: { musicaId: par.musicaId, escalacao: { repertorioId, usuarioId: par.usuarioId } },
+        data: { instrumento: par.instrumento },
+      });
+    }
+    for (const par of diff.criar) {
+      await this.upsertMusicaEscalada(db, repertorioId, par.usuarioId, par.musicaId, par.instrumento);
+    }
   }
 
   private async validarSemSonoplastasNasMusicas(musicas: MusicaRepertorioDto[]) {
@@ -347,24 +464,45 @@ export class RepertoriosService {
     }
   }
 
-  private async incluirSonoplastas(repertorioId: number, igrejaId?: number | null) {
-    if (igrejaId == null) return;
+  private async incluirSonoplastas(
+    repertorioId: number,
+    igrejaId: number | null | undefined,
+    db: Cliente,
+  ): Promise<number[]> {
+    if (igrejaId == null) return [];
 
-    const sonoplastas = await this.prisma.usuario.findMany({
+    const sonoplastas = await db.usuario.findMany({
       where: {
         perfil: PerfilMembro.Sonoplasta,
         membros: { some: { igrejaId } },
       },
       select: { id: true },
     });
-    if (sonoplastas.length === 0) return;
+    if (sonoplastas.length === 0) return [];
 
-    await this.prisma.escalacaoMusico.createMany({
+    await db.escalacaoMusico.createMany({
       data: sonoplastas.map((usuario) => ({
         repertorioId,
         usuarioId: usuario.id,
       })),
       skipDuplicates: true,
+    });
+    return sonoplastas.map((usuario) => usuario.id);
+  }
+
+  /** Inclui os sonoplastas da igreja e tira os que não pertencem mais a ela. */
+  private async sincronizarSonoplastas(
+    repertorioId: number,
+    igrejaId: number | null | undefined,
+    db: Cliente,
+  ) {
+    const ids = await this.incluirSonoplastas(repertorioId, igrejaId, db);
+    await db.escalacaoMusico.deleteMany({
+      where: {
+        repertorioId,
+        usuario: { perfil: PerfilMembro.Sonoplasta },
+        usuarioId: { notIn: ids },
+      },
     });
   }
 
@@ -377,22 +515,187 @@ export class RepertoriosService {
     return vinculos.map((vinculo) => vinculo.igrejaId);
   }
 
-  private async upsertMusicaEscalada(repertorioId: number, usuarioId: number, musicaId: number, instrumento: string) {
-    const escalacao = await this.prisma.escalacaoMusico.upsert({
+  private async upsertMusicaEscalada(
+    db: Cliente,
+    repertorioId: number,
+    usuarioId: number,
+    musicaId: number,
+    instrumento: string,
+  ) {
+    const escalacao = await db.escalacaoMusico.upsert({
       where: { repertorioId_usuarioId: { repertorioId, usuarioId } },
       create: { repertorioId, usuarioId },
       update: {},
     });
-    const musicaEscalada = await this.prisma.musicaEscalada.upsert({
+    const musicaEscalada = await db.musicaEscalada.upsert({
       where: { escalacaoId_musicaId: { escalacaoId: escalacao.id, musicaId } },
       create: { escalacaoId: escalacao.id, musicaId, instrumento },
       update: { instrumento },
     });
-    await this.prisma.confirmacaoMusica.upsert({
+    await db.confirmacaoMusica.upsert({
       where: { musicaEscaladaId: musicaEscalada.id },
       create: { musicaEscaladaId: musicaEscalada.id, musicaId, status: 'pendente' },
       update: {},
     });
+  }
+
+  /** Normaliza a paleta para o JSON gravado; vazia vira null. */
+  private paletaParaBanco(paleta?: PaletaCoresItemDto[]): Prisma.InputJsonValue | null {
+    const itens = (paleta ?? [])
+      .map((item) => ({
+        descricao: item.descricao.trim(),
+        cores: [...new Set(item.cores.map((cor) => cor.toUpperCase()))],
+      }))
+      .filter((item) => item.descricao || item.cores.length > 0);
+    return itens.length > 0 ? itens : null;
+  }
+
+  private compararAgenda(
+    antes: { dataCulto: Date; horario: string | null; horarioFim: string | null; localCulto: string | null },
+    dto: CreateRepertorioDto,
+    dataCulto: Date,
+  ) {
+    const normalizar = (valor?: string | null) => valor?.trim() || null;
+    return {
+      agenda:
+        isoDataCulto(antes.dataCulto) !== isoDataCulto(dataCulto) ||
+        normalizar(antes.horario) !== normalizar(dto.horario) ||
+        normalizar(antes.horarioFim) !== normalizar(dto.horarioFim),
+      local: normalizar(antes.localCulto) !== normalizar(dto.localCulto),
+    };
+  }
+
+  /** Músicas que continuam no repertório mas mudaram de tom. */
+  private musicasComTomAlterado(
+    antes: { musicaId: number; tomOverride: string | null }[],
+    depois: MusicaRepertorioDto[],
+  ): number[] {
+    const tomAntes = new Map(antes.map((musica) => [musica.musicaId, musica.tomOverride?.trim() || null]));
+    return depois
+      .filter(
+        (musica) =>
+          tomAntes.has(musica.musicaId) &&
+          tomAntes.get(musica.musicaId) !== (musica.tomOverride?.trim() || null),
+      )
+      .map((musica) => musica.musicaId);
+  }
+
+  private usuariosDasMusicas(musicas: MusicaRepertorioDto[], musicaIds: number[]): number[] {
+    const alvo = new Set(musicaIds);
+    return resolverPares(musicas.filter((musica) => alvo.has(musica.musicaId))).map((par) => par.usuarioId);
+  }
+
+  private mudouConjuntoDeMusicas(
+    antes: { musicaId: number }[],
+    depois: MusicaRepertorioDto[],
+  ): boolean {
+    const idsAntes = new Set(antes.map((musica) => musica.musicaId));
+    const idsDepois = new Set(depois.map((musica) => musica.musicaId));
+    return idsAntes.size !== idsDepois.size || [...idsDepois].some((id) => !idsAntes.has(id));
+  }
+
+  /** Avisa só quem foi afetado pela edição, sem repetir notificações. */
+  private async avisarAlteracoes(aviso: {
+    repertorioId: number;
+    nome: string;
+    dataCulto: Date;
+    horario?: string | null;
+    igrejaId?: number | null;
+    pedirConfirmacao: boolean;
+    ativouConfirmacao: boolean;
+    diff: DiffEscalacoes;
+    sonoplastasAntes: number[];
+    agendaMudou: boolean;
+    localMudou: boolean;
+    conteudoMudou: boolean;
+    usuariosDeMusicasComTomAlterado: number[];
+  }) {
+    const { repertorioId, nome, dataCulto, diff } = aviso;
+    const atuais = await this.notificacoes.getEscaladosComPerfil(repertorioId);
+    const entraram = new Set(diff.entraram);
+    const sonoplastasAntes = new Set(aviso.sonoplastasAntes);
+    const tratados = new Set<number>();
+
+    const novos = atuais.filter(
+      (escalado) =>
+        entraram.has(escalado.usuarioId) ||
+        (escalado.sonoplasta && !sonoplastasAntes.has(escalado.usuarioId)),
+    );
+    await Promise.all(
+      novos.map((escalado) =>
+        this.notificacoes.notificarEscalacao(escalado.usuarioId, repertorioId, nome, dataCulto, {
+          pedirConfirmacao: aviso.pedirConfirmacao,
+          sonoplasta: escalado.sonoplasta,
+          forcar: true,
+        }),
+      ),
+    );
+    novos.forEach((escalado) => tratados.add(escalado.usuarioId));
+
+    await Promise.all(
+      diff.sairam.map((usuarioId) =>
+        this.notificacoes.notificarRemocaoEscalacao(usuarioId, repertorioId, nome, dataCulto),
+      ),
+    );
+
+    if (aviso.agendaMudou || aviso.localMudou) {
+      const todos = atuais.filter((escalado) => !tratados.has(escalado.usuarioId)).map((escalado) => escalado.usuarioId);
+      if (todos.length > 0) {
+        await this.notificacoes.notificarAlteracaoAgenda(
+          todos,
+          repertorioId,
+          nome,
+          dataCulto,
+          aviso.horario,
+          aviso.agendaMudou && aviso.pedirConfirmacao,
+        );
+      }
+      todos.forEach((usuarioId) => tratados.add(usuarioId));
+    }
+
+    const afetados = new Set([...diff.alteradas, ...aviso.usuariosDeMusicasComTomAlterado]);
+    const musicos = atuais
+      .filter((escalado) => !escalado.sonoplasta && !tratados.has(escalado.usuarioId) && afetados.has(escalado.usuarioId))
+      .map((escalado) => escalado.usuarioId);
+    if (musicos.length > 0) {
+      await this.notificacoes.notificarAlteracaoRepertorio(
+        musicos,
+        repertorioId,
+        nome,
+        'Suas músicas ou instrumentos nesta escala mudaram. Confira os detalhes.',
+      );
+    }
+    musicos.forEach((usuarioId) => tratados.add(usuarioId));
+
+    // Confirmação ligada agora (e a data não mudou): quem já estava na escala precisa responder.
+    if (aviso.ativouConfirmacao && !aviso.agendaMudou) {
+      const naoAvisados = atuais.filter((escalado) => !escalado.sonoplasta && !tratados.has(escalado.usuarioId));
+      await Promise.all(
+        naoAvisados.map((escalado) =>
+          this.notificacoes.notificarLembretePresenca(escalado.usuarioId, repertorioId, nome, dataCulto),
+        ),
+      );
+      naoAvisados.forEach((escalado) => tratados.add(escalado.usuarioId));
+    }
+
+    if (aviso.conteudoMudou) {
+      const sonoplastas = atuais
+        .filter((escalado) => escalado.sonoplasta && !tratados.has(escalado.usuarioId))
+        .map((escalado) => escalado.usuarioId);
+      if (sonoplastas.length > 0) {
+        await this.notificacoes.notificarAlteracaoRepertorio(
+          sonoplastas,
+          repertorioId,
+          nome,
+          'As músicas ou a equipe mudaram.',
+        );
+      }
+    }
+
+    if (aviso.igrejaId) {
+      const pastoresIds = await this.notificacoes.getPastoresAdmsPorIgreja(aviso.igrejaId);
+      await this.notificacoes.notificarRepertorioPendenteAprovacao(pastoresIds, repertorioId, nome);
+    }
   }
 
   private format(rep: any) {

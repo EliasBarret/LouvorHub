@@ -55,6 +55,18 @@ export class MusicasController {
     return this.musicasService.getInstrumentos();
   }
 
+  @Get('uso')
+  @ApiOperation({
+    summary: 'Uso das músicas nos repertórios (última vez, próxima vez e vezes no período)',
+  })
+  getUso(
+    @Query('igrejaId', new ParseIntPipe({ optional: true })) igrejaId?: number,
+    @Query('meses', new ParseIntPipe({ optional: true })) meses?: number,
+    @Query('excluirRepertorioId', new ParseIntPipe({ optional: true })) excluirRepertorioId?: number,
+  ) {
+    return this.musicasService.getUso({ igrejaId, meses, excluirRepertorioId });
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Buscar música por ID' })
   getById(@Param('id', ParseIntPipe) id: number) {

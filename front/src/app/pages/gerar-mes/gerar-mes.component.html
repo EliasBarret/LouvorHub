@@ -1,0 +1,269 @@
+<div class="ne-pagina">
+  <header class="ne-cabecalho">
+    <button type="button" class="ne-icone-btn" aria-label="Voltar" (click)="voltar()">
+      <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+    </button>
+    <h1 class="ne-titulo">
+      Gerar o mês
+      <span class="ne-subtitulo">Sugere as escalas de todas as datas do culto. Você revisa antes de enviar.</span>
+    </h1>
+  </header>
+
+  @if (carregando()) {
+    <div class="ne-vazio-grande" role="status">
+      <span class="material-icons-outlined" aria-hidden="true">autorenew</span>
+      <span>Carregando…</span>
+    </div>
+  } @else if (igrejas().length === 0) {
+    <div class="ne-vazio-grande" role="status">
+      <span class="material-icons-outlined" aria-hidden="true">church</span>
+      <b>Você ainda não está vinculado a nenhuma igreja</b>
+      <button type="button" class="ne-btn pri" (click)="voltar()">Voltar</button>
+    </div>
+  } @else {
+    @if (igrejas().length > 1) {
+      <div class="ne-secao primeira" id="gm-igreja">Igreja</div>
+      <div class="ne-chips" role="group" aria-labelledby="gm-igreja">
+        @for (igreja of igrejas(); track igreja.id) {
+          <button
+            type="button"
+            class="ne-chip"
+            [class.on]="igrejaId() === igreja.id"
+            [attr.aria-pressed]="igrejaId() === igreja.id"
+            (click)="escolherIgreja(igreja.id)"
+          >
+            {{ igreja.nome }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="ne-secao" [class.primeira]="igrejas().length === 1" id="gm-culto">Culto</div>
+    @if (!igrejaId()) {
+      <p class="ne-dica">Escolha a igreja: os cultos dela aparecem aqui.</p>
+    } @else if (cultos().length === 0) {
+      <div class="ne-banner info" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">info</span>
+        <span>
+          Para gerar o mês, o culto precisa ter os dias da semana cadastrados. Faça isso em
+          <a routerLink="/cultos">Tipos de Culto</a>.
+        </span>
+      </div>
+    } @else {
+      <div class="ne-chips" role="group" aria-labelledby="gm-culto">
+        @for (culto of cultos(); track culto.id) {
+          <button
+            type="button"
+            class="ne-chip"
+            [class.on]="tipoCultoId() === culto.id"
+            [attr.aria-pressed]="tipoCultoId() === culto.id"
+            (click)="escolherCulto(culto)"
+          >
+            {{ culto.nome }}<span class="ne-chip-sub">{{ culto.horario }}</span>
+          </button>
+        }
+      </div>
+      @if (cultosSemDias().length > 0) {
+        <p class="ne-dica">
+          Sem dias da semana cadastrados (não aparecem aqui): {{ cultosSemDias().length }}.
+          Ajuste em <a routerLink="/cultos">Tipos de Culto</a>.
+        </p>
+      }
+    }
+
+    @if (tipo()) {
+      <div class="ne-secao" id="gm-mes">Mês</div>
+      <div class="ne-chips" role="group" aria-labelledby="gm-mes">
+        @for (m of meses(); track m.valor) {
+          <button
+            type="button"
+            class="ne-chip"
+            [class.on]="mes() === m.valor"
+            [attr.aria-pressed]="mes() === m.valor"
+            (click)="escolherMes(m.valor)"
+          >
+            {{ m.rotulo }}
+          </button>
+        }
+      </div>
+
+      @if (carregandoInfo()) {
+        <p class="ne-dica" role="status">Carregando os parâmetros do culto…</p>
+      } @else {
+        @if (info(); as i) {
+          @if (config(); as c) {
+            <div class="ne-card ne-lista">
+              <button
+                type="button"
+                class="ne-linha"
+                [attr.aria-expanded]="parametrosAbertos()"
+                (click)="parametrosAbertos.set(!parametrosAbertos())"
+              >
+                <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">tune</span></span>
+                <span class="ne-linha-txt">
+                  <b>Parâmetros da geração</b>
+                  <small>{{ resumoConfig() }}</small>
+                </span>
+                <span class="material-icons-outlined ne-muted" aria-hidden="true">
+                  {{ parametrosAbertos() ? 'expand_less' : 'expand_more' }}
+                </span>
+              </button>
+            </div>
+            @if (parametrosAbertos()) {
+              <app-ne-parametros-geracao
+                [info]="i"
+                [valor]="c"
+                (valorChange)="config.set($event)"
+                [salvarPadrao]="salvarPadrao()"
+                (salvarPadraoChange)="salvarPadrao.set($event)"
+              />
+            } @else if (i.poucoHistorico) {
+              <div class="ne-banner info gm-aviso" role="note">
+                <span class="material-icons-outlined" aria-hidden="true">info</span>
+                <span>
+                  Há poucas escalas deste culto no histórico ({{ i.escalasDoCulto }}). As sugestões podem ficar menos
+                  precisas.
+                </span>
+              </div>
+            }
+          }
+        }
+      }
+    }
+
+    @if (erro()) {
+      <div class="ne-aviso-linha erro" role="alert">
+        <span class="material-icons-outlined xs" aria-hidden="true">error_outline</span> {{ erro() }}
+      </div>
+    }
+
+    @if (gerando()) {
+      <div class="ne-vazio-grande" role="status" aria-live="polite">
+        <span class="material-icons-outlined gm-girando" aria-hidden="true">autorenew</span>
+        <b>Montando as escalas de {{ rotuloDoMes() }}…</b>
+        <span>Cada data considera as anteriores para equilibrar a equipe e não repetir músicas.</span>
+      </div>
+    } @else if (itens().length > 0) {
+      <div class="ne-secao gm-secao-lista">
+        <span class="gm-mes">{{ rotuloDoMes() }}</span>
+        <span class="ne-muted">{{ plural(sugeridas(), 'escala sugerida', 'escalas sugeridas') }}</span>
+      </div>
+      @if (resultadoEnvio()) {
+        <div class="ne-ok-card" role="status">
+          <span class="material-icons-outlined" aria-hidden="true">task_alt</span> {{ resultadoEnvio() }}
+        </div>
+      } @else {
+        <p class="ne-dica gm-dica">
+          Nada foi salvo ainda. Marque as escalas que quer enviar; use “Revisar” para trocar músicas e pessoas de uma data.
+        </p>
+      }
+
+      @for (linha of linhas(); track linha.item.data) {
+        @let item = linha.item;
+        <article class="ne-card gm-item" [class.gm-apagado]="item.passada || !!item.jaExiste || item.estado === 'enviada'">
+          <header class="gm-topo">
+            @if (item.sugestao && !item.passada && !item.jaExiste && item.estado !== 'enviada') {
+              <label class="gm-marca">
+                <input
+                  class="gm-sr"
+                  type="checkbox"
+                  [checked]="item.incluir"
+                  [disabled]="enviando()"
+                  [attr.aria-label]="'Incluir ' + rotuloData(item.data)"
+                  (change)="alternarInclusao(item.data)"
+                />
+                <span class="gm-caixa" [class.on]="item.incluir" aria-hidden="true">
+                  @if (item.incluir) { <span class="material-icons-outlined">check</span> }
+                </span>
+              </label>
+            }
+            <div class="gm-data">
+              <b>{{ rotuloData(item.data) }}</b>
+              @if (item.estado === 'enviada') {
+                <span class="ne-badge ok">Enviada</span>
+              } @else if (item.estado === 'enviando') {
+                <span class="ne-badge info">Enviando…</span>
+              } @else if (item.estado === 'erro') {
+                <span class="ne-badge perigo">Não enviada</span>
+              } @else if (item.passada) {
+                <span class="ne-badge neutro">Data passada</span>
+              } @else if (item.jaExiste) {
+                <span class="ne-badge info">Já existe</span>
+              } @else if (!item.sugestao) {
+                <span class="ne-badge aviso">Sem sugestão</span>
+              }
+            </div>
+            @if (item.sugestao && !item.passada && !item.jaExiste && item.estado !== 'enviada') {
+              <button type="button" class="ne-btn sec sm" [disabled]="enviando()" (click)="revisar(item)">
+                <span class="material-icons-outlined" aria-hidden="true">edit</span>
+                Revisar
+              </button>
+            }
+          </header>
+
+          @if (item.estado === 'enviada' && item.repertorioId) {
+            <a class="ne-btn-link gm-ver" [routerLink]="['/repertorios', item.repertorioId]">Ver escala</a>
+          } @else if (item.jaExiste) {
+            <p class="gm-nota">
+              Já há a escala “{{ item.jaExiste.nome }}” nesta data.
+              <a [routerLink]="['/repertorios', item.jaExiste.id]">Ver escala</a>
+            </p>
+          } @else {
+            @if (linha.resumo; as resumo) {
+              <div class="gm-resumo">
+                <div class="gm-linha">
+                  <span class="material-icons-outlined sm" aria-hidden="true">library_music</span>
+                  <div>
+                    @for (grupo of resumo.musicas; track grupo.momento) {
+                      <div class="gm-quebra"><b>{{ grupo.momento }}</b> {{ grupo.titulos.join(' · ') }}</div>
+                    }
+                  </div>
+                </div>
+                <div class="gm-linha">
+                  <span class="material-icons-outlined sm" aria-hidden="true">groups</span>
+                  <div>
+                    @for (grupo of resumo.equipe; track grupo.funcao) {
+                      <div class="gm-quebra"><b>{{ grupo.funcao }}</b> {{ grupo.nomes.join(', ') }}</div>
+                    }
+                    @if (resumo.equipe.length === 0) { <span class="ne-muted">Sem equipe sugerida</span> }
+                  </div>
+                </div>
+              </div>
+              @for (aviso of item.sugestao?.avisos ?? []; track $index) {
+                <div class="ne-aviso-linha gm-aviso-item" role="note">
+                  <span class="material-icons-outlined xs" aria-hidden="true">warning_amber</span> {{ aviso }}
+                </div>
+              }
+            }
+          }
+          @if (item.estado === 'erro' && item.erro) {
+            <div class="ne-aviso-linha erro gm-aviso-item" role="alert">
+              <span class="material-icons-outlined xs" aria-hidden="true">error_outline</span> {{ item.erro }}
+            </div>
+          }
+        </article>
+      }
+    }
+
+    <div class="ne-barra">
+      @if (itens().length > 0 && !gerando()) {
+        <button type="button" class="ne-btn sec" [disabled]="enviando()" (click)="refazer()">Refazer</button>
+        <button type="button" class="ne-btn pri cheio" [disabled]="selecionadas().length === 0 || enviando()" (click)="enviarSelecionadas()">
+          <span class="material-icons-outlined" aria-hidden="true">send</span>
+          {{
+            enviando()
+              ? 'Enviando…'
+              : selecionadas().length > 0
+                ? 'Enviar ' + plural(selecionadas().length, 'escala', 'escalas') + ' para aprovação'
+                : 'Nenhuma escala marcada'
+          }}
+        </button>
+      } @else {
+        <button type="button" class="ne-btn pri cheio" [disabled]="!podeGerar()" (click)="gerar()">
+          <span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>
+          {{ gerando() ? 'Gerando…' : 'Gerar o mês' }}
+        </button>
+      }
+    </div>
+  }
+</div>

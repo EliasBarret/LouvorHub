@@ -1,0 +1,31 @@
+/* Regras pequenas repetidas nas etapas e folhas (cada componente as inclui no próprio escopo). */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Textos digitados pela pessoa nunca estouram a largura no celular. */
+.quebra {
+  overflow-wrap: anywhere;
+}
+
+/* Linhas clicáveis ficam dentro de cartões com overflow oculto: o anel de foco vai por dentro. */
+button.ne-linha:focus-visible,
+.ne-alerta-linha:focus-visible,
+label.ne-linha:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.ne-banner a,
+.ne-dica a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}

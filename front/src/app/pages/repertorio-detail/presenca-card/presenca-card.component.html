@@ -1,0 +1,135 @@
+@if (perguntando()) {
+  <section class="presenca presenca-pergunta" tabindex="-1" data-foco aria-labelledby="presenca-titulo">
+    <div class="presenca-cab">
+      <span class="material-icons-outlined presenca-icone" aria-hidden="true">
+        {{ recusando() ? 'event_busy' : 'event_available' }}
+      </span>
+      <div class="presenca-textos">
+        <h3 id="presenca-titulo" class="presenca-titulo">
+          {{ recusando() ? 'Não poderá participar?' : 'Você pode participar?' }}
+        </h3>
+        <p class="presenca-ajuda">
+          {{
+            recusando()
+              ? 'A liderança será avisada e poderá chamar um substituto. O motivo é opcional.'
+              : 'Responda até o início do culto.'
+          }}
+        </p>
+      </div>
+    </div>
+
+    @if (recusando()) {
+      <div class="presenca-motivo">
+        <div class="presenca-chips" role="group" aria-label="Motivo">
+          @for (motivo of motivos; track motivo) {
+            <button
+              type="button"
+              class="chip"
+              [class.ativo]="motivoEscolhido() === motivo"
+              [attr.aria-pressed]="motivoEscolhido() === motivo"
+              [disabled]="salvando() !== null"
+              (click)="escolherMotivo(motivo)"
+            >
+              {{ motivo }}
+            </button>
+          }
+        </div>
+        <label class="presenca-campo" for="presenca-detalhe">Quer explicar? (opcional)</label>
+        <textarea
+          id="presenca-detalhe"
+          class="presenca-texto"
+          rows="3"
+          placeholder="Ex.: plantão no hospital"
+          [value]="detalhe()"
+          [attr.maxlength]="limiteDetalhe()"
+          [disabled]="salvando() !== null"
+          (input)="digitar($event)"
+        ></textarea>
+        <span class="presenca-contador" aria-hidden="true">{{ detalhe().length }}/{{ limiteDetalhe() }}</span>
+      </div>
+      <div class="presenca-acoes presenca-acoes-recusa">
+        <button
+          type="button"
+          class="btn-nao btn-nao-cheio"
+          [disabled]="salvando() !== null"
+          (click)="responder('recusado')"
+        >
+          @if (salvando() === 'recusado') {
+            <span class="material-icons-outlined girando" aria-hidden="true">autorenew</span>
+            Enviando…
+          } @else {
+            <span class="material-icons-outlined" aria-hidden="true">close</span>
+            Confirmar que não poderei
+          }
+        </button>
+        <button type="button" class="btn-link" [disabled]="salvando() !== null" (click)="cancelar()">
+          Cancelar
+        </button>
+      </div>
+    } @else {
+      <div class="presenca-acoes">
+        <button
+          type="button"
+          class="btn-vou"
+          [attr.aria-pressed]="status() === 'confirmado'"
+          [disabled]="salvando() !== null"
+          (click)="responder('confirmado')"
+        >
+          @if (salvando() === 'confirmado') {
+            <span class="material-icons-outlined girando" aria-hidden="true">autorenew</span>
+            Enviando…
+          } @else {
+            <span class="material-icons-outlined" aria-hidden="true">check</span>
+            Vou participar
+          }
+        </button>
+        <button
+          type="button"
+          class="btn-nao"
+          [attr.aria-pressed]="status() === 'recusado'"
+          [disabled]="salvando() !== null"
+          (click)="abrirRecusa()"
+        >
+          <span class="material-icons-outlined" aria-hidden="true">close</span>
+          Não poderei
+        </button>
+      </div>
+      @if (alterando()) {
+        <button type="button" class="btn-link presenca-cancelar" (click)="cancelar()">Cancelar</button>
+      }
+    }
+  </section>
+} @else if (status() === 'confirmado') {
+  <section class="presenca presenca-estado presenca-confirmada" tabindex="-1" data-foco aria-labelledby="presenca-titulo">
+    <span class="material-icons-outlined presenca-icone" aria-hidden="true">check_circle</span>
+    <div class="presenca-textos">
+      <h3 id="presenca-titulo" class="presenca-titulo">Presença confirmada</h3>
+      <p class="presenca-ajuda">Você pode alterar sua resposta até o início do culto.</p>
+    </div>
+    <button type="button" class="btn-link" (click)="alterar()">Alterar</button>
+  </section>
+} @else {
+  <section class="presenca presenca-estado presenca-recusada" tabindex="-1" data-foco aria-labelledby="presenca-titulo">
+    <span class="material-icons-outlined presenca-icone" aria-hidden="true">cancel</span>
+    <div class="presenca-textos">
+      <h3 id="presenca-titulo" class="presenca-titulo">Você não poderá participar</h3>
+      <p class="presenca-ajuda">
+        {{ motivoRecusa() ? 'Motivo: ' + motivoRecusa() : 'Nenhum motivo informado.' }}
+      </p>
+    </div>
+    <button type="button" class="btn-link" [disabled]="salvando() !== null" (click)="responder('confirmado')">
+      @if (salvando() === 'confirmado') {
+        Enviando…
+      } @else {
+        Mudei de ideia
+      }
+    </button>
+  </section>
+}
+
+@if (erro()) {
+  <p class="presenca-erro" role="alert">
+    <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+    {{ erro() }}
+  </p>
+}

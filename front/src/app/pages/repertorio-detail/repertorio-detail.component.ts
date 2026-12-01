@@ -4,13 +4,21 @@ import { TomDisplayPipe } from '../../pipes/tom-display.pipe';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MockApiService } from '../../services/mock-api.service';
 import { EscalacaoService } from '../../services/escalacao.service';
-import { DetalheEscalacao, Repertorio, Tag, Usuario } from '../../models';
+import { DetalheEscalacao, PresencaResposta, Repertorio, StatusPresenca, Tag, Usuario } from '../../models';
 import { getNavigationReturnUrl } from '../../utils/navigation-return';
 import { CompartilharEscalaComponent } from './compartilhar-escala/compartilhar-escala.component';
+import { PaletaCoresCardComponent } from './paleta-cores-card/paleta-cores-card.component';
+import { PresencaCardComponent } from './presenca-card/presenca-card.component';
 
 @Component({
   selector: 'app-repertorio-detail',
-  imports: [CommonModule, TomDisplayPipe, CompartilharEscalaComponent],
+  imports: [
+    CommonModule,
+    TomDisplayPipe,
+    CompartilharEscalaComponent,
+    PaletaCoresCardComponent,
+    PresencaCardComponent,
+  ],
   templateUrl: './repertorio-detail.component.html',
   styleUrl: './repertorio-detail.component.scss',
 })
@@ -98,6 +106,33 @@ export class RepertorioDetailComponent implements OnInit {
 
   todasMusicasConfirmadas(): boolean {
     return !!this.detalheEscalacao?.musicasComConfirmacao.every(mc => mc.confirmacao !== 'pendente');
+  }
+
+  /** Quem está escalado (exceto sonoplasta) responde a presença quando a escala pede confirmação. */
+  get mostrarPresenca(): boolean {
+    const pedirConfirmacao = this.repertorio?.pedirConfirmacao ?? this.detalheEscalacao?.repertorio.pedirConfirmacao;
+    return !!pedirConfirmacao && !!this.detalheEscalacao && !!this.usuarioLogado && this.usuarioLogado.perfil !== 'Sonoplasta';
+  }
+
+  get statusPresenca(): StatusPresenca {
+    return this.detalheEscalacao?.escalacaoMusico.statusPresenca ?? 'pendente';
+  }
+
+  get recusouPresenca(): boolean {
+    return this.mostrarPresenca && this.statusPresenca === 'recusado';
+  }
+
+  aoResponderPresenca(resposta: PresencaResposta): void {
+    if (!this.detalheEscalacao) return;
+    this.detalheEscalacao = {
+      ...this.detalheEscalacao,
+      escalacaoMusico: {
+        ...this.detalheEscalacao.escalacaoMusico,
+        statusPresenca: resposta.statusPresenca,
+        motivoRecusa: resposta.motivoRecusa,
+        respondidoEm: resposta.respondidoEm,
+      },
+    };
   }
 
   toggleEscalacaoCard(): void {

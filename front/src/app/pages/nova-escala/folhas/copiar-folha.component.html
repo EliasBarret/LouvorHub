@@ -1,0 +1,60 @@
+<app-ne-folha titulo="Copiar escala anterior" (fechar)="store.fecharFolha()">
+  @if (escalas().length === 0) {
+    <div class="ne-vazio-grande">
+      <span class="material-icons-outlined" aria-hidden="true">history</span>
+      <b>Nenhuma escala anterior</b>
+      <span>As escalas já realizadas desta igreja aparecem aqui para você copiar.</span>
+    </div>
+  } @else {
+    <div class="ne-secao primeira" id="ne-copiar-origem">De qual escala?</div>
+    <div role="radiogroup" aria-labelledby="ne-copiar-origem">
+      @for (escala of escalas(); track escala.id) {
+        <label class="opcao" [class.on]="escala.id === escolhida()?.id">
+          <input
+            class="sr-only"
+            type="radio"
+            name="ne-escala-de-origem"
+            [checked]="escala.id === escolhida()?.id"
+            (change)="escolher(escala.id)"
+          />
+          <span class="radio" aria-hidden="true"></span>
+          <span class="ne-linha-txt">
+            <b class="quebra">{{ escala.nome }}</b>
+            <small>
+              {{ escala.detalhe }}
+              <span class="ne-badge" [class]="escala.status.selo">{{ escala.status.rotulo }}</span>
+            </small>
+          </span>
+        </label>
+      }
+    </div>
+
+    <div class="ne-secao" id="ne-copiar-itens">O que copiar?</div>
+    <div class="ne-card ne-lista" role="group" aria-labelledby="ne-copiar-itens">
+      @for (item of itens; track item.chave) {
+        <label class="ne-linha">
+          <input class="sr-only" type="checkbox" [checked]="opcoes()[item.chave]" (change)="alternar(item.chave)" />
+          <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">{{ item.icone }}</span></span>
+          <span class="ne-linha-txt"><b>{{ item.rotulo }}</b></span>
+          <span class="caixa" [class.on]="opcoes()[item.chave]" aria-hidden="true">
+            @if (opcoes()[item.chave]) {
+              <span class="material-icons-outlined">check</span>
+            }
+          </span>
+        </label>
+      }
+    </div>
+    <p class="ne-dica">{{ dica() }}</p>
+  }
+
+  <div rodape>
+    @if (escolhida()) {
+      <button type="button" class="ne-btn pri cheio" [disabled]="!podeCopiar()" (click)="copiar()">
+        <span class="material-icons-outlined" aria-hidden="true">content_copy</span>
+        Copiar
+      </button>
+    } @else {
+      <button type="button" class="ne-btn sec cheio" (click)="store.fecharFolha()">Começar do zero</button>
+    }
+  </div>
+</app-ne-folha>

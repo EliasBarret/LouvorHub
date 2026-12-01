@@ -4,9 +4,11 @@ import {
   FormatoImagem,
   ItemRoteiro,
   OpcoesCompartilhamento,
+  PaletaCompartilhada,
   TemaImagem,
   montarItensRoteiro,
   partesDataCulto,
+  rotuloPaleta,
   textoDataHorario,
 } from './escala-compartilhar';
 
@@ -56,6 +58,11 @@ const MARGEM_PAINEL = 72;
 const PADDING_PAINEL = 64;
 const MARGEM_LATERAL = 96;
 const TAMANHOS_LISTA = [44, 40, 36, 32, 30, 28, 26];
+const PADDING_BLOCO = 36;
+const PONTO_PALETA = 34;
+const SOBREPOSICAO_PONTOS = 10;
+const ALTURA_LINHA_PALETA = 46;
+const MAX_LINHAS_PALETA = 4;
 
 interface Cena {
   ctx: CanvasRenderingContext2D;
@@ -65,12 +72,26 @@ interface Cena {
   escala: EscalaCompartilhada;
   itens: ItemRoteiro[];
   observacoes: string | null;
+  paleta: PaletaCompartilhada[];
 }
 
 interface Area {
   x: number;
   largura: number;
   topo: number;
+}
+
+interface EntradaPaleta {
+  item: PaletaCompartilhada;
+  rotulo: string;
+  x: number;
+  larguraPontos: number;
+}
+
+interface PaletaLayout {
+  linhas: EntradaPaleta[][];
+  omitidas: number;
+  altura: number;
 }
 
 interface LinhaRoteiro {
@@ -323,6 +344,80 @@ function desenharObservacoes(cena: Cena, texto: string, area: Area, y: number): 
   escreverLinhas(ctx, linhas, area.x + padding, y + padding + 46, 46);
 }
 
+function medirPaleta(ctx: CanvasRenderingContext2D, paleta: PaletaCompartilhada[], largura: number): PaletaLayout {
+  const util = largura - PADDING_BLOCO * 2;
+  const passoPonto = PONTO_PALETA - SOBREPOSICAO_PONTOS;
+  ctx.font = fonte(32, 600);
+
+  const linhas: EntradaPaleta[][] = [[]];
+  let x = 0;
+  let omitidas = 0;
+  for (const item of paleta) {
+    if (omitidas > 0) {
+      omitidas++;
+      continue;
+    }
+    const larguraPontos = PONTO_PALETA + (item.cores.length - 1) * passoPonto;
+    const rotulo = truncar(ctx, rotuloPaleta(item), util - larguraPontos - 16);
+    const larguraEntrada = larguraPontos + 16 + ctx.measureText(rotulo).width;
+    let linha = linhas[linhas.length - 1];
+    if (linha.length > 0 && x + larguraEntrada > util) {
+      if (linhas.length === MAX_LINHAS_PALETA) {
+        omitidas++;
+        continue;
+      }
+      linha = [];
+      linhas.push(linha);
+      x = 0;
+    }
+    linha.push({ item, rotulo, x, larguraPontos });
+    x += larguraEntrada + 40;
+  }
+
+  const altura = PADDING_BLOCO * 2 + 30 + 18 + linhas.length * ALTURA_LINHA_PALETA + (linhas.length - 1) * 10;
+  return { linhas, omitidas, altura };
+}
+
+function desenharPaleta(cena: Cena, layout: PaletaLayout, area: Area, y: number): void {
+  const { ctx, cores } = cena;
+  const xBloco = area.x + PADDING_BLOCO;
+  preencherRetangulo(ctx, area.x, y, area.largura, layout.altura, 24, cores.destaque, 0.1);
+
+  ctx.save();
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = cores.destaque;
+  ctx.font = fonte(26, 800);
+  ctx.fillText('PALETA DE CORES', xBloco, y + PADDING_BLOCO);
+  if (layout.omitidas > 0) {
+    ctx.textAlign = 'right';
+    ctx.fillText(`+ ${layout.omitidas}`, area.x + area.largura - PADDING_BLOCO, y + PADDING_BLOCO);
+    ctx.textAlign = 'left';
+  }
+
+  let yLinha = y + PADDING_BLOCO + 30 + 18;
+  for (const linha of layout.linhas) {
+    const centro = yLinha + ALTURA_LINHA_PALETA / 2;
+    for (const entrada of linha) {
+      const x0 = xBloco + entrada.x;
+      entrada.item.cores.forEach((cor, i) => {
+        ctx.beginPath();
+        ctx.arc(x0 + PONTO_PALETA / 2 + i * (PONTO_PALETA - SOBREPOSICAO_PONTOS), centro, PONTO_PALETA / 2, 0, Math.PI * 2);
+        ctx.fillStyle = cor.hex;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = cores.secundario;
+        ctx.stroke();
+      });
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = cores.texto;
+      ctx.font = fonte(32, 600);
+      ctx.fillText(entrada.rotulo, x0 + entrada.larguraPontos + 16, centro);
+    }
+    yLinha += ALTURA_LINHA_PALETA + 10;
+  }
+  ctx.restore();
+}
+
 function medirPilula(ctx: CanvasRenderingContext2D, texto: string, tamanho: number): number {
   ctx.font = fonte(tamanho * 0.7, 700);
   return ctx.measureText(texto).width + tamanho * 0.9;
@@ -507,19 +602,26 @@ export function desenharEscala(
     escala,
     itens: montarItensRoteiro(escala, opcoes.incluir),
     observacoes: opcoes.incluir.includes('observacoes') ? escala.observacoes : null,
+    paleta: opcoes.incluir.includes('paleta') ? escala.paleta : [],
   };
 
   const area = ESTILOS[opcoes.estilo](cena);
   const limiteConteudo = altura - 200;
-  let limiteLista = limiteConteudo;
+  let topoBlocos = limiteConteudo;
+
+  if (cena.paleta.length) {
+    const layout = medirPaleta(ctx, cena.paleta, area.largura);
+    topoBlocos -= layout.altura;
+    desenharPaleta(cena, layout, area, topoBlocos);
+  }
 
   if (cena.observacoes) {
     const { altura: alturaObs } = medirObservacoes(ctx, cena.observacoes, area.largura);
-    const topoObs = limiteConteudo - alturaObs;
-    desenharObservacoes(cena, cena.observacoes, area, topoObs);
-    limiteLista = topoObs - 48;
+    topoBlocos -= alturaObs + (topoBlocos < limiteConteudo ? 24 : 0);
+    desenharObservacoes(cena, cena.observacoes, area, topoBlocos);
   }
 
+  const limiteLista = topoBlocos < limiteConteudo ? topoBlocos - 48 : limiteConteudo;
   const lista = ajustarLista(ctx, cena.itens, area.largura, limiteLista - area.topo);
   desenharLista(cena, lista, area, area.topo);
   desenharRodape(cena);

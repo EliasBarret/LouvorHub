@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TipoNotificacao } from '@prisma/client';
 import { PushService } from './push.service';
+import { formatarDataCulto } from '../common/utils/data-culto';
 
 @Injectable()
 export class NotificacoesService {
@@ -75,28 +76,106 @@ export class NotificacoesService {
     return this.criar(usuarioId, titulo, mensagem, tipo, referenciaId, referenciaTipo);
   }
 
+  /** Como `criarDeduplicado`, mas só bloqueia se a última igual foi criada há menos de `horas`. */
+  private async criarSemRecente(
+    usuarioId: number,
+    titulo: string,
+    mensagem: string,
+    tipo: TipoNotificacao,
+    referenciaId: number,
+    referenciaTipo: string,
+    horas: number,
+  ) {
+    const recente = await this.prisma.notificacao.findFirst({
+      where: {
+        usuarioId,
+        tipo,
+        referenciaId,
+        referenciaTipo,
+        criadoEm: { gte: new Date(Date.now() - horas * 3_600_000) },
+      },
+      select: { id: true },
+    });
+    if (recente) return null;
+    return this.criar(usuarioId, titulo, mensagem, tipo, referenciaId, referenciaTipo);
+  }
+
   // ─── Helpers de domínio ──────────────────────────────────────────────────────
 
   /** Músico/cantor escalado para um repertório. */
-  async notificarEscalacao(usuarioId: number, repertorioId: number, repertorioNome: string, dataCulto: Date) {
-    const data = dataCulto.toLocaleDateString('pt-BR');
-    return this.criarDeduplicado(
+  async notificarEscalacao(
+    usuarioId: number,
+    repertorioId: number,
+    repertorioNome: string,
+    dataCulto: Date,
+    opcoes: { pedirConfirmacao?: boolean; sonoplasta?: boolean; forcar?: boolean } = {},
+  ) {
+    const data = formatarDataCulto(dataCulto);
+    let mensagem: string;
+    if (opcoes.sonoplasta) {
+      mensagem = `Você foi escalado(a) na sonoplastia de "${repertorioNome}" em ${data}.`;
+    } else if (opcoes.pedirConfirmacao) {
+      mensagem = `Você foi escalado(a) para "${repertorioNome}" em ${data}. Confirme se poderá participar e se conhece as músicas.`;
+    } else {
+      mensagem = `Você foi escalado para o repertório "${repertorioNome}" em ${data}. Confirme se conhece as músicas.`;
+    }
+    // Quem sai e volta para a escala precisa receber o aviso de novo.
+    if (opcoes.forcar) {
+      return this.criar(usuarioId, 'Você foi escalado!', mensagem, TipoNotificacao.escalacao, repertorioId, 'repertorio');
+    }
+    return this.criarDeduplicado(usuarioId, 'Você foi escalado!', mensagem, TipoNotificacao.escalacao, repertorioId);
+  }
+
+  /** Quem deixou de fazer parte de uma escala. */
+  async notificarRemocaoEscalacao(usuarioId: number, repertorioId: number, repertorioNome: string, dataCulto: Date) {
+    return this.criar(
       usuarioId,
-      'Você foi escalado!',
-      `Você foi escalado para o repertório "${repertorioNome}" em ${data}. Confirme se conhece as músicas.`,
-      TipoNotificacao.escalacao,
+      'Escala atualizada',
+      `Você não está mais escalado(a) em "${repertorioNome}" (${formatarDataCulto(dataCulto)}).`,
+      TipoNotificacao.repertorio_alterado,
       repertorioId,
+      'repertorio',
     );
   }
 
   /** Notifica múltiplos usuários que o repertório foi alterado. */
-  async notificarAlteracaoRepertorio(usuarioIds: number[], repertorioId: number, repertorioNome: string) {
+  async notificarAlteracaoRepertorio(
+    usuarioIds: number[],
+    repertorioId: number,
+    repertorioNome: string,
+    detalhe = 'Verifique se as músicas e escalações ainda estão corretas.',
+  ) {
     await Promise.all(
       usuarioIds.map((uid) =>
         this.criar(
           uid,
           'Repertório atualizado',
-          `O repertório "${repertorioNome}" foi alterado. Verifique se as músicas e escalações ainda estão corretas.`,
+          `O repertório "${repertorioNome}" foi alterado. ${detalhe}`,
+          TipoNotificacao.repertorio_alterado,
+          repertorioId,
+          'repertorio',
+        ),
+      ),
+    );
+  }
+
+  /** Data, horário ou local do culto mudaram: avisa todos os escalados. */
+  async notificarAlteracaoAgenda(
+    usuarioIds: number[],
+    repertorioId: number,
+    repertorioNome: string,
+    dataCulto: Date,
+    horario?: string | null,
+    pedirNovaConfirmacao = false,
+  ) {
+    const quando = `${formatarDataCulto(dataCulto)}${horario ? ` às ${horario}` : ''}`;
+    const complemento = pedirNovaConfirmacao ? ' Confirme novamente se poderá participar.' : '';
+    await Promise.all(
+      usuarioIds.map((uid) =>
+        this.criar(
+          uid,
+          'Data ou horário alterado',
+          `O culto "${repertorioNome}" agora é em ${quando}.${complemento}`,
           TipoNotificacao.repertorio_alterado,
           repertorioId,
           'repertorio',
@@ -164,6 +243,79 @@ export class NotificacoesService {
     );
   }
 
+  /** Avisa quem monta a escala que um músico não poderá participar ou voltou atrás. */
+  async notificarPresencaRespondida(
+    destinatarioId: number,
+    nomeMusico: string,
+    status: 'recusado' | 'confirmado',
+    motivo: string | null,
+    repertorioId: number,
+    repertorioNome: string,
+    dataCulto: Date,
+  ) {
+    const data = formatarDataCulto(dataCulto);
+    if (status === 'recusado') {
+      const detalhe = motivo ? ` Motivo: ${motivo}` : '';
+      return this.criar(
+        destinatarioId,
+        'Presença recusada',
+        `${nomeMusico} não poderá participar de "${repertorioNome}" (${data}).${detalhe}`,
+        TipoNotificacao.presenca_recusada,
+        repertorioId,
+        'repertorio',
+      );
+    }
+    return this.criar(
+      destinatarioId,
+      'Presença confirmada',
+      `${nomeMusico} voltou atrás e poderá participar de "${repertorioNome}" (${data}).`,
+      TipoNotificacao.musico_confirmou,
+      repertorioId,
+      'repertorio',
+    );
+  }
+
+  /** Pede de novo a confirmação de presença. Por padrão não repete antes de uma hora. */
+  async notificarLembretePresenca(
+    usuarioId: number,
+    repertorioId: number,
+    repertorioNome: string,
+    dataCulto: Date,
+    horasEntreLembretes = 1,
+  ) {
+    return this.criarSemRecente(
+      usuarioId,
+      'Confirme sua presença',
+      `Você ainda não respondeu se poderá participar de "${repertorioNome}" em ${formatarDataCulto(dataCulto)}.`,
+      TipoNotificacao.lembrete_presenca,
+      repertorioId,
+      'repertorio',
+      horasEntreLembretes,
+    );
+  }
+
+  /** Resumo para quem montou a escala: faltam respostas de presença perto da data. */
+  async notificarPendenciasPresenca(
+    usuarioId: number,
+    repertorioId: number,
+    repertorioNome: string,
+    dataCulto: Date,
+    pendentes: number,
+    horasEntreAvisos = 20,
+  ) {
+    const quando = formatarDataCulto(dataCulto);
+    const quem = pendentes === 1 ? '1 pessoa ainda não confirmou' : `${pendentes} pessoas ainda não confirmaram`;
+    return this.criarSemRecente(
+      usuarioId,
+      'Presenças pendentes',
+      `${quem} presença em "${repertorioNome}" (${quando}).`,
+      TipoNotificacao.lembrete_presenca,
+      repertorioId,
+      'repertorio_pendencias',
+      horasEntreAvisos,
+    );
+  }
+
   /** Notifica o ministro que um músico informou se conhece ou não uma música. */
   async notificarMusicoConfirmou(
     ministroId: number,
@@ -228,5 +380,17 @@ export class NotificacoesService {
       select: { usuarioId: true },
     });
     return escalacoes.map((e) => e.usuarioId);
+  }
+
+  /** Escalados de um repertório com o perfil, para separar sonoplastas de quem toca. */
+  async getEscaladosComPerfil(repertorioId: number): Promise<{ usuarioId: number; sonoplasta: boolean }[]> {
+    const escalacoes = await this.prisma.escalacaoMusico.findMany({
+      where: { repertorioId },
+      select: { usuarioId: true, usuario: { select: { perfil: true } } },
+    });
+    return escalacoes.map((e) => ({
+      usuarioId: e.usuarioId,
+      sonoplasta: e.usuario.perfil === 'Sonoplasta',
+    }));
   }
 }

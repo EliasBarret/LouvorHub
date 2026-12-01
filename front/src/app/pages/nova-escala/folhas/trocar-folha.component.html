@@ -1,0 +1,60 @@
+<app-ne-folha [titulo]="titulo()" (fechar)="store.fecharFolha()">
+  @if (musicaAtual(); as atual) {
+    <p class="ne-dica primeira">Momento <b>{{ atual.momento }}</b>. Atual: <b class="quebra">{{ atual.titulo }}</b>.</p>
+    <div class="ne-secao">Próximas melhores opções</div>
+    @if (opcoesMusica().length > 0) {
+      <div class="ne-card ne-lista">
+        @for (opcao of opcoesMusica(); track opcao.musicaId) {
+          <button type="button" class="ne-linha" (click)="escolherMusica(opcao)">
+            <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">music_note</span></span>
+            <span class="ne-linha-txt">
+              <b class="quebra">{{ opcao.titulo }}</b>
+              <small class="quebra">{{ opcao.artista }}{{ opcao.tom ? ' · Tom ' + opcao.tom : '' }}</small>
+              @if (opcao.motivos.length > 0) {
+                <small class="motivo quebra">
+                  <span class="material-icons-outlined xs" aria-hidden="true">auto_awesome</span>
+                  {{ opcao.motivos.join(' · ') }}
+                </small>
+              }
+            </span>
+            <span class="material-icons-outlined ne-muted" aria-hidden="true">swap_horiz</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="ne-vazio">Sem outras músicas sugeridas para este momento. Para escolher uma diferente, volte à etapa Músicas.</p>
+    }
+  } @else {
+    @if (membroAtual(); as atual) {
+      <p class="ne-dica primeira">{{ atual.funcao }} · atual: <b class="quebra">{{ atual.nome }}</b>.</p>
+      <div class="ne-secao">Próximas melhores opções</div>
+      @if (opcoesMembro().length > 0) {
+        <div class="ne-card ne-lista">
+          @for (opcao of opcoesMembro(); track opcao.usuarioId) {
+            <button type="button" class="ne-linha" (click)="escolherMembro(opcao)">
+              <app-ne-avatar
+                [usuarioId]="opcao.usuarioId"
+                [iniciais]="opcao.membro?.iniciais ?? ''"
+                [foto]="opcao.membro?.avatar ?? null"
+              />
+              <span class="ne-linha-txt">
+                <b class="quebra">{{ opcao.nome }}</b>
+                @if (opcao.motivos.length > 0) {
+                  <small class="motivo quebra">
+                    <span class="material-icons-outlined xs" aria-hidden="true">auto_awesome</span>
+                    {{ opcao.motivos.join(' · ') }}
+                  </small>
+                }
+              </span>
+              <span class="material-icons-outlined ne-muted" aria-hidden="true">swap_horiz</span>
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="ne-vazio">Ninguém mais disponível toca este instrumento nesta data. Para escolher outra pessoa, volte à etapa Equipe.</p>
+      }
+    } @else {
+      <p class="ne-vazio">Este item não está mais na escala.</p>
+    }
+  }
+</app-ne-folha>

@@ -3,6 +3,7 @@ import { DashboardService } from './dashboard.service';
 import { EscalacoesService } from '../escalacoes/escalacoes.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
+import { DisponibilidadeService } from '../indisponibilidades/disponibilidade.service';
 
 describe('Dashboard: escalacoes do dia', () => {
   const prisma = {
@@ -22,6 +23,7 @@ describe('Dashboard: escalacoes do dia', () => {
         EscalacoesService,
         { provide: PrismaService, useValue: prisma },
         { provide: NotificacoesService, useValue: {} },
+        { provide: DisponibilidadeService, useValue: {} },
       ],
     }).compile();
     dashboard = module.get(DashboardService);
@@ -72,7 +74,16 @@ describe('Dashboard: escalacoes do dia', () => {
           },
         });
       }
-      expect(stats.map((stat) => stat.value)).toEqual([1, 2, 2]);
+      expect(prisma.escalacaoMusico.count).toHaveBeenCalledWith({
+        where: {
+          usuarioId: 7,
+          statusPresenca: 'pendente',
+          musicasEscaladas: { some: {} },
+          repertorio: { dataCulto, pedirConfirmacao: true },
+        },
+      });
+      // Aguardando confirmação soma músicas sem resposta (2) e presenças pendentes (1).
+      expect(stats.map((stat) => stat.value)).toEqual([1, 2, 3]);
     },
   );
 

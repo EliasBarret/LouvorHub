@@ -11,15 +11,36 @@ import { IgrejaService } from '../../services/igreja.service';
 import {
   Repertorio,
   VisaoGeralConfirmacoes,
+  ConfirmacaoPorMusico,
   Usuario,
   Tag,
 } from '../../models';
 import { MockApiService } from '../../services/mock-api.service';
+import { iniciaisDoNome } from '../../utils/nome-pessoa';
+
+export interface ResumoPresencaTexto {
+  principal: string;
+  recusados: string | null;
+  pendentes: string | null;
+}
 
 interface RepertorioComConfirmacoes {
   repertorio: Repertorio;
   visaoGeral: VisaoGeralConfirmacoes | null;
+  resumoPresenca: ResumoPresencaTexto | null;
   carregando: boolean;
+}
+
+/** Resumo da presença para quem aprova; null quando a escala não pede confirmação ou não tem equipe. */
+export function montarResumoPresenca(visaoGeral: VisaoGeralConfirmacoes): ResumoPresencaTexto | null {
+  const presenca = visaoGeral.presenca;
+  if (!visaoGeral.pedirConfirmacao || !presenca || presenca.total === 0) return null;
+  const { total, confirmados, recusados, pendentes } = presenca;
+  return {
+    principal: `${confirmados} de ${total} ${total === 1 ? 'confirmou' : 'confirmaram'} presença`,
+    recusados: recusados > 0 ? `${recusados} ${recusados === 1 ? 'não poderá' : 'não poderão'}` : null,
+    pendentes: pendentes > 0 ? `${pendentes} aguardando` : null,
+  };
 }
 
 @Component({
@@ -42,6 +63,7 @@ export class AprovacoesComponent implements OnInit {
   feedbacks = new Map<number, { tipo: 'ok' | 'erro'; mensagem: string }>();
 
   tags: Tag[] = [];
+  readonly iniciais = iniciaisDoNome;
 
   constructor(
     private repertorioService: RepertorioService,
@@ -74,6 +96,7 @@ export class AprovacoesComponent implements OnInit {
       this.itens = res.data.map(rep => ({
         repertorio: rep,
         visaoGeral: null,
+        resumoPresenca: null,
         carregando: false,
       }));
       this.isLoading = false;
@@ -93,6 +116,7 @@ export class AprovacoesComponent implements OnInit {
       item.carregando = true;
       this.escalacaoService.getConfirmacoesRepertorio(id).subscribe(conf => {
         item.visaoGeral = conf.data;
+        item.resumoPresenca = montarResumoPresenca(conf.data);
         item.carregando = false;
       });
     }
@@ -174,6 +198,10 @@ export class AprovacoesComponent implements OnInit {
     const total = vg.totalConhecem + vg.totalNaoConhecem + vg.totalPendentes;
     if (total === 0) return 0;
     return Math.round((vg.totalConhecem / total) * 100);
+  }
+
+  recusouPresenca(vg: VisaoGeralConfirmacoes, pm: ConfirmacaoPorMusico): boolean {
+    return !!vg.pedirConfirmacao && pm.statusPresenca === 'recusado';
   }
 
   getTagCor(tagNome: string): string {

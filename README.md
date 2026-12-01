@@ -36,10 +36,12 @@ Imagine o seguinte cenário de uma semana típica numa igreja:
 
 | Funcionalidade | Para quem? |
 |----------------|------------|
-| 📋 Montagem de repertório com blocos (Abertura, Adoração, Ofertório, Solo...) | Ministros e líderes |
+| 📋 Montagem de repertório com blocos (Abertura, Adoração, Ofertório, Solo...) em um assistente passo a passo | Ministros e líderes |
+| 🪄 Escala sugerida automaticamente a partir do histórico (uma data ou o mês inteiro), sempre revisada antes de enviar | Ministros e líderes |
 | 🎵 Catálogo de músicas com tons, BPM, links do YouTube e Spotify | Toda a equipe |
-| 👥 Convocação de músicos com instrumento por música | Ministros e líderes |
-| ✅ Confirmação de músicas por cada músico | Músicos e cantores |
+| 👥 Convocação de músicos com instrumento por música (a mesma equipe em todas ou por música) | Ministros e líderes |
+| ✅ Confirmação de músicas e de presença por cada músico, com lembretes e substituição de quem não pode ir | Músicos, cantores e ministros |
+| 🧳 Períodos de indisponibilidade (viagem, férias) avisados na hora de escalar | Músicos e ministros |
 | 🔔 Notificações automáticas e lembretes de culto | Toda a equipe |
 | ✔️ Fluxo de aprovação de repertório pelo pastor | Pastores |
 | ⛪ Gerenciamento de membros, igrejas e tipos de culto | Administradores |
@@ -63,7 +65,7 @@ O LouvorHub é uma aplicação web **completa**, com:
 
 - **Backend**: API robusta com mais de 50 endpoints, autenticação JWT, envio de e-mails, controle de acesso por perfil e agendamento de notificações automáticas
 - **Frontend**: Interface moderna e responsiva com 17 telas, desenvolvida em Angular 19
-- **Banco de dados**: Estrutura relacional otimizada com 15 tabelas no PostgreSQL (Supabase)
+- **Banco de dados**: Estrutura relacional otimizada com 17 tabelas no PostgreSQL (Supabase)
 
 ---
 
@@ -165,10 +167,12 @@ Picture a typical week at a church:
 
 | Feature | Who it's for |
 |---------|--------------|
-| 📋 Setlist builder with blocks (Opening, Worship, Offering, Solo...) | Worship leaders |
+| 📋 Setlist builder with blocks (Opening, Worship, Offering, Solo...) in a step-by-step wizard | Worship leaders |
+| 🪄 Schedule suggested automatically from the history (one date or the whole month), always reviewed before submitting | Worship leaders |
 | 🎵 Song catalog with keys, BPM, YouTube & Spotify links | Entire team |
-| 👥 Musician scheduling with per-song instrument assignment | Worship leaders |
-| ✅ Song confirmation by each musician | Musicians & singers |
+| 👥 Musician scheduling with per-song instrument assignment (same team for every song or per song) | Worship leaders |
+| ✅ Song and attendance confirmation by each musician, with reminders and replacement of who cannot make it | Musicians, singers & leaders |
+| 🧳 Unavailability periods (travel, holidays) flagged when scheduling | Musicians & leaders |
 | 🔔 Automatic notifications and service reminders | Entire team |
 | ✔️ Setlist approval workflow for the pastor | Pastors |
 | ⛪ Member, church, and service type management | Administrators |
@@ -192,7 +196,7 @@ LouvorHub is a **complete** web application, comprising:
 
 - **Backend**: Robust API with 50+ endpoints, JWT authentication, email sending, role-based access control, and automated notification scheduling
 - **Frontend**: Modern, responsive interface with 17 screens, built in Angular 19
-- **Database**: Optimized relational structure with 15 tables in PostgreSQL (Supabase)
+- **Database**: Optimized relational structure with 17 tables in PostgreSQL (Supabase)
 
 ---
 

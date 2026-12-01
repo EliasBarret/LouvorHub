@@ -1,0 +1,41 @@
+/* Opção grande das folhas "Como começar" e "Copiar escala anterior". */
+
+.opcao {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-white);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  .ne-linha-icone {
+    width: 44px;
+    height: 44px;
+  }
+
+  &:hover:not(:disabled),
+  &.on {
+    border-color: var(--primary);
+  }
+
+  &.on {
+    box-shadow: 0 0 0 1px var(--primary);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

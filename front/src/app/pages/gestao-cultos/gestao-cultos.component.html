@@ -81,6 +81,31 @@
         </div>
       </div>
 
+      <!-- Dias da semana -->
+      <div class="form-row">
+        <div class="form-group col-full">
+          <span class="form-label" id="dias-semana-label">Dias da semana</span>
+          <div
+            class="dias-chips"
+            role="group"
+            aria-labelledby="dias-semana-label"
+            aria-describedby="dias-semana-hint"
+          >
+            @for (dia of diasSemana; track dia.valor) {
+              <button
+                type="button"
+                class="dia-chip"
+                [class.ativo]="diaSelecionado(dia.valor)"
+                [attr.aria-pressed]="diaSelecionado(dia.valor)"
+                [attr.aria-label]="dia.longo"
+                (click)="alternarDia(dia.valor)"
+              >{{ dia.curto }}</button>
+            }
+          </div>
+          <span class="field-hint" id="dias-semana-hint">Usado para sugerir a data ao criar uma escala.</span>
+        </div>
+      </div>
+
       <!-- Igreja -->
       <div class="form-row">
         <div class="form-group col-2">
@@ -146,13 +171,26 @@
           <div class="culto-info">
             <span class="culto-nome">{{ tipo.nome }}</span>
             <span class="culto-meta">
-              <span class="material-icons-outlined meta-icon">access_time</span>
-              {{ tipo.horario }}{{ tipo.horarioFim ? ' — ' + tipo.horarioFim : '' }}
+              <span class="meta-item">
+                <span class="material-icons-outlined meta-icon">access_time</span>
+                {{ tipo.horario }}{{ tipo.horarioFim ? ' — ' + tipo.horarioFim : '' }}
+              </span>
               @if (tipo.igrejaId) {
                 <span class="sep">·</span>
-                <span class="material-icons-outlined meta-icon">church</span>
-                {{ getNomeIgreja(tipo.igrejaId) }}
+                <span class="meta-item">
+                  <span class="material-icons-outlined meta-icon">church</span>
+                  {{ getNomeIgreja(tipo.igrejaId) }}
+                </span>
               }
+              <span class="sep">·</span>
+              <span class="meta-item">
+                <span class="material-icons-outlined meta-icon">event_repeat</span>
+                @if (rotuloDias(tipo); as dias) {
+                  <span class="dias-selo"><span class="sr-only">Dias: </span>{{ dias }}</span>
+                } @else {
+                  <span class="sem-dias">Sem dias definidos</span>
+                }
+              </span>
             </span>
           </div>
           <div class="culto-actions">

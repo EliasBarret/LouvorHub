@@ -51,6 +51,32 @@ describe('HomeComponent - minhas escalações', () => {
     expect(api.getUsuarioLogado).not.toHaveBeenCalled();
   });
 
+  it('mostra o selo de presença somente nas escalas que pedem confirmação', () => {
+    const base = { mes: 'DEZ', dia: 6, titulo: 'Culto', totalMusicas: 2, totalParticipacoes: 2, horario: '18:00' };
+    api.getEscalacoes.and.returnValue(of({
+      data: [
+        { ...base, id: 1, repertorioId: 1, pedirConfirmacao: true, statusPresenca: 'pendente' },
+        { ...base, id: 2, repertorioId: 2, pedirConfirmacao: true, statusPresenca: 'confirmado' },
+        { ...base, id: 3, repertorioId: 3, pedirConfirmacao: true, statusPresenca: 'recusado' },
+        { ...base, id: 4, repertorioId: 4, pedirConfirmacao: false, statusPresenca: 'pendente' },
+        { ...base, id: 5, repertorioId: 5 },
+      ],
+      sucesso: true, mensagem: '', timestamp: '',
+    }));
+    const fixture = TestBed.createComponent(HomeComponent);
+    fixture.detectChanges();
+
+    const cards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('a.escalacao-card'));
+    const rotulo = (card: HTMLElement) => {
+      const selo = card.querySelector('.presenca-selo');
+      const icone = selo?.querySelector('.material-icons-outlined')?.textContent ?? '';
+      return selo ? selo.textContent?.replace(icone, '').trim() : null;
+    };
+    expect(cards.map(rotulo)).toEqual(['Confirmar presença', 'Presença confirmada', 'Não poderei', null, null]);
+    expect(cards[0].querySelector('.presenca-pendente')).not.toBeNull();
+    expect(cards[2].querySelector('.presenca-recusado')).not.toBeNull();
+  });
+
   it('distingue lista vazia de erro', () => {
     api.getEscalacoes.and.returnValue(of({ data: [], sucesso: true, mensagem: '', timestamp: '' }));
     const vazio = TestBed.createComponent(HomeComponent);

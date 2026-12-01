@@ -1,0 +1,182 @@
+@let r = store.rascunho();
+
+@if (store.editando()) {
+  <div class="ne-banner info" role="status">
+    <span class="material-icons-outlined" aria-hidden="true">info</span>
+    <span>Você está editando uma escala já enviada. Ao enviar, ela volta para a aprovação do pastor.</span>
+  </div>
+}
+
+<div class="ne-card pad">
+  <div class="rev-cab">
+    <div class="rev-titulo">
+      <div class="eyebrow">{{ cabecalho() }}</div>
+      <h2>{{ nome() }}</h2>
+    </div>
+    <button type="button" class="ne-btn-link" aria-label="Editar detalhes" (click)="irPara(0)">Editar</button>
+  </div>
+  @if (r.paleta.length > 0) {
+    <div class="rev-linha">
+      @if (pontosDaPaleta().length > 0) {
+        <span class="ne-pontos" aria-hidden="true">
+          @for (cor of pontosDaPaleta(); track $index) {
+            <i [style.background]="cor"></i>
+          }
+        </span>
+      }
+      <span>{{ resumoDaPaleta() }}</span>
+    </div>
+  }
+  @if (r.localCulto.trim()) {
+    <div class="rev-linha">
+      <span class="material-icons-outlined sm" aria-hidden="true">place</span>
+      <span>{{ r.localCulto }}</span>
+    </div>
+  }
+  @if (r.aviso.trim()) {
+    <div class="rev-linha">
+      <span class="material-icons-outlined sm" aria-hidden="true">notes</span>
+      <span class="rev-observacoes">{{ r.aviso }}</span>
+    </div>
+  }
+</div>
+
+@if (alertas().length === 0) {
+  <div class="ne-ok-card" role="status">
+    <span class="material-icons-outlined" aria-hidden="true">verified</span>
+    Tudo certo: nenhum conflito encontrado.
+  </div>
+} @else {
+  <div class="ne-card ne-lista">
+    <div class="ne-linha">
+      <span class="material-icons-outlined atencao" aria-hidden="true">report</span>
+      <b>Atenção ({{ alertas().length }})</b>
+    </div>
+    @for (alerta of alertas(); track $index) {
+      <button type="button" class="ne-alerta-linha" [class]="alerta.nivel" (click)="irPara(alerta.etapa)">
+        <span class="material-icons-outlined" aria-hidden="true">{{ alerta.icone }}</span>
+        <span class="alerta-texto">
+          <span class="sr-only">{{ alerta.leitura }}: </span>{{ alerta.texto }}
+          <span class="sr-only"> Abre a etapa {{ alerta.etapaRotulo }}.</span>
+        </span>
+        <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+      </button>
+    }
+  </div>
+}
+
+<div class="ne-secao-linha">
+  <div class="ne-secao">Músicas <span class="ne-muted">{{ r.musicas.length }}</span></div>
+  <button type="button" class="ne-btn-link" aria-label="Editar músicas" (click)="irPara(1)">Editar</button>
+</div>
+@for (bloco of blocos(); track $index) {
+  <div class="ne-bloco-titulo">
+    <span class="material-icons-outlined" aria-hidden="true">label</span>
+    <span class="quebra">
+      {{ bloco.nome }}@if (bloco.descricao) {
+        <span class="ne-muted"> · {{ bloco.descricao }}</span>
+      }
+    </span>
+  </div>
+  <div class="ne-card ne-lista">
+    @for (musica of bloco.musicas; track musica.musicaId) {
+      <div class="ne-linha">
+        <span class="ne-ordem">{{ musica.numero }}</span>
+        <span class="ne-linha-txt">
+          <b class="quebra">{{ musica.titulo }}</b>
+          <small class="quebra">{{ musica.detalhe }}</small>
+          @if (musica.motivo) {
+            <small class="motivo">
+              <span class="material-icons-outlined xs" aria-hidden="true">auto_awesome</span>
+              {{ musica.motivo }}
+            </small>
+          }
+        </span>
+        @if (musica.podeTrocar) {
+          <button type="button" class="ne-btn sec sm" [attr.aria-label]="'Trocar ' + musica.titulo" (click)="trocarMusica(musica.musicaId)">
+            <span class="material-icons-outlined" aria-hidden="true">swap_horiz</span>
+            Trocar
+          </button>
+        }
+      </div>
+    }
+  </div>
+} @empty {
+  <p class="ne-vazio">Nenhuma música adicionada.</p>
+}
+
+<div class="ne-secao-linha">
+  <div class="ne-secao">Equipe <span class="ne-muted">{{ membros().length }}</span></div>
+  <button type="button" class="ne-btn-link" aria-label="Editar equipe" (click)="irPara(2)">Editar</button>
+</div>
+<p class="ne-dica">{{ dicaDaEquipe() }}</p>
+<div class="ne-card ne-lista">
+  @for (membro of membros(); track membro.chave) {
+    <div class="ne-linha">
+      <app-ne-avatar [usuarioId]="membro.usuarioId" [iniciais]="membro.iniciais" [foto]="membro.avatar" />
+      <span class="ne-linha-txt">
+        <b class="quebra">{{ membro.nome }}</b>
+        <small>
+          {{ membro.funcao }}
+          @if (membro.situacao; as situacao) {
+            <span
+              class="ne-badge"
+              [class.perigo]="situacao.tipo === 'indisponivel'"
+              [class.aviso]="situacao.tipo === 'conflito'"
+            >
+              <span class="material-icons-outlined xs" aria-hidden="true">
+                {{ situacao.tipo === 'indisponivel' ? 'event_busy' : 'warning_amber' }}
+              </span>
+              {{ situacao.texto }}
+            </span>
+          }
+        </small>
+        @if (membro.motivo) {
+          <small class="motivo">
+            <span class="material-icons-outlined xs" aria-hidden="true">auto_awesome</span>
+            {{ membro.motivo }}
+          </small>
+        }
+      </span>
+      @if (membro.podeTrocar) {
+        <button type="button" class="ne-btn sec sm" [attr.aria-label]="'Trocar ' + membro.nome" (click)="trocarMembro(membro.usuarioId)">
+          <span class="material-icons-outlined" aria-hidden="true">swap_horiz</span>
+          Trocar
+        </button>
+      }
+    </div>
+  } @empty {
+    <p class="ne-vazio">Ninguém escalado ainda.</p>
+  }
+  @if (store.sonoplastas().length > 0) {
+    <div class="ne-linha">
+      <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">graphic_eq</span></span>
+      <span class="ne-linha-txt">
+        <b>Sonoplastia</b>
+        <small class="quebra">{{ store.sonoplastas().join(', ') }} · automático</small>
+      </span>
+    </div>
+  }
+</div>
+
+<div class="ne-card ne-lista">
+  <button
+    type="button"
+    class="ne-linha"
+    role="switch"
+    [attr.aria-checked]="r.pedirConfirmacao"
+    (click)="store.definirCampo('pedirConfirmacao', !r.pedirConfirmacao)"
+  >
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">thumbs_up_down</span></span>
+    <span class="ne-linha-txt">
+      <b>Pedir confirmação de presença</b>
+      <small>{{ textoDaPresenca() }}</small>
+    </span>
+    <span class="ne-switch" [class.on]="r.pedirConfirmacao" aria-hidden="true"><span></span></span>
+  </button>
+</div>
+
+<p class="ne-dica centro">
+  <span class="material-icons-outlined xs" aria-hidden="true">info</span>
+  O pastor recebe a escala para aprovar. Publicar continua sendo a aprovação dele.
+</p>

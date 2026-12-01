@@ -1,0 +1,103 @@
+@if (total() === 0) {
+  <div class="ne-vazio-grande">
+    <span class="material-icons-outlined" aria-hidden="true">library_music</span>
+    <b>Nenhuma música ainda</b>
+    <span>Adicione as músicas na ordem do culto. O momento (Abertura, Adorações…) é sugerido automaticamente.</span>
+    <button type="button" class="ne-btn pri" data-controle="adicionar" (click)="adicionar()">
+      <span class="material-icons-outlined" aria-hidden="true">add</span>
+      Adicionar músicas
+    </button>
+  </div>
+} @else {
+  <p class="ne-dica">Músicas seguidas com o mesmo momento viram um bloco.</p>
+
+  @for (bloco of blocos(); track bloco.chave) {
+    <div class="ne-bloco-titulo">
+      <span class="material-icons-outlined" aria-hidden="true">label</span>
+      {{ bloco.nome }}
+      @if (bloco.descricao) {
+        <span class="ne-muted">· {{ bloco.descricao }}</span>
+      }
+    </div>
+    <div class="ne-card ne-lista">
+      @for (item of bloco.itens; track item.musica.musicaId) {
+        <div class="ne-linha musica">
+          <span class="ne-ordem">{{ item.ordem }}</span>
+          <div class="ne-linha-txt texto">
+            <b>{{ item.musica.titulo }}</b>
+            <small>
+              <span>{{ item.musica.artista }}</span>
+              @for (selo of item.selos; track selo.texto) {
+                <span [class]="'ne-badge ' + selo.tom">{{ selo.texto }}</span>
+              }
+            </small>
+          </div>
+          <button
+            type="button"
+            class="ne-icone-btn acao remover"
+            [attr.aria-label]="'Remover ' + item.musica.titulo"
+            (click)="remover(item)"
+          >
+            <span class="material-icons-outlined" aria-hidden="true">close</span>
+          </button>
+          <div class="controles">
+            <select
+              class="ne-mini-select momento"
+              data-controle="momento"
+              [attr.data-musica]="item.musica.musicaId"
+              [attr.aria-label]="'Momento de ' + item.musica.titulo"
+              (change)="alterarMomento(item, $event)"
+            >
+              @for (momento of item.momentos; track momento) {
+                <option [value]="momento" [selected]="momento === item.musica.momento">{{ momento }}</option>
+              }
+            </select>
+            <label class="tom">
+              Tom
+              <input
+                type="text"
+                class="tom-in"
+                maxlength="4"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="item.musica.tom"
+                [placeholder]="item.musica.tomPadrao"
+                [attr.aria-label]="'Tom de ' + item.musica.titulo"
+                (input)="alterarTom(item, $event)"
+              />
+            </label>
+            <span class="ordenar">
+              <button
+                type="button"
+                class="ne-icone-btn acao"
+                data-controle="subir"
+                [attr.data-musica]="item.musica.musicaId"
+                [disabled]="item.indice === 0"
+                [attr.aria-label]="'Subir ' + item.musica.titulo"
+                (click)="mover(item, -1)"
+              >
+                <span class="material-icons-outlined" aria-hidden="true">keyboard_arrow_up</span>
+              </button>
+              <button
+                type="button"
+                class="ne-icone-btn acao"
+                data-controle="descer"
+                [attr.data-musica]="item.musica.musicaId"
+                [disabled]="item.ultima"
+                [attr.aria-label]="'Descer ' + item.musica.titulo"
+                (click)="mover(item, 1)"
+              >
+                <span class="material-icons-outlined" aria-hidden="true">keyboard_arrow_down</span>
+              </button>
+            </span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <button type="button" class="ne-btn sec cheio ne-mt" data-controle="adicionar" (click)="adicionar()">
+    <span class="material-icons-outlined" aria-hidden="true">add</span>
+    Adicionar músicas
+  </button>
+}

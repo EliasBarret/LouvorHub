@@ -1,0 +1,120 @@
+<app-ne-folha titulo="Gerar automaticamente" (fechar)="store.fecharFolha()">
+  @if (store.gerando()) {
+    <div class="gerando" role="status" aria-live="polite">
+      <span class="material-icons-outlined girando" aria-hidden="true">autorenew</span>
+      <b>Montando a escala…</b>
+      <ul>
+        <li><span class="material-icons-outlined xs" aria-hidden="true">history</span> Analisando {{ plural(periodo(), 'mês', 'meses') }} de histórico</li>
+        <li><span class="material-icons-outlined xs" aria-hidden="true">event_busy</span> Tirando indisponíveis e conflitos do dia</li>
+        <li><span class="material-icons-outlined xs" aria-hidden="true">library_music</span> Escolhendo músicas por momento</li>
+        <li><span class="material-icons-outlined xs" aria-hidden="true">groups</span> Distribuindo a equipe</li>
+      </ul>
+    </div>
+  } @else {
+    @if (store.igrejas().length > 1) {
+      <div class="ne-secao primeira" id="ne-gerar-igreja">Igreja</div>
+      <div class="ne-chips" role="group" aria-labelledby="ne-gerar-igreja">
+        @for (igreja of store.igrejas(); track igreja.id) {
+          <button
+            type="button"
+            class="ne-chip"
+            [class.on]="store.rascunho().igrejaId === igreja.id"
+            [attr.aria-pressed]="store.rascunho().igrejaId === igreja.id"
+            (click)="escolherIgreja(igreja.id)"
+          >
+            {{ igreja.nome }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="ne-secao" [class.primeira]="store.igrejas().length <= 1" id="ne-gerar-culto">Culto</div>
+    @if (!store.rascunho().igrejaId) {
+      <p class="ne-dica">Escolha a igreja: os cultos dela aparecem aqui.</p>
+    } @else if (store.tiposCulto().length === 0) {
+      <div class="ne-banner info" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">info</span>
+        <span>Nenhum culto cadastrado nesta igreja. Cadastre em <a routerLink="/cultos">Tipos de Culto</a>.</span>
+      </div>
+    } @else {
+      <div class="ne-chips" role="group" aria-labelledby="ne-gerar-culto">
+        @for (tipo of store.tiposCulto(); track tipo.id) {
+          <button
+            type="button"
+            class="ne-chip"
+            [class.on]="tipoCultoId() === tipo.id"
+            [attr.aria-pressed]="tipoCultoId() === tipo.id"
+            (click)="escolherCulto(tipo)"
+          >
+            {{ tipo.nome }}<span class="ne-chip-sub">{{ tipo.horario }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (tipo(); as culto) {
+      <div class="ne-secao" id="ne-gerar-data">Data</div>
+      <div class="ne-chips" role="group" aria-labelledby="ne-gerar-data">
+        @for (d of datasSugeridas(); track d) {
+          <button type="button" class="ne-chip" [class.on]="data() === d" [attr.aria-pressed]="data() === d" (click)="escolherData(d)">
+            {{ rotuloDataCurta(d) }}
+          </button>
+        }
+        <label class="ne-chip chip-data" [class.on]="outraData()">
+          <span class="material-icons-outlined xs" aria-hidden="true">calendar_month</span>
+          {{ rotuloOutraData() }}
+          <input
+            class="ne-data-oculta"
+            type="date"
+            aria-label="Escolher outra data"
+            [min]="hoje"
+            [value]="data()"
+            (click)="abrirSeletorDeData($event)"
+            (change)="escolherDataDoSeletor($event)"
+          />
+        </label>
+      </div>
+      @if (!culto.diasSemana?.length) {
+        <p class="ne-dica">
+          Para ver datas sugeridas, cadastre os dias da semana deste culto em <a routerLink="/cultos">Tipos de Culto</a>.
+        </p>
+      } @else {
+        <p class="ne-dica">{{ culto.horario }}{{ culto.horarioFim ? '–' + culto.horarioFim : '' }}, do tipo de culto.</p>
+      }
+
+      @if (carregandoInfo()) {
+        <p class="ne-dica" role="status">Carregando os parâmetros do culto…</p>
+      } @else if (erroInfo()) {
+        <div class="ne-aviso-linha erro" role="alert">
+          <span class="material-icons-outlined xs" aria-hidden="true">error_outline</span>
+          {{ erroInfo() }}
+          <button type="button" class="ne-btn-link" (click)="carregarInfo()">Tentar de novo</button>
+        </div>
+      } @else {
+        @if (info(); as i) {
+          @if (config(); as c) {
+            <app-ne-parametros-geracao
+              [info]="i"
+              [valor]="c"
+              (valorChange)="config.set($event)"
+              [salvarPadrao]="salvarPadrao()"
+              (salvarPadraoChange)="salvarPadrao.set($event)"
+            />
+          }
+        }
+      }
+    }
+  }
+
+  <div rodape class="rodape-coluna">
+    @if (store.erroGeracao()) {
+      <div class="ne-aviso-linha erro erro-geracao" role="alert">
+        <span class="material-icons-outlined xs" aria-hidden="true">error_outline</span> {{ store.erroGeracao() }}
+      </div>
+    }
+    <button type="button" class="ne-btn pri cheio" [disabled]="!podeGerar()" (click)="gerar()">
+      <span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>
+      {{ store.gerando() ? 'Gerando…' : store.automatica() ? 'Gerar de novo' : 'Gerar escala' }}
+    </button>
+  </div>
+</app-ne-folha>

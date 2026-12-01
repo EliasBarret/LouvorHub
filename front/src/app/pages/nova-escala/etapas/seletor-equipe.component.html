@@ -1,0 +1,131 @@
+@if (escalados().length > 0) {
+  <div class="ne-secao-linha">
+    <div class="ne-secao">Escalados <span class="ne-muted">{{ escalados().length }}</span></div>
+    <button type="button" class="ne-btn-link" (click)="limpar()">Limpar</button>
+  </div>
+  <ul class="ne-chips" role="list" aria-label="Pessoas escaladas">
+    @for (pessoa of escalados(); track pessoa.usuarioId) {
+      <li class="ne-chip pessoa">
+        <app-ne-avatar [usuarioId]="pessoa.usuarioId" [iniciais]="pessoa.iniciais" [foto]="pessoa.avatar" [tamanho]="24" />
+        {{ pessoa.primeiroNome }} <small>{{ pessoa.funcao }}</small>
+        <button
+          type="button"
+          class="ne-chip-x"
+          [attr.aria-label]="'Remover ' + pessoa.nome + ' (' + pessoa.funcao + ')'"
+          (click)="remover(pessoa)"
+        >
+          <span class="material-icons-outlined" aria-hidden="true">close</span>
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="ne-dica">Toque nas pessoas para escalar. Quem toca mais de um instrumento aparece em cada grupo.</p>
+}
+
+@if (store.funcoes().length > 1) {
+  <div class="ne-chips ne-filtro" role="group" aria-label="Filtrar por função">
+    <button
+      type="button"
+      class="ne-chip sm"
+      [class.on]="filtroAtivo() === todos"
+      [attr.aria-pressed]="filtroAtivo() === todos"
+      (click)="filtrar(todos)"
+    >
+      Todos
+    </button>
+    @for (funcao of store.funcoes(); track funcao) {
+      <button
+        type="button"
+        class="ne-chip sm"
+        [class.on]="filtroAtivo() === funcao"
+        [attr.aria-pressed]="filtroAtivo() === funcao"
+        (click)="filtrar(funcao)"
+      >
+        {{ funcao }}
+      </button>
+    }
+  </div>
+}
+
+@for (grupo of grupos(); track grupo.funcao) {
+  <div class="ne-secao">
+    <span class="material-icons-outlined sm" aria-hidden="true">{{ grupo.icone }}</span>
+    {{ grupo.funcao }}
+    @if (grupo.escalados > 0) {
+      <span class="ne-muted">{{ grupo.escalados }}</span>
+    }
+  </div>
+  <div class="ne-card ne-lista">
+    @for (linha of grupo.linhas; track linha.membro.usuarioId) {
+      <button
+        type="button"
+        class="ne-linha membro"
+        [class.sel]="linha.selecionado"
+        [class.apagado]="linha.situacao?.tipo === 'indisponivel'"
+        [attr.aria-pressed]="linha.selecionado"
+        [attr.aria-label]="linha.rotulo"
+        (click)="alternar(linha, grupo.funcao)"
+      >
+        <app-ne-avatar
+          [usuarioId]="linha.membro.usuarioId"
+          [iniciais]="linha.membro.iniciais"
+          [foto]="linha.membro.avatar"
+          [esmaecido]="linha.situacao?.tipo === 'indisponivel'"
+        />
+        <span class="ne-linha-txt">
+          <b>{{ linha.membro.nome }}</b>
+          @if (linha.funcoesDaPessoa || linha.escaladoEm || linha.situacao) {
+            <small>
+              @if (linha.funcoesDaPessoa) {
+                <span>{{ linha.funcoesDaPessoa }}</span>
+              }
+              @if (linha.escaladoEm) {
+                <span class="ne-badge neutro">escalado em {{ linha.escaladoEm }}</span>
+              }
+              @if (linha.situacao; as situacao) {
+                <span
+                  class="ne-badge"
+                  [class.perigo]="situacao.tipo === 'indisponivel'"
+                  [class.aviso]="situacao.tipo === 'conflito'"
+                >
+                  <span class="material-icons-outlined xs" aria-hidden="true">
+                    {{ situacao.tipo === 'indisponivel' ? 'event_busy' : 'warning_amber' }}
+                  </span>
+                  {{ situacao.texto }}
+                </span>
+              }
+            </small>
+          }
+        </span>
+        <span class="ne-selo" [class.on]="linha.selecionado" aria-hidden="true">
+          <span class="material-icons-outlined">{{ linha.selecionado ? 'check' : 'add' }}</span>
+        </span>
+      </button>
+    }
+  </div>
+}
+
+@if (store.membros().length === 0) {
+  <p class="ne-vazio">Nenhum membro cadastrado nesta igreja.</p>
+} @else {
+  @if (avisoSemFuncao()) {
+    <div class="ne-banner neutro ne-mt">
+      <span class="material-icons-outlined" aria-hidden="true">info</span>
+      <span>{{ avisoSemFuncao() }}</span>
+    </div>
+  }
+  <button type="button" class="ne-btn sec cheio ne-mt" (click)="adicionarOutraPessoa()">
+    <span class="material-icons-outlined" aria-hidden="true">person_add</span>
+    Adicionar outra pessoa
+  </button>
+}
+
+@if (pendente(); as pedido) {
+  <app-ne-confirmar-indisponivel
+    [nome]="pedido.nome"
+    [detalhe]="pedido.detalhe"
+    (confirmar)="confirmar()"
+    (cancelar)="pendente.set(null)"
+  />
+}

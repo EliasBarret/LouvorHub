@@ -1,0 +1,74 @@
+@use '../utilitarios';
+
+.chip-data {
+  cursor: pointer;
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.ne-data-oculta {
+  height: 100%;
+}
+
+.ne-chips .ne-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.gerando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 36px 8px 28px;
+  text-align: center;
+
+  > .material-icons-outlined {
+    font-size: 44px;
+    color: var(--accent-gold);
+  }
+
+  b {
+    font-size: 16px;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: left;
+  }
+}
+
+.girando {
+  animation: girar 1.2s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation: none;
+  }
+}
+
+.rodape-coluna[rodape] {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.erro-geracao {
+  margin: 0;
+}

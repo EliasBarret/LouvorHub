@@ -1,0 +1,30 @@
+<app-ne-folha [titulo]="titulo()" (fechar)="store.fecharFolha()">
+  <div class="ne-chips">
+    <button type="button" class="ne-chip sm" [disabled]="!podeCopiar()" (click)="copiarDaAnterior()">
+      <span class="material-icons-outlined xs" aria-hidden="true">content_copy</span>
+      Copiar da anterior
+    </button>
+    <button type="button" class="ne-chip sm" [disabled]="!podeAplicar()" (click)="aplicarAsSeguintes()">
+      <span class="material-icons-outlined xs" aria-hidden="true">playlist_add_check</span>
+      Aplicar às seguintes
+    </button>
+  </div>
+
+  <div role="status">
+    @if (mensagem()) {
+      <div class="ne-ok-card">
+        <span class="material-icons-outlined" aria-hidden="true">check_circle</span>
+        {{ mensagem() }}
+      </div>
+    }
+  </div>
+
+  <app-ne-seletor-equipe [musicaId]="musicaId()" />
+
+  <div rodape>
+    <button type="button" class="ne-btn pri cheio" (click)="store.fecharFolha()">
+      <span class="material-icons-outlined" aria-hidden="true">check</span>
+      Concluir
+    </button>
+  </div>
+</app-ne-folha>

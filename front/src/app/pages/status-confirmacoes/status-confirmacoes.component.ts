@@ -11,31 +11,22 @@ import {
   Repertorio,
   VisaoGeralConfirmacoes,
   ConfirmacaoPorMusico,
-  StatusConfirmacao,
   Tag,
   Usuario,
 } from '../../models';
 import { getNavigationReturnUrl, getPreviousNavigationUrl } from '../../utils/navigation-return';
-
-/** Visão por música: quais músicos confirmaram/negaram/pendente */
-interface ConfirmacaoDeMusica {
-  musicaId: number;
-  musicaTitulo: string;
-  musicaTom: string;
-  confirmacoes: Array<{
-    usuario: Usuario;
-    instrumento: string;
-    status: StatusConfirmacao;
-  }>;
-  totalConhece: number;
-  totalNaoConhece: number;
-  totalPendente: number;
-  risco: 'ok' | 'atencao' | 'critico';
-}
+import { mensagemDoErro } from '../../utils/mensagem-erro';
+import { iniciaisDoNome } from '../../utils/nome-pessoa';
+import {
+  ConfirmacaoDeMusica,
+  montarConfirmacoesPorMusica,
+  recusouPresenca,
+} from './confirmacoes-por-musica';
+import { PresencaSecaoComponent } from './presenca-secao/presenca-secao.component';
 
 @Component({
   selector: 'app-status-confirmacoes',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PresencaSecaoComponent],
   templateUrl: './status-confirmacoes.component.html',
   styleUrl: './status-confirmacoes.component.scss',
 })
@@ -49,6 +40,8 @@ export class StatusConfirmacoesComponent implements OnInit {
   enviando = false;
   mensagemSucesso = '';
   mensagemErro = '';
+  readonly iniciais = iniciaisDoNome;
+  private visaoRecebida: VisaoGeralConfirmacoes | null = null;
   private readonly previousUrl: string | null;
   private readonly returnUrl: string;
 
@@ -67,73 +60,54 @@ export class StatusConfirmacoesComponent implements OnInit {
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.api.getTags().subscribe(res => { this.tags = res.data; });
-    this.usuarioService.getUsuarioLogado().subscribe(res => { this.usuario = res.data; });
+    this.usuarioService.getUsuarioLogado().subscribe(res => {
+      this.usuario = res.data;
+      this.aplicarVisaoGeral();
+    });
 
     this.repertorioService.getRepertorioById(id).subscribe(res => {
       if (!res.sucesso) { this.isLoading = false; return; }
       this.repertorio = res.data;
 
       this.escalacaoService.getConfirmacoesRepertorio(id).subscribe(conf => {
-        this.visaoGeral = conf.data;
-        this.porMusica = this.buildPorMusica(conf.data);
+        this.visaoRecebida = conf.data;
+        this.aplicarVisaoGeral();
         this.isLoading = false;
       });
     });
   }
 
-  private buildPorMusica(vg: VisaoGeralConfirmacoes): ConfirmacaoDeMusica[] {
-    const map = new Map<number, ConfirmacaoDeMusica>();
-
-    for (const pm of vg.porMusico) {
-      for (const mc of pm.musicasComConfirmacao) {
-        const id = mc.musica.id;
-        if (!map.has(id)) {
-          map.set(id, {
-            musicaId: id,
-            musicaTitulo: mc.musica.titulo,
-            musicaTom: (() => {
-              const fem = mc.musica.tomFeminino?.trim();
-              const masc = mc.musica.tom?.trim();
-              if (fem && masc) return `👩‍🎤 ${fem} · 👨‍🎤 ${masc}`;
-              if (fem) return `👩‍🎤 ${fem}`;
-              if (masc) return `👨‍🎤 ${masc}`;
-              return '—';
-            })(),
-            confirmacoes: [],
-            totalConhece: 0,
-            totalNaoConhece: 0,
-            totalPendente: 0,
-            risco: 'ok',
-          });
-        }
-        const entry = map.get(id)!;
-        entry.confirmacoes.push({
-          usuario: pm.usuario,
-          instrumento: mc.instrumento,
-          status: mc.confirmacao,
-        });
-        if (mc.confirmacao === 'conhece') entry.totalConhece++;
-        else if (mc.confirmacao === 'nao_conhece') entry.totalNaoConhece++;
-        else entry.totalPendente++;
-      }
-    }
-
-    // Define risco da música
-    map.forEach(entry => {
-      if (entry.totalNaoConhece > 0) entry.risco = 'critico';
-      else if (entry.totalPendente > 0) entry.risco = 'atencao';
-      else entry.risco = 'ok';
+  /** Recarrega as confirmações depois de uma mudança na equipe (substituição). */
+  recarregar(): void {
+    if (!this.repertorio) return;
+    this.escalacaoService.getConfirmacoesRepertorio(this.repertorio.id).subscribe({
+      next: conf => {
+        this.visaoRecebida = conf.data;
+        this.aplicarVisaoGeral();
+      },
+      error: (falha: unknown) => {
+        this.mensagemErro = mensagemDoErro(falha, 'Não foi possível atualizar as confirmações.');
+      },
     });
+  }
 
-    // Preserva a ordem das músicas do repertório
-    const ordenados: ConfirmacaoDeMusica[] = [];
-    if (this.repertorio?.musicas) {
-      for (const m of this.repertorio.musicas) {
-        const entry = map.get(m.id);
-        if (entry) ordenados.push(entry);
-      }
-    }
-    return ordenados.length > 0 ? ordenados : Array.from(map.values());
+  /** Sonoplasta nunca vê a presença: para ele a escala se comporta como se não a pedisse. */
+  private aplicarVisaoGeral(): void {
+    const recebida = this.visaoRecebida;
+    if (!recebida) return;
+    this.visaoGeral = this.usuario?.perfil === 'Sonoplasta'
+      ? { ...recebida, pedirConfirmacao: false, presenca: undefined }
+      : recebida;
+    this.porMusica = montarConfirmacoesPorMusica(this.visaoGeral, this.repertorio?.musicas);
+  }
+
+  recusou(pm: ConfirmacaoPorMusico): boolean {
+    return !!this.visaoGeral && recusouPresenca(this.visaoGeral, pm);
+  }
+
+  get podeGerenciar(): boolean {
+    const perfil = this.usuario?.perfil;
+    return perfil === 'ADM' || perfil === 'Pastor' || perfil === 'Ministro';
   }
 
   get isAdm(): boolean {
@@ -158,11 +132,11 @@ export class StatusConfirmacoesComponent implements OnInit {
   }
 
   get totalConhecem(): number {
-    return this.porMusica.filter(m => m.risco === 'ok').length;
+    return this.porMusica.filter(m => m.risco === 'ok' && !m.semEquipe).length;
   }
 
   get totalAtencao(): number {
-    return this.porMusica.filter(m => m.risco !== 'ok').length;
+    return this.porMusica.filter(m => m.risco !== 'ok' || m.semEquipe).length;
   }
 
   enviarParaAprovacao(): void {
@@ -216,8 +190,8 @@ export class StatusConfirmacoesComponent implements OnInit {
     return item.musicaId;
   }
 
-  trackByUserId(_: number, item: { usuario: Usuario }): number {
-    return item.usuario.id;
+  trackByUserId(_: number, item: { usuarioId: number }): number {
+    return item.usuarioId;
   }
 
   trackByPorMusico(_: number, item: ConfirmacaoPorMusico): number {

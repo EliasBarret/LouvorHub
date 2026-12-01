@@ -1,0 +1,9 @@
+:host { display: block; }
+
+.cartao { padding: 12px 14px; }
+.topo { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cartao .ne-chips { gap: 6px; }
+
+.ne-btn.sm { height: 36px; flex: none; }
+.ne-banner .ne-icone-btn { width: 36px; height: 36px; margin: -8px -8px -8px 0; }
+.ne-linha:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }

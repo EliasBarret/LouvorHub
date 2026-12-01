@@ -1,9 +1,10 @@
 import { MusicaRepertorio, Repertorio } from '../models';
+import { nomeDaCor } from '../pages/nova-escala/nova-escala.dominio';
 
 export type FormatoImagem = 'story' | 'quadrado' | 'vertical';
 export type EstiloImagem = 'classico' | 'cartaz' | 'faixa';
 export type TemaImagem = 'claro' | 'escuro';
-export type ConteudoEscala = 'musicas' | 'tons' | 'musicos' | 'roteiro' | 'observacoes';
+export type ConteudoEscala = 'musicas' | 'tons' | 'musicos' | 'roteiro' | 'observacoes' | 'paleta';
 
 export interface OpcoesCompartilhamento {
   formato: FormatoImagem;
@@ -25,12 +26,23 @@ export interface BlocoCompartilhado {
   musicas: MusicaCompartilhada[];
 }
 
+export interface CorCompartilhada {
+  hex: string;
+  nome: string;
+}
+
+export interface PaletaCompartilhada {
+  descricao: string;
+  cores: CorCompartilhada[];
+}
+
 export interface EscalaCompartilhada {
   nome: string;
   dataCulto: string;
   horario: string | null;
   local: string | null;
   observacoes: string | null;
+  paleta: PaletaCompartilhada[];
   blocos: BlocoCompartilhado[];
 }
 
@@ -60,6 +72,28 @@ function capitalizar(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+const COR_HEX = /^#[0-9a-f]{6}$/i;
+
+function montarPaleta(repertorio: Repertorio): PaletaCompartilhada[] {
+  return (repertorio.paletaCores ?? []).flatMap(item => {
+    const cores = item.cores
+      .filter(hex => COR_HEX.test(hex))
+      .map(hex => ({ hex, nome: nomeDaCor(hex) }));
+    return cores.length ? [{ descricao: item.descricao.trim(), cores }] : [];
+  });
+}
+
+/** 'Camisa: azul, rosa' (ou só 'azul, rosa' quando a vestimenta não tem descrição). */
+export function rotuloPaleta(item: PaletaCompartilhada): string {
+  const nomes = item.cores.map(cor => cor.nome).join(', ');
+  return item.descricao ? `${item.descricao}: ${nomes}` : nomes;
+}
+
+/** A paleta entra por padrão quando a escala tem uma. */
+export function incluirPadrao(escala: EscalaCompartilhada): readonly ConteudoEscala[] {
+  return escala.paleta.length ? [...OPCOES_PADRAO.incluir, 'paleta'] : OPCOES_PADRAO.incluir;
+}
+
 export function montarEscalaCompartilhada(repertorio: Repertorio): EscalaCompartilhada {
   const paraMusica = (musica: MusicaRepertorio): MusicaCompartilhada => ({
     titulo: musica.titulo,
@@ -85,6 +119,7 @@ export function montarEscalaCompartilhada(repertorio: Repertorio): EscalaCompart
     horario: repertorio.horario || null,
     local: repertorio.localCulto || null,
     observacoes: repertorio.aviso?.trim() || null,
+    paleta: montarPaleta(repertorio),
     blocos,
   };
 }
@@ -146,6 +181,9 @@ export function textoDataHorario(escala: EscalaCompartilhada): string {
 export function gerarTextoEscala(escala: EscalaCompartilhada, incluir: readonly ConteudoEscala[]): string {
   const cabecalho = [escala.nome, textoDataHorario(escala)];
   if (escala.local) cabecalho.push(escala.local);
+  if (incluir.includes('paleta') && escala.paleta.length) {
+    cabecalho.push(`Paleta: ${escala.paleta.map(rotuloPaleta).join(' · ')}`);
+  }
 
   const corpo: string[] = [];
   for (const item of montarItensRoteiro(escala, incluir)) {

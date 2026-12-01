@@ -1,0 +1,16 @@
+.topo-fixo {
+  position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: 0 16px 6px; background: var(--bg-main);
+}
+.ne-busca:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent); }
+
+.item + .item { border-top: 1px solid var(--border-light); }
+.item.sel { background: color-mix(in srgb, var(--primary) 6%, var(--bg-white)); }
+.ne-linha:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ne-badge { max-width: 100%; text-align: left; }
+
+.funcoes { padding: 0 14px 14px; }
+/* Evita que a folha encolha e pule de lugar quando a lista fica curta. */
+.area { min-height: 40vh; min-height: 40dvh; }
+.funcoes .ne-dica { margin: 0 0 8px; }
+.ne-chip.sm { min-height: 36px; }
+.tirar { min-height: 36px; margin-top: 6px; color: var(--ne-perigo); }

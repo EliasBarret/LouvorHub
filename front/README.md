@@ -80,7 +80,9 @@ src/
 │   │   ├── verificar-email/  # Verificação de e-mail
 │   │   ├── home/             # Dashboard com estatísticas
 │   │   ├── repertorios/      # Listagem de repertórios
-│   │   ├── cadastro-repertorio/  # Criar/editar repertório
+│   │   ├── nova-escala/      # Assistente "Nova escala" (4 etapas, folhas, store e geração automática)
+│   │   ├── gerar-mes/        # Gerar as escalas de um mês de uma vez
+│   │   ├── cadastro-repertorio/  # Formulário clássico de repertório (plano B)
 │   │   ├── repertorio-detail/    # Visualizar repertório
 │   │   ├── status-confirmacoes/  # Status de confirmações por músico
 │   │   ├── aprovacoes/       # Fluxo de aprovação (Pastor/ADM)
@@ -112,8 +114,11 @@ src/
 | `/inicio` | HomeComponent | ✅ | Qualquer |
 | `/escalacoes` | HomeComponent (minhas escalações) | ✅ | Qualquer |
 | `/repertorios` | RepertoriosComponent | ✅ | Qualquer |
-| `/repertorios/novo` | CadastroRepertorioComponent | ✅ | Qualquer |
-| `/repertorios/:id/editar` | CadastroRepertorioComponent | ✅ | Qualquer |
+| `/repertorios/novo` | NovaEscalaComponent (assistente) | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/novo-classico` | CadastroRepertorioComponent (formulário clássico) | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/gerar-mes` | GerarMesComponent | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/:id/editar` | NovaEscalaComponent (assistente) | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/:id/editar-classico` | CadastroRepertorioComponent (formulário clássico) | ✅ | ADM / Pastor / Ministro |
 | `/repertorios/:id` | RepertorioDetailComponent | ✅ | Qualquer |
 | `/repertorios/:id/confirmacoes` | StatusConfirmacoesComponent | ✅ | Qualquer |
 | `/musicas` | MusicasComponent | ✅ | ADM / Pastor / Ministro |
@@ -164,13 +169,18 @@ O menu lateral continua disponível para as demais opções.
 - Listagem com abas **Próximos** e **Passados**
 - Busca por nome/tipo
 - Paginação
-- Criação e edição de repertórios com:
-  - Blocos predefinidos: Abertura, Adorações, Ofertório, Solo, Apelo, Pós Ceia, Distribuição, EBD, Pré-culto, Encerramento
-  - Atribuição de músicas por bloco
-  - Tom override por música no culto
-  - Escalação de músicos com instrumento
-- Fluxo de aprovação: rascunho → envio → aprovação/reprovação
-- Visualização detalhada com indicadores de risco de confirmação
+- Criação e edição pelo assistente **Nova escala** (`/repertorios/novo`), em 4 etapas:
+  1. **Detalhes**: culto (a data é sugerida pelos dias cadastrados), horários, paleta de cores, observações e pedido de confirmação de presença
+  2. **Músicas**: lista na ordem do culto; o momento (Abertura, Adorações, Ofertório, Solo, Apelo, Pós Ceia, Distribuição, EBD, Pré-culto, Encerramento) é sugerido pelo tipo da música e vira o bloco; tom por música
+  3. **Equipe**: a mesma equipe em todas as músicas (um toque por pessoa) ou equipe por música; quem está indisponível ou já escalado no dia aparece sinalizado
+  4. **Revisão**: checklist automático (indisponíveis, músicas sem equipe, músicas tocadas há pouco…) e envio para a aprovação do pastor
+- Ao abrir, o assistente oferece **começar do zero**, **copiar uma escala anterior** (equipe, paleta, horários e, se quiser, músicas), **gerar automaticamente** e **gerar o mês inteiro**
+- O rascunho fica salvo no aparelho; editar uma escala só avisa quem foi afetado e mantém as respostas de quem não mudou
+- Formulário clássico mantido como plano B em `/repertorios/novo-classico` e `/repertorios/:id/editar-classico` (link "Prefere o formulário clássico?")
+- **Geração automática**: sugere músicas e equipe pelo histórico (estratégias de rodízio, equilíbrio ou manter a base), mostra o motivo de cada escolha, permite "Trocar" por alternativas e "Gerar outra sugestão". Nada é gravado até o envio
+- **Gerar o mês** (`/repertorios/gerar-mes`): sugere as escalas de todas as datas de um culto no mês, em sequência (cada data considera as anteriores); marque as que quer enviar ou use "Revisar" para ajustar uma data no assistente
+- Fluxo de aprovação: rascunho → envio → aprovação/reprovação (o pastor continua publicando)
+- Visualização detalhada com indicadores de risco de confirmação, paleta de cores e **presença**: cada escalado confirma ou recusa (com motivo); o ministro acompanha, lembra pendentes e substitui quem recusou
 
 ### 🎵 Músicas (Admin)
 - Catálogo agrupado por letra
@@ -193,7 +203,7 @@ O menu lateral continua disponível para as demais opções.
 - Gerenciamento de membros com atribuição de perfil
 
 ### 📅 Tipos de Culto
-- Cadastro de tipos de culto com horário de início e fim
+- Cadastro de tipos de culto com horário de início e fim e **dias da semana** em que acontecem (sugerem a data na nova escala e alimentam o "Gerar o mês")
 
 ### 🗓️ Calendário
 - Visão mensal dos cultos agendados
@@ -201,6 +211,7 @@ O menu lateral continua disponível para as demais opções.
 ### 👤 Meu Perfil
 - Edição de nome, função, ministério, avatar
 - Seleção de até 11 instrumentos
+- **"Não poderei tocar"**: períodos de indisponibilidade (viagem, férias…) que valem para todas as igrejas; quem monta as escalas vê o aviso (e o motivo) ao escalar
 - Alteração de senha
 - Visualização de estatísticas pessoais
 
@@ -213,12 +224,14 @@ O menu lateral continua disponível para as demais opções.
 | `AuthService` | Login, cadastro, logout, redefinição e alteração de senha |
 | `RepertorioService` | CRUD de repertórios e fluxo de aprovação |
 | `MusicaService` | CRUD de músicas, busca, tags, tons, instrumentos, histórico |
-| `EscalacaoService` | Escalações e confirmações de músicos |
+| `EscalacaoService` | Escalações, confirmações de músicas e **presença** (responder, substituir, lembrar) |
 | `NotificacaoService` | Listagem, contagem e marcação de notificações |
 | `UsuarioService` | Perfil, estatísticas e listagem de usuários |
 | `IgrejaService` | CRUD de igrejas e membros |
 | `DashboardService` | Estatísticas e escalações do dashboard |
-| `TiposCultoService` | CRUD de tipos de culto |
+| `TiposCultoService` | CRUD de tipos de culto (com dias da semana) |
+| `IndisponibilidadeService` | Períodos de indisponibilidade do usuário e disponibilidade dos membros numa data |
+| `EscalaGeracaoService` | Geração automática: parâmetros, sugestão de uma data, sugestão do mês e padrões salvos |
 | `MockApiService` | Facade agregador de serviços para componentes |
 | `ThemeService` | Gerenciamento de tema |
 | `PwaInstallService` | Detecção de plataforma/modo app e diálogo de instalação (`beforeinstallprompt`) |
@@ -336,7 +349,9 @@ src/
 │   │   ├── verificar-email/  # Email verification
 │   │   ├── home/             # Dashboard with stats
 │   │   ├── repertorios/      # Repertoire listing
-│   │   ├── cadastro-repertorio/  # Create/edit repertoire
+│   │   ├── nova-escala/      # "Nova escala" wizard (4 steps, sheets, store and automatic generation)
+│   │   ├── gerar-mes/        # Generate a whole month of schedules at once
+│   │   ├── cadastro-repertorio/  # Classic repertoire form (fallback)
 │   │   ├── repertorio-detail/    # View repertoire
 │   │   ├── status-confirmacoes/  # Confirmation status per musician
 │   │   ├── aprovacoes/       # Approval workflow (Pastor/ADM)
@@ -367,8 +382,11 @@ src/
 | `/instalar` | InstalarComponent | ❌ | — |
 | `/inicio` | HomeComponent | ✅ | Any |
 | `/repertorios` | RepertoriosComponent | ✅ | Any |
-| `/repertorios/novo` | CadastroRepertorioComponent | ✅ | Any |
-| `/repertorios/:id/editar` | CadastroRepertorioComponent | ✅ | Any |
+| `/repertorios/novo` | NovaEscalaComponent (wizard) | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/novo-classico` | CadastroRepertorioComponent (classic form) | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/gerar-mes` | GerarMesComponent | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/:id/editar` | NovaEscalaComponent (wizard) | ✅ | ADM / Pastor / Ministro |
+| `/repertorios/:id/editar-classico` | CadastroRepertorioComponent (classic form) | ✅ | ADM / Pastor / Ministro |
 | `/repertorios/:id` | RepertorioDetailComponent | ✅ | Any |
 | `/repertorios/:id/confirmacoes` | StatusConfirmacoesComponent | ✅ | Any |
 | `/musicas` | MusicasComponent | ✅ | ADM / Pastor / Ministro |
@@ -415,13 +433,18 @@ src/
 - Listing with **Upcoming** and **Past** tabs
 - Search by name/type
 - Pagination
-- Create and edit repertoires with:
-  - Predefined blocks: Abertura, Adorações, Ofertório, Solo, Apelo, Pós Ceia, Distribuição, EBD, Pré-culto, Encerramento
-  - Song assignment per block
-  - Per-song key override for each service
-  - Musician scheduling with instrument assignment
-- Approval workflow: draft → submission → approval/rejection
-- Detail view with confirmation risk indicators
+- Create and edit through the **Nova escala** wizard (`/repertorios/novo`), in 4 steps:
+  1. **Details**: service (the date is suggested from its registered weekdays), times, colour palette, notes and attendance request
+  2. **Songs**: list in service order; the moment (Abertura, Adorações, Ofertório, Solo, Apelo, Pós Ceia, Distribuição, EBD, Pré-culto, Encerramento) is suggested from the song type and becomes the block; key per song
+  3. **Team**: the same team for every song (one tap per person) or a team per song; people who are unavailable or already scheduled that day are flagged
+  4. **Review**: automatic checklist (unavailable people, songs without a team, recently played songs…) and submission to the pastor's approval
+- When opened, the wizard offers **start from scratch**, **copy a previous schedule** (team, palette, times and, optionally, songs), **generate automatically** and **generate the whole month**
+- The draft is kept on the device; editing a schedule only notifies the people affected and keeps the answers of those who did not change
+- The classic form is kept as a fallback at `/repertorios/novo-classico` and `/repertorios/:id/editar-classico` ("Prefere o formulário clássico?" link)
+- **Automatic generation**: suggests songs and a team from the history (rotation, balance or keep-the-base strategies), shows the reason for each pick, allows "Trocar" (swap) with alternatives and "Gerar outra sugestão" (another suggestion). Nothing is saved until it is submitted
+- **Generate the month** (`/repertorios/gerar-mes`): suggests the schedules for every date of a service in the month, in sequence (each date takes the previous ones into account); tick the ones to submit or use "Revisar" to adjust a date in the wizard
+- Approval workflow: draft → submission → approval/rejection (the pastor still publishes)
+- Detail view with confirmation risk indicators, colour palette and **attendance**: each scheduled person confirms or declines (with a reason); the minister follows up, reminds pending people and replaces who declined
 
 ### 🎵 Songs (Admin)
 - Catalog grouped alphabetically
@@ -444,7 +467,7 @@ src/
 - Member management with role assignment
 
 ### 📅 Worship Service Types
-- Register service types with start and end times
+- Register service types with start and end times and the **weekdays** they happen on (they suggest the date of a new schedule and feed "Generate the month")
 
 ### 🗓️ Calendar
 - Monthly view of scheduled services
@@ -452,6 +475,7 @@ src/
 ### 👤 My Profile
 - Edit name, function, ministry, avatar
 - Select up to 11 instruments
+- **"Não poderei tocar"**: unavailability periods (travel, holidays…) that apply to every church; whoever builds the schedules sees the warning (and the reason) when scheduling
 - Change password
 - Personal statistics display
 
@@ -464,12 +488,14 @@ src/
 | `AuthService` | Login, register, logout, password reset and change |
 | `RepertorioService` | Repertoire CRUD and approval flow |
 | `MusicaService` | Song CRUD, search, tags, keys, instruments, history |
-| `EscalacaoService` | Musician escalations and confirmations |
+| `EscalacaoService` | Escalations, song confirmations and **attendance** (answer, replace, remind) |
 | `NotificacaoService` | List, count, and mark notifications |
 | `UsuarioService` | Profile, statistics, and user listing |
 | `IgrejaService` | Church and member CRUD |
 | `DashboardService` | Dashboard statistics and escalations |
-| `TiposCultoService` | Worship service type CRUD |
+| `TiposCultoService` | Worship service type CRUD (with weekdays) |
+| `IndisponibilidadeService` | The user's unavailability periods and members' availability on a date |
+| `EscalaGeracaoService` | Automatic generation: parameters, suggestion for one date, suggestion for the month and saved defaults |
 | `MockApiService` | Service aggregator facade for components |
 | `ThemeService` | Theme management |
 | `PwaInstallService` | Platform/installed-mode detection and install dialog (`beforeinstallprompt`) |

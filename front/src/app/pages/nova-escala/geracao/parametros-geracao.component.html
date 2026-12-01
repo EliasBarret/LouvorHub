@@ -1,0 +1,129 @@
+<div class="ne-card ne-lista">
+  <button type="button" class="ne-linha" [attr.aria-expanded]="equipeAberta()" (click)="equipeAberta.set(!equipeAberta())">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">groups</span></span>
+    <span class="ne-linha-txt">
+      <b>Equipe</b>
+      <small>{{ rotuloEquipe() }} · {{ plural(totalVagas(), 'vaga', 'vagas') }}</small>
+    </span>
+    <span class="material-icons-outlined ne-muted" aria-hidden="true">{{ equipeAberta() ? 'expand_less' : 'expand_more' }}</span>
+  </button>
+  @if (equipeAberta()) {
+    <div class="corpo">
+      <div class="seg" role="group" aria-label="Estratégia da equipe">
+        @for (e of estrategiasEquipe; track e.valor) {
+          <button type="button" [class.on]="valor().estrategiaEquipe === e.valor" [attr.aria-pressed]="valor().estrategiaEquipe === e.valor" (click)="escolherEstrategiaEquipe(e.valor)">
+            {{ e.rotulo }}
+          </button>
+        }
+      </div>
+      <p class="seg-dica">{{ dicaEquipe() }}</p>
+      @for (f of funcoes(); track f.funcao) {
+        <div class="contador-linha">
+          <span class="rotulo">
+            <span class="material-icons-outlined sm" aria-hidden="true">{{ iconeDaFuncao(f.funcao) }}</span>
+            {{ f.funcao }}
+            @if (f.membros > 0) { <small class="ne-muted">({{ plural(f.membros, 'pessoa', 'pessoas') }})</small> }
+          </span>
+          <span class="num">
+            <button type="button" [attr.aria-label]="'Menos ' + f.funcao" [disabled]="vagasDa(f.funcao) === 0" (click)="mudarVaga(f.funcao, -1, maximoDaFuncao(f.membros))">
+              <span class="material-icons-outlined" aria-hidden="true">remove</span>
+            </button>
+            <b>{{ vagasDa(f.funcao) }}</b>
+            <button type="button" [attr.aria-label]="'Mais ' + f.funcao" [disabled]="vagasDa(f.funcao) >= maximoDaFuncao(f.membros)" (click)="mudarVaga(f.funcao, 1, maximoDaFuncao(f.membros))">
+              <span class="material-icons-outlined" aria-hidden="true">add</span>
+            </button>
+          </span>
+        </div>
+      }
+    </div>
+  }
+
+  <button type="button" class="ne-linha" [attr.aria-expanded]="musicasAberta()" (click)="musicasAberta.set(!musicasAberta())">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">library_music</span></span>
+    <span class="ne-linha-txt">
+      <b>Sugerir músicas</b>
+      <small>{{ plural(totalMusicas(), 'música', 'músicas') }} · {{ rotuloMusicas() }}</small>
+    </span>
+    <span class="material-icons-outlined ne-muted" aria-hidden="true">{{ musicasAberta() ? 'expand_less' : 'expand_more' }}</span>
+  </button>
+  @if (musicasAberta()) {
+    <div class="corpo">
+      <div class="seg" role="group" aria-label="Estratégia das músicas">
+        @for (e of estrategiasMusicas; track e.valor) {
+          <button type="button" [class.on]="valor().estrategiaMusicas === e.valor" [attr.aria-pressed]="valor().estrategiaMusicas === e.valor" (click)="escolherEstrategiaMusicas(e.valor)">
+            {{ e.rotulo }}
+          </button>
+        }
+      </div>
+      <p class="seg-dica">{{ dicaMusicas() }}</p>
+      @for (momento of momentosEmUso(); track momento) {
+        <div class="contador-linha">
+          <span class="rotulo">{{ momento }}</span>
+          <span class="num">
+            <button type="button" [attr.aria-label]="'Menos músicas em ' + momento" [disabled]="valor().momentos[momento] === 0" (click)="mudarMomento(momento, -1)">
+              <span class="material-icons-outlined" aria-hidden="true">remove</span>
+            </button>
+            <b>{{ valor().momentos[momento] }}</b>
+            <button type="button" [attr.aria-label]="'Mais músicas em ' + momento" (click)="mudarMomento(momento, 1)">
+              <span class="material-icons-outlined" aria-hidden="true">add</span>
+            </button>
+          </span>
+        </div>
+      }
+      @if (momentosLivres().length > 0) {
+        <select class="ne-mini-select adicionar" aria-label="Adicionar momento" (change)="adicionarMomento($event)">
+          <option value="">+ Adicionar momento</option>
+          @for (m of momentosLivres(); track m) { <option [value]="m">{{ m }}</option> }
+        </select>
+      }
+      <div class="contador-linha">
+        <span class="rotulo">Não repetir as tocadas nas últimas (semanas)</span>
+        <span class="num">
+          <button type="button" aria-label="Menos semanas" [disabled]="valor().evitarSemanas === 0" (click)="mudarIntervalo(-1)">
+            <span class="material-icons-outlined" aria-hidden="true">remove</span>
+          </button>
+          <b>{{ valor().evitarSemanas }}</b>
+          <button type="button" aria-label="Mais semanas" [disabled]="valor().evitarSemanas >= 12" (click)="mudarIntervalo(1)">
+            <span class="material-icons-outlined" aria-hidden="true">add</span>
+          </button>
+        </span>
+      </div>
+    </div>
+  }
+</div>
+
+<div class="ne-card ne-lista">
+  <div class="ne-linha">
+    <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">history</span></span>
+    <span class="ne-linha-txt">
+      <b>Período de análise</b>
+      <small>Meses de histórico considerados</small>
+    </span>
+    <select class="ne-mini-select" aria-label="Período de análise" (change)="escolherPeriodo($event)">
+      @for (p of periodos; track p) {
+        <option [value]="p" [selected]="valor().periodoMeses === p">{{ plural(p, 'mês', 'meses') }}</option>
+      }
+    </select>
+  </div>
+  @if (mostrarSalvarPadrao()) {
+    <button type="button" class="ne-linha" role="checkbox" [attr.aria-checked]="salvarPadrao()" (click)="salvarPadrao.set(!salvarPadrao())">
+      <span class="ne-linha-txt">
+        <b>Salvar como padrão deste culto</b>
+        <small>Os próximos usam estes parâmetros como ponto de partida.</small>
+      </span>
+      <span class="caixa" [class.on]="salvarPadrao()">
+        @if (salvarPadrao()) { <span class="material-icons-outlined" aria-hidden="true">check</span> }
+      </span>
+    </button>
+  }
+</div>
+@if (info().poucoHistorico) {
+  <div class="ne-banner info" role="note">
+    <span class="material-icons-outlined" aria-hidden="true">info</span>
+    <span>Há poucas escalas deste culto no histórico ({{ info().escalasDoCulto }}). A sugestão pode ficar menos precisa; copiar a escala anterior pode ser melhor.</span>
+  </div>
+}
+@if (info().baseadoEm; as base) {
+  <p class="ne-dica">Estrutura e equipe base: última escala deste culto ({{ base.nome }}, {{ rotuloDataCurta(base.dataCulto) }}).</p>
+}
+<p class="ne-dica">Nada é salvo agora: você revisa e pode trocar tudo antes de enviar para aprovação.</p>

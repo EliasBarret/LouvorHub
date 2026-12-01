@@ -1,0 +1,128 @@
+<app-ne-folha titulo="Adicionar pessoa" (fechar)="fechar()">
+  <div class="topo-fixo">
+    <div class="ne-busca">
+      <span class="material-icons-outlined" aria-hidden="true">search</span>
+      <input
+        type="search"
+        placeholder="Buscar pessoa pelo nome"
+        aria-label="Buscar pessoa pelo nome"
+        autocomplete="off"
+        enterkeyhint="search"
+        [value]="termo()"
+        (input)="digitar($event)"
+      />
+    </div>
+    @if (contexto()) {
+      <p class="ne-dica">{{ contexto() }}</p>
+    }
+  </div>
+
+  <div class="area">
+    @if (linhas().length === 0) {
+      <p class="ne-vazio">Nenhuma pessoa encontrada.</p>
+    } @else {
+      <div class="ne-card ne-lista">
+        @for (linha of linhas(); track linha.membro.usuarioId) {
+          <div class="item" [class.sel]="linha.escalada !== null">
+            <button
+              type="button"
+              class="ne-linha"
+              [attr.aria-expanded]="aberto() === linha.membro.usuarioId"
+              [attr.aria-label]="linha.rotulo"
+              (click)="alternarAberto(linha)"
+            >
+              <app-ne-avatar
+                [usuarioId]="linha.membro.usuarioId"
+                [iniciais]="linha.membro.iniciais"
+                [foto]="linha.membro.avatar"
+                [esmaecido]="linha.situacao?.tipo === 'indisponivel'"
+              />
+              <span class="ne-linha-txt">
+                <b>{{ linha.membro.nome }}</b>
+                <small>
+                  @if (linha.escalada) {
+                    <span class="ne-badge ok">escalado em {{ linha.escalada }}</span>
+                  }
+                  @if (linha.proprias.length > 0) {
+                    <span>{{ linha.proprias.join(' · ') }}</span>
+                  } @else {
+                    <span class="ne-badge neutro">sem instrumento cadastrado</span>
+                  }
+                  @if (linha.situacao; as situacao) {
+                    <span
+                      class="ne-badge"
+                      [class.perigo]="situacao.tipo === 'indisponivel'"
+                      [class.aviso]="situacao.tipo === 'conflito'"
+                    >
+                      <span class="material-icons-outlined xs" aria-hidden="true">
+                        {{ situacao.tipo === 'indisponivel' ? 'event_busy' : 'warning_amber' }}
+                      </span>
+                      {{ situacao.texto }}
+                    </span>
+                  }
+                </small>
+              </span>
+              <span class="ne-selo" [class.on]="linha.escalada !== null" aria-hidden="true">
+                <span class="material-icons-outlined">{{ linha.escalada ? 'check' : 'add' }}</span>
+              </span>
+            </button>
+
+            @if (aberto() === linha.membro.usuarioId) {
+              <div class="funcoes" role="group" [attr.aria-label]="'Função de ' + linha.membro.nome">
+                <p class="ne-dica">Escolha a função</p>
+                <div class="ne-chips">
+                  @for (funcao of linha.proprias; track funcao) {
+                    <button
+                      type="button"
+                      class="ne-chip"
+                      [class.on]="linha.escalada === funcao"
+                      [attr.aria-pressed]="linha.escalada === funcao"
+                      (click)="escolher(linha, funcao)"
+                    >
+                      {{ funcao }}
+                    </button>
+                  }
+                  @if (linha.proprias.length > 0 && linha.outras.length > 0 && !outrasAbertas()) {
+                    <button type="button" class="ne-chip sm" (click)="outrasAbertas.set(true)">Outra função…</button>
+                  }
+                  @if (linha.proprias.length === 0 || outrasAbertas()) {
+                    @for (funcao of linha.outras; track funcao) {
+                      <button
+                        type="button"
+                        class="ne-chip"
+                        [class.on]="linha.escalada === funcao"
+                        [attr.aria-pressed]="linha.escalada === funcao"
+                        (click)="escolher(linha, funcao)"
+                      >
+                        {{ funcao }}
+                      </button>
+                    }
+                  }
+                </div>
+                @if (linha.escalada) {
+                  <button type="button" class="ne-btn-link tirar" (click)="tirar(linha)">Tirar da escala</button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div rodape>
+    <button type="button" class="ne-btn pri cheio" (click)="fechar()">
+      <span class="material-icons-outlined" aria-hidden="true">check</span>
+      Concluir
+    </button>
+  </div>
+</app-ne-folha>
+
+@if (pendente(); as pedido) {
+  <app-ne-confirmar-indisponivel
+    [nome]="pedido.nome"
+    [detalhe]="pedido.detalhe"
+    (confirmar)="confirmar()"
+    (cancelar)="pendente.set(null)"
+  />
+}

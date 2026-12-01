@@ -264,6 +264,7 @@
   &.risco-ok { border-left-color: var(--status-success); }
   &.risco-atencao { border-left-color: var(--status-warning); }
   &.risco-critico { border-left-color: var(--status-danger); }
+  &.sem-equipe { border-left-color: var(--status-warning); }
 }
 
 .musica-card-header {
@@ -395,12 +396,14 @@
     &.ok { color: var(--status-success); }
     &.err { color: var(--status-danger); }
     &.pend { color: var(--status-pending); }
+    &.rec { color: var(--text-muted); }
   }
 
   .status-text {
     &.ok { color: var(--status-success); }
     &.err { color: var(--status-danger); }
     &.pend { color: var(--text-muted); }
+    &.rec { color: var(--text-muted); }
   }
 }
 
@@ -463,6 +466,17 @@
   color: var(--text-muted);
 }
 
+.musico-recusa {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--status-danger);
+}
+
+.musico-card.recusou .musico-musica-titulo {
+  color: var(--text-muted);
+}
+
 .musico-musicas {
   display: flex;
   flex-direction: column;
@@ -492,6 +506,7 @@
   &.dot-conhece .material-icons-outlined { color: var(--status-success); }
   &.dot-nao_conhece .material-icons-outlined { color: var(--status-danger); }
   &.dot-pendente .material-icons-outlined { color: var(--status-pending); }
+  &.dot-recusou .material-icons-outlined { color: var(--text-muted); opacity: 0.6; }
 }
 
 // ─── Empty State ───────────────────────────────────────────────────────────
