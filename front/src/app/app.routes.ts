@@ -16,8 +16,9 @@ import { GestaoIgrejasComponent } from './pages/gestao-igrejas/gestao-igrejas.co
 import { GestaoCultosComponent } from './pages/gestao-cultos/gestao-cultos.component';
 import { CalendarioComponent } from './pages/calendario/calendario.component';
 import { InstalarComponent } from './pages/instalar/instalar.component';
+import { GestaoUsuariosComponent } from './pages/gestao-usuarios/gestao-usuarios.component';
 import { authGuard } from './guards/auth.guard';
-import { musicaAdminGuard } from './guards/perfil.guard';
+import { adminGuard, musicaAdminGuard } from './guards/perfil.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -41,7 +42,8 @@ export const routes: Routes = [
       { path: 'musicas/:id/editar', component: CadastroMusicaComponent, canActivate: [musicaAdminGuard] },
       { path: 'notificacoes', component: NotificacoesComponent },
       { path: 'aprovacoes', component: AprovacoesComponent },
-      { path: 'igrejas', component: GestaoIgrejasComponent },
+      { path: 'igrejas', component: GestaoIgrejasComponent, canActivate: [adminGuard] },
+      { path: 'usuarios', component: GestaoUsuariosComponent, canActivate: [adminGuard] },
       { path: 'cultos', component: GestaoCultosComponent },
       { path: 'calendario', component: CalendarioComponent },
       { path: 'meu-perfil', component: MeuPerfilComponent },

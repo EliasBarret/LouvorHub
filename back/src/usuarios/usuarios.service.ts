@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdatePerfilDto } from './dto/update-perfil.dto';
+import { UpdateUsuarioAdminDto } from './dto/update-usuario-admin.dto';
 
 @Injectable()
 export class UsuariosService {
@@ -42,6 +43,7 @@ export class UsuariosService {
         skip: page * size,
         take: size,
         orderBy: { nome: 'asc' },
+        include: { membros: { include: { igreja: true } } },
       }),
       this.prisma.usuario.count(),
     ]);
@@ -51,6 +53,72 @@ export class UsuariosService {
       pagina: page,
       tamanhoPagina: size,
     };
+  }
+
+  async updateAdmin(userId: number, dto: UpdateUsuarioAdminDto) {
+    const churchLinks = dto.igrejas;
+    if (churchLinks) {
+      const igrejaIds = churchLinks.map((membro) => membro.igrejaId);
+      if (new Set(igrejaIds).size !== igrejaIds.length) {
+        throw new BadRequestException('Não é possível vincular a mesma igreja mais de uma vez.');
+      }
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const atual = await tx.usuario.findUnique({ where: { id: userId }, select: { id: true } });
+      if (!atual) throw new NotFoundException('Usuário não encontrado.');
+
+      if (churchLinks !== undefined) {
+        const igrejaIds = churchLinks.map((membro) => membro.igrejaId);
+        const igrejasExistentes = igrejaIds.length
+          ? await tx.igreja.findMany({
+              where: { id: { in: igrejaIds } },
+              select: { id: true },
+            })
+          : [];
+        if (igrejasExistentes.length !== igrejaIds.length) {
+          throw new NotFoundException('Uma ou mais igrejas não foram encontradas.');
+        }
+      }
+
+      await tx.usuario.update({
+        where: { id: userId },
+        data: {
+          ...(dto.funcao !== undefined && { funcao: dto.funcao }),
+          ...(dto.ministerio !== undefined && { ministerio: dto.ministerio }),
+          ...(dto.instrumentos !== undefined && { instrumentos: dto.instrumentos }),
+        },
+      });
+
+      if (churchLinks !== undefined) {
+        const igrejaIds = churchLinks.map((membro) => membro.igrejaId);
+        await tx.membroIgreja.deleteMany({
+          where: {
+            usuarioId: userId,
+            ...(igrejaIds.length > 0 && { igrejaId: { notIn: igrejaIds } }),
+          },
+        });
+        await Promise.all(churchLinks.map((membro) =>
+          tx.membroIgreja.upsert({
+            where: {
+              usuarioId_igrejaId: { usuarioId: userId, igrejaId: membro.igrejaId },
+            },
+            create: {
+              usuarioId: userId,
+              igrejaId: membro.igrejaId,
+              perfil: membro.perfil,
+            },
+            update: { perfil: membro.perfil },
+          }),
+        ));
+      }
+
+      const usuario = await tx.usuario.findUniqueOrThrow({
+        where: { id: userId },
+        include: { membros: { include: { igreja: true } } },
+      });
+      return this.sanitize(usuario);
+    });
   }
 
   async getById(id: number) {
@@ -85,7 +153,12 @@ export class UsuariosService {
   }
 
   private sanitize(usuario: any) {
-    const { senhaHash: _, googleId: _g, ...rest } = usuario;
+    const rest = { ...usuario };
+    delete rest.senhaHash;
+    delete rest.googleId;
+    delete rest.tokenVerificacao;
+    delete rest.tokenRedefinicaoSenha;
+    delete rest.tokenExpiracao;
     const primeiroNome = rest.nome?.split(' ')[0] ?? '';
     const iniciais = rest.nome
       ?.split(' ')

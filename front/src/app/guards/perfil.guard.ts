@@ -18,3 +18,4 @@ export function perfilGuard(perfisPermitidos: Perfil[]): CanActivateFn {
 
 export const perfisMusica: Perfil[] = ['ADM', 'Pastor', 'Ministro'];
 export const musicaAdminGuard = perfilGuard(perfisMusica);
+export const adminGuard = perfilGuard(['ADM']);

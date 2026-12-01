@@ -3,7 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { Usuario, UpdatePerfilForm, ApiResponse, PageResponse, PerfilStats } from '../models';
+import {
+  Usuario,
+  UpdatePerfilForm,
+  UpdateUsuarioAdminForm,
+  ApiResponse,
+  PageResponse,
+  PerfilStats,
+} from '../models';
 
 function enrich(u: any): Usuario {
   if (!u) return u;
@@ -36,6 +43,12 @@ export class UsuarioService {
 
   getUsuarioById(id: number): Observable<ApiResponse<Usuario>> {
     return this.http.get<ApiResponse<any>>(`${this.api}/${id}`)
+      .pipe(map(res => ({ ...res, data: enrich(res.data) })));
+  }
+
+  updateUsuarioAdmin(id: number, form: UpdateUsuarioAdminForm): Observable<ApiResponse<Usuario>> {
+    return this.http
+      .put<ApiResponse<any>>(`${this.api}/${id}/admin`, form)
       .pipe(map(res => ({ ...res, data: enrich(res.data) })));
   }
 

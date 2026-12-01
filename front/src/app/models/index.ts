@@ -64,6 +64,7 @@ export interface Usuario {
   perfil?: Perfil;
   instrumentos?: string[];
   dataMembro?: string; // formato ISO: YYYY-MM-DD
+  membros?: MembroIgreja[];
 }
 
 export interface PerfilForm {
@@ -88,6 +89,13 @@ export interface UpdatePerfilForm {
   avatar?: string | null;
   instrumentos?: string[];
   dataMembro?: string;
+}
+
+export interface UpdateUsuarioAdminForm {
+  funcao: string;
+  ministerio: string;
+  instrumentos: string[];
+  igrejas: { igrejaId: number; perfil: Perfil }[];
 }
 
 export interface Stat {

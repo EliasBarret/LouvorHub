@@ -7,11 +7,14 @@ import {
   ParseIntPipe,
   Query,
   ParseIntPipe as ParseInt,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UsuariosService } from './usuarios.service';
 import { UpdatePerfilDto } from './dto/update-perfil.dto';
+import { UpdateUsuarioAdminDto } from './dto/update-usuario-admin.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { AdminGuard } from '../common/guards/admin.guard';
 
 @ApiTags('Usuarios')
 @ApiBearerAuth()
@@ -38,6 +41,7 @@ export class UsuariosController {
   }
 
   @Get()
+  @UseGuards(AdminGuard)
   @ApiOperation({ summary: 'Lista todos os membros' })
   getMembros(
     @Query('pagina', new ParseIntPipe({ optional: true })) pagina = 0,
@@ -46,7 +50,18 @@ export class UsuariosController {
     return this.usuariosService.getMembros(pagina, tamanhoPagina);
   }
 
+  @Put(':id/admin')
+  @UseGuards(AdminGuard)
+  @ApiOperation({ summary: 'Atualiza dados de um usuário como administrador' })
+  updateAdmin(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateUsuarioAdminDto,
+  ) {
+    return this.usuariosService.updateAdmin(id, dto);
+  }
+
   @Get(':id')
+  @UseGuards(AdminGuard)
   @ApiOperation({ summary: 'Busca membro por ID' })
   getById(@Param('id', ParseIntPipe) id: number) {
     return this.usuariosService.getById(id);

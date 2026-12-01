@@ -50,6 +50,7 @@ export class SidebarComponent implements OnInit {
       ],
     },
     { label: 'Igrejas',      icon: 'church',             route: '/igrejas',      perfisPermitidos: ['ADM'] },
+    { label: 'Usuários',     icon: 'manage_accounts',    route: '/usuarios',     perfisPermitidos: ['ADM'] },
     { label: 'Cultos',       icon: 'calendar_today',     route: '/cultos',       perfisPermitidos: ['ADM', 'Pastor', 'Ministro'] },
     { label: 'Instalar app', icon: 'install_mobile',     route: '/instalar',     somenteNavegador: true },
   ];
