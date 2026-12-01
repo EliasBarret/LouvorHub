@@ -72,4 +72,17 @@ describe('LoginComponent - Google', () => {
     expect(fixture.nativeElement.querySelector('input[type="email"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Criar nova conta');
   });
+
+  it('não exibe texto solto no cartão de login', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    const card: HTMLElement = fixture.nativeElement.querySelector('.login-card');
+    const strayText = Array.from(card.childNodes)
+      .filter(node => node.nodeType === Node.TEXT_NODE)
+      .map(node => node.textContent?.trim())
+      .filter(Boolean);
+
+    expect(strayText).toEqual([]);
+  });
 });
