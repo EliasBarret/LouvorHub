@@ -243,6 +243,8 @@ Authorization: Bearer <JWT_TOKEN>
 
 **Status de confirmação**: `conhece` · `nao_conhece` · `pendente`
 
+**Datas das escalações e do dashboard:** `dataCulto` representa uma data de calendário, armazenada em UTC, com o horário separado. Os filtros de próximas escalações e seus contadores incluem o dia atual inteiro no fuso `America/Sao_Paulo`, mesmo após as 21h (quando o dia já mudou em UTC).
+
 ---
 
 ### 🔔 Notificações — `/api/notificacoes`

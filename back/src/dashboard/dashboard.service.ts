@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EscalacoesService } from '../escalacoes/escalacoes.service';
+import { getHojeDataCulto } from '../common/utils/data-culto';
 
 @Injectable()
 export class DashboardService {
@@ -10,8 +11,7 @@ export class DashboardService {
   ) {}
 
   async getStats(userId: number) {
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
+    const today = getHojeDataCulto();
     const [proximosCultos, musicasEscaladas, aguardandoConfirmacao] = await Promise.all([
       this.prisma.escalacaoMusico.count({
         where: {

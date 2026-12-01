@@ -8,6 +8,7 @@ import { NotificacoesService } from '../notificacoes/notificacoes.service';
 import { CreateEscalacaoDto } from './dto/create-escalacao.dto';
 import { ConfirmacaoDto } from './dto/confirmacao.dto';
 import { StatusConfirmacao } from '@prisma/client';
+import { getHojeDataCulto } from '../common/utils/data-culto';
 
 @Injectable()
 export class EscalacoesService {
@@ -17,8 +18,7 @@ export class EscalacoesService {
   ) {}
 
   async getMinhasEscalacoes(userId: number) {
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
+    const today = getHojeDataCulto();
     const escalacoes = await this.prisma.escalacaoMusico.findMany({
       where: { usuarioId: userId, repertorio: { dataCulto: { gte: today } } },
       include: {
@@ -36,10 +36,10 @@ export class EscalacoesService {
       id: e.id,
       repertorioId: e.repertorioId,
       mes: new Date(e.repertorio.dataCulto)
-        .toLocaleString('pt-BR', { month: 'short' })
+        .toLocaleString('pt-BR', { month: 'short', timeZone: 'UTC' })
         .toUpperCase()
         .replace('.', ''),
-      dia: new Date(e.repertorio.dataCulto).getDate(),
+      dia: new Date(e.repertorio.dataCulto).getUTCDate(),
       titulo: e.repertorio.tipoCulto,
       totalMusicas: e.musicasEscaladas.length,
       totalParticipacoes: e.musicasEscaladas.length,
@@ -252,7 +252,7 @@ export class EscalacoesService {
   }
 
   async getPendentesCount(userId: number, fromDate?: Date): Promise<number> {
-    const date = fromDate ?? (() => { const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d; })();
+    const date = fromDate ?? getHojeDataCulto();
     const result = await this.prisma.confirmacaoMusica.count({
       where: {
         status: StatusConfirmacao.pendente,
