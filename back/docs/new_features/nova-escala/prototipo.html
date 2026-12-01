@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protótipo · Nova escala — RecPlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+  <link href="prototipo/estilo.css" rel="stylesheet">
+</head>
+<body>
+  <header class="topo">
+    <div>
+      <strong>RecPlay · Protótipo “Nova escala”</strong>
+      <span>Fase 1: passo a passo + confirmação de presença · Fase 2: geração automática. Dados fictícios, nada é salvo no servidor.</span>
+    </div>
+    <div class="topo-acoes">
+      <a href="analise.md" target="_blank" rel="noopener"><span class="material-icons-outlined" aria-hidden="true">description</span>Análise</a>
+      <button type="button" data-a="tema"><span class="material-icons-outlined" aria-hidden="true">contrast</span>Tema</button>
+      <button type="button" data-a="reiniciar"><span class="material-icons-outlined" aria-hidden="true">restart_alt</span>Reiniciar</button>
+    </div>
+  </header>
+
+  <main class="pagina">
+    <nav id="nav" class="painel" aria-label="Telas do protótipo"></nav>
+    <div class="phone-wrap">
+      <div class="phone" id="phone"></div>
+      <span class="legenda">Toque nos elementos do celular para navegar.</span>
+    </div>
+    <aside id="notas" class="painel" aria-label="Notas de design"></aside>
+  </main>
+
+  <script src="prototipo/dados.js"></script>
+  <script src="prototipo/dominio.js"></script>
+  <script src="prototipo/telas.js"></script>
+  <script src="prototipo/telas-presenca.js"></script>
+  <script src="prototipo/folhas.js"></script>
+  <script src="prototipo/app.js"></script>
+</body>
+</html>
