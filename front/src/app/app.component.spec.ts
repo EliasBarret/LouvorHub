@@ -89,7 +89,7 @@ describe('AppComponent em celulares', () => {
     expect(fixture.nativeElement.querySelector('.orientacao-aviso')).toBeNull();
   });
 
-  it('evita zoom ao focar campos no app iOS sem afetar o navegador', () => {
+  it('evita zoom ao focar campos em telas móveis sem bloquear gestos no navegador', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const shell = fixture.nativeElement.querySelector('.app-shell') as HTMLElement;
@@ -102,7 +102,7 @@ describe('AppComponent em celulares', () => {
 
     emModoApp.set(false);
     fixture.detectChanges();
-    expect(getComputedStyle(campo).fontSize).not.toBe('16px');
+    expect(getComputedStyle(campo).fontSize).toBe('16px');
     expect(getComputedStyle(campo).touchAction).toBe('auto');
     fixture.nativeElement.remove();
   });

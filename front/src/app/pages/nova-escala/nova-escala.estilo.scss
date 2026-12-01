@@ -22,6 +22,7 @@
   --ne-sobre-status: var(--status-danger-on);
 
   max-width: 760px;
+  min-width: 0;
   margin: 0 auto;
   color: var(--text-primary);
 
@@ -37,7 +38,7 @@
 .ne-rascunho { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
 
 .ne-etapas {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-bottom: 14px; padding: 4px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-bottom: 14px; padding: 4px;
   border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--border-color);
 }
 .ne-etapa {
@@ -113,7 +114,8 @@
 .ne-chip.pessoa.xs { min-height: 28px; font-size: 12px; padding-right: 10px; }
 .ne-chip-x { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-beige-light); }
 .ne-chip-x .material-icons-outlined { font-size: 14px; }
-.ne-filtro { flex-wrap: nowrap; overflow-x: auto; margin-top: 14px; padding-bottom: 4px; scrollbar-width: none; }
+.ne-filtro { flex-wrap: wrap; margin-top: 14px; padding-bottom: 4px; }
+.ne-filtro .ne-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .ne-data-oculta { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 
 .ne-abas { display: flex; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border-light); }
@@ -126,18 +128,18 @@
 }
 
 /* ── Campos ─────────────────────────────────────────────────────────────── */
-.ne-campo { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.ne-campo { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; min-width: 0; }
 .ne-campo.primeira { margin-top: 0; }
 .ne-campo.cheio { flex: 1; margin-top: 0; }
 .ne-campo > span { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .ne-input {
-  width: 100%; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-color);
+  width: 100%; max-width: 100%; min-width: 0; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border-color);
   background: var(--bg-white); outline: none;
 }
 .ne-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent); }
 .ne-input.area { height: 74px; padding: 10px 12px; resize: none; line-height: 1.4; }
 .ne-contador { align-self: flex-end; font-size: 11px; color: var(--text-muted); }
-.ne-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ne-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
 .ne-grid2 .ne-campo { margin-top: 14px; }
 .ne-busca {
   display: flex; align-items: center; gap: 8px; height: 46px; margin-top: 4px; padding: 0 12px;
@@ -261,6 +263,10 @@ button.ne-linha:hover { background: var(--accent-beige-light); }
 @media (min-width: 769px) {
   .ne-folha-fundo { align-items: center; }
   .ne-folha { width: 560px; max-height: 86vh; border-radius: 22px; }
+}
+
+@media (max-width: 360px) {
+  .ne-grid2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 
 /* Diálogo de confirmação */

@@ -83,6 +83,7 @@
 
 // ─── Form Card ────────────────────────────────────────────────────────────────
 .form-card {
+  min-width: 0;
   background: var(--bg-white);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -123,6 +124,7 @@
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .form-group {
@@ -147,6 +149,8 @@
 }
 
 .form-control {
+  min-width: 0;
+  max-width: 100%;
   height: 42px;
   padding: 0 12px;
   border: 1.5px solid var(--border-color);
