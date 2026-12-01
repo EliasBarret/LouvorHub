@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo · Biblioteca de músicas 2.0 — RecPlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+<style>
+:root{--primary:#08090C;--primary-on:#F4E7DC;--accent-gold:#80624E;--accent-beige:#F4E7DC;--accent-beige-light:#FBF7F2;--bg-main:#FAF7F3;--bg-white:#FFFFFF;--bg-surface:#FFFCF9;--text-primary:#211A16;--text-secondary:#665C55;--text-muted:#75665D;--border-color:#E8DED5;--border-light:#F1EAE4;--ok:#067647;--ok-bg:#ECFDF3;--ok-border:#ABEFC6;--warn:#8A4B08;--warn-bg:#FEF6EE;--warn-border:#F7B27A;--danger:#B42318;--danger-bg:#FEF3F2;--danger-border:#FECDCA;--info:#175CD3;--info-bg:#EFF8FF;--info-border:#B2DDFF;--on-status:#fff;--page-bg:#EAE3DB;--panel-bg:#FFFCF9}
+[data-theme=dark]{--primary:#F4E7DC;--primary-on:#08090C;--accent-gold:#D6B79E;--accent-beige:#352922;--accent-beige-light:#2B231F;--bg-main:#10100F;--bg-white:#191715;--bg-surface:#211D1A;--text-primary:#F4E7DC;--text-secondary:#C7B9AE;--text-muted:#A5968B;--border-color:#3B332E;--border-light:#2C2723;--ok:#75DDB0;--ok-bg:#133B2B;--ok-border:#276749;--warn:#FEC84B;--warn-bg:#3A2D17;--warn-border:#6B4E1D;--danger:#FDA29B;--danger-bg:#401A18;--danger-border:#7A271A;--info:#84CAFF;--info-bg:#142F4C;--info-border:#1849A9;--on-status:#08090C;--page-bg:#070707;--panel-bg:#141211}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;font-size:14px;color:var(--text-primary);background:var(--page-bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text-primary)}
+.material-icons-outlined{font-size:20px;line-height:1;vertical-align:middle}
+.topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;background:var(--panel-bg);border-bottom:1px solid var(--border-color)}
+.topo strong{display:block;font-size:15px}.topo span{color:var(--text-secondary);font-size:12.5px}
+.topo-acoes{display:flex;gap:8px}
+.topo-acoes button{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-white);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+.pagina{display:grid;grid-template-columns:250px 400px minmax(300px,400px);gap:28px;justify-content:center;align-items:start;padding:24px}
+.painel{position:sticky;top:84px;max-height:calc(100vh - 108px);overflow:auto;padding:16px;border-radius:18px;background:var(--panel-bg);border:1px solid var(--border-color)}
+@media (max-width:1160px){.pagina{grid-template-columns:1fr;justify-items:center}.painel{position:static;max-height:none;width:100%;max-width:400px}}
+.nav-grupo{margin-bottom:12px}.nav-grupo h3{margin:4px 6px 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.nav-item{width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;text-align:left;font-size:13px;font-weight:500;color:var(--text-secondary)}
+.nav-item:hover{background:var(--accent-beige-light)}.nav-item.on{background:var(--primary);color:var(--primary-on)}
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.phone{position:relative;width:400px;height:860px;display:flex;flex-direction:column;overflow:hidden;border:10px solid #0d0d0d;border-radius:50px;background:var(--bg-main);box-shadow:0 30px 80px rgba(0,0,0,.25),0 0 0 1px #2a2a2a}
+.legenda{font-size:12px;color:var(--text-muted)}
+.notas h2{font-size:17px;margin:4px 0 2px}.notas h4{margin:16px 0 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.notas ul{display:flex;flex-direction:column;gap:7px;padding-left:18px}.notas li{font-size:13px;line-height:1.45;color:var(--text-secondary)}.notas li b{color:var(--text-primary)}
+.notas code{font-size:11.5px;padding:1px 5px;border-radius:5px;background:var(--accent-beige-light);border:1px solid var(--border-light)}
+.notas pre{max-height:340px;overflow:auto;padding:10px;border-radius:12px;background:var(--bg-surface);border:1px solid var(--border-color);font-size:11px;line-height:1.4}
+.trace{width:100%;border-collapse:collapse;font-size:11.5px}.trace td{padding:5px 4px;border-bottom:1px solid var(--border-light);vertical-align:top}.trace .s{font-weight:700}.trace .ok{color:var(--ok)}.trace .no{color:var(--danger)}
+.status{flex:none;height:40px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0;font-weight:700}
+.status .material-icons-outlined{font-size:16px;margin-left:3px}
+.appbar{flex:none;min-height:52px;display:flex;align-items:center;gap:6px;padding:6px 12px 8px 8px}
+.appbar-titulo{font-size:19px;font-weight:700}.appbar-titulo.grande{font-size:26px;padding-left:10px}.appbar small{display:block;font-size:11.5px;color:var(--text-muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.spacer{flex:1}
+.conteudo{flex:1;overflow-y:auto;padding:2px 16px 96px;scrollbar-width:thin}
+.icon-btn{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}.icon-btn:hover{background:var(--accent-beige-light)}.icon-btn.sm{width:30px;height:30px}.icon-btn:disabled{opacity:.3}
+.btn{height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;border-radius:14px;font-weight:700;font-size:14.5px}
+.btn.sm{height:34px;padding:0 12px;border-radius:10px;font-size:12.5px;font-weight:600;gap:5px}
+.btn.sm .material-icons-outlined{font-size:16px}
+.btn-pri{background:var(--primary);color:var(--primary-on)}.btn-sec{background:var(--bg-white);border:1px solid var(--border-color)}
+.btn.cheio{width:100%}.btn:disabled{opacity:.45;cursor:default}
+.fab{position:absolute;right:18px;bottom:26px;height:56px;padding:0 22px;border-radius:18px;background:var(--primary);color:var(--primary-on);font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:3}
+.btn-link{display:inline-flex;align-items:center;gap:4px;padding:6px 4px;color:var(--accent-gold);font-weight:700;font-size:13px}
+.secao{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px}.secao h2{font-size:16px}.secao .n{color:var(--text-muted);font-weight:600;margin-left:6px}
+.card{padding:14px;border-radius:18px;background:var(--bg-white);border:1px solid var(--border-color)}
+.busca{display:flex;gap:8px;align-items:center}
+.input{width:100%;height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-surface);outline:none}
+.input:focus{border-color:var(--accent-gold)}
+textarea.input{height:72px;padding:10px 14px;resize:none}
+.btn-busca{flex:none;width:46px;height:46px;border-radius:50%;background:var(--primary);color:var(--primary-on);display:grid;place-items:center}
+.fonte{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);margin-bottom:10px}
+.selo{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-border)}
+.selo.info{background:var(--info-bg);color:var(--info);border-color:var(--info-border)}.selo.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}.selo.neutro{background:var(--accent-beige-light);color:var(--text-secondary);border-color:var(--border-color)}
+.carrossel{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
+.sug{flex:none;width:230px;border-radius:18px;overflow:hidden;background:var(--bg-white);border:1px solid var(--border-color)}
+.sug-top{display:flex;gap:10px;align-items:center;padding:12px}.sug-top b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}.sug-top span{font-size:12px;color:var(--text-muted)}
+.sug button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--primary);color:var(--primary-on);font-weight:700;font-size:13px}
+.opcao{width:100%;display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--bg-white);border:1px solid var(--border-color);margin-top:10px;text-align:left}
+.opcao .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-beige-light);color:var(--accent-gold);flex:none}
+.opcao b{display:block;font-size:14px}.opcao small{color:var(--text-muted);font-size:12px}
+.capa{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:-.02em;text-shadow:0 1px 2px rgba(0,0,0,.35);position:relative}
+.capa.g{width:104px;height:104px;border-radius:22px;font-size:30px}.capa.p{width:40px;height:40px;border-radius:50%;font-size:13px}
+.capa .med{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--primary);color:var(--primary-on);display:grid;place-items:center;border:2px solid var(--bg-main)}.capa .med .material-icons-outlined{font-size:12px}
+.linha{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--border-light);width:100%;text-align:left}
+.linha .tx{flex:1;min-width:0}.linha .tx b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.linha .tx span{font-size:12.5px;color:var(--text-muted)}
+.tom{flex:none;min-width:30px;height:30px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:var(--accent-beige-light);border:1px solid var(--border-color);font-weight:700;font-size:12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:999px;background:var(--bg-surface);border:1px solid var(--border-color);margin:10px 0}
+.tabs button{padding:9px 4px;border-radius:999px;font-weight:600;font-size:13px;color:var(--text-secondary)}.tabs button.on{background:var(--primary);color:var(--primary-on)}
+.vazio{text-align:center;padding:26px 12px;color:var(--text-secondary);line-height:1.45}.vazio>.material-icons-outlined{font-size:40px;color:var(--text-muted)}.vazio b{display:block;color:var(--text-primary);margin:8px 0 4px;font-size:15px}
+.aviso{display:flex;gap:10px;padding:12px;border-radius:14px;background:var(--info-bg);border:1px solid var(--info-border);color:var(--info);font-size:12.5px;line-height:1.45;margin-top:12px}.aviso.warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}.aviso.ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok)}
+.campo{margin-top:12px}.campo label{display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin:0 0 5px 4px}
+.cab-musica{display:flex;gap:14px;align-items:center;margin:4px 0 6px}
+.versao{margin-top:10px;border-radius:18px;overflow:hidden;border:1px solid var(--border-color);background:var(--bg-white)}
+.versao-c{padding:14px}.versao-c h3{font-size:15px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}.kv b{font-weight:600;color:var(--text-secondary)}
+.links{display:flex;gap:8px;margin-top:10px}.links>span{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--accent-beige-light);color:var(--accent-gold)}.links .material-icons-outlined{font-size:17px}.links>span.off{opacity:.3}
+.versao-a{display:flex;justify-content:flex-end;gap:6px;padding:6px 10px;background:var(--bg-surface);border-top:1px solid var(--border-light)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-height:34px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-white);font-weight:600;font-size:12.5px}.chip.on{background:var(--primary);color:var(--primary-on);border-color:var(--primary)}
+.check{width:24px;height:24px;border-radius:50%;border:2px solid var(--border-color);display:grid;place-items:center;flex:none}.check.on{background:var(--primary);border-color:var(--primary);color:var(--primary-on)}.check .material-icons-outlined{font-size:16px}
+.parte{display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;background:var(--bg-white);border:1px solid var(--border-color);margin-top:8px}
+.parte .num{width:26px;height:26px;border-radius:50%;background:var(--primary);color:var(--primary-on);display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.parte select{height:32px;border-radius:9px;border:1px solid var(--border-color);background:var(--bg-surface);padding:0 6px}
+.sel{height:46px;width:100%;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-surface);padding:0 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.passo{display:flex;gap:12px;margin-top:14px}.passo:first-child{margin-top:0}.passo .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--primary);color:var(--primary-on);display:grid;place-items:center;font-weight:800}.passo p{font-size:13px;line-height:1.5;color:var(--text-secondary)}
+.rel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}.rel div{padding:10px;border-radius:14px;text-align:center;border:1px solid var(--border-color);background:var(--bg-white)}.rel b{display:block;font-size:22px}.rel small{font-size:11.5px;color:var(--text-muted)}
+.barra-fixa{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 24px;background:var(--bg-white);border-top:1px solid var(--border-light);z-index:3}
+.sheet-fundo{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:8}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;padding:10px 16px 26px;border-radius:26px 26px 0 0;background:var(--bg-main);z-index:9}
+.sheet .alca{width:44px;height:5px;border-radius:3px;background:var(--border-color);margin:2px auto 10px}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;padding:12px 14px;border-radius:14px;background:var(--primary);color:var(--primary-on);font-weight:600;font-size:13px;display:flex;gap:8px;align-items:center;z-index:10;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.attr{font-size:11px;color:var(--text-muted);text-align:center;margin-top:14px}
+.tag-art{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border-light)}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div><strong>RecPlay · Protótipo “Biblioteca de músicas 2.0”</strong>
+  <span>Busca gospel (Deezer + filtro), medley, versões, importação e curadoria. Dados fictícios baseados em buscas reais feitas em 01/12/2026. Nada é salvo.</span></div>
+  <div class="topo-acoes">
+    <button data-a="tema"><span class="material-icons-outlined">contrast</span>Tema</button>
+    <button data-a="reiniciar"><span class="material-icons-outlined">restart_alt</span>Reiniciar</button>
+  </div>
+</header>
+<main class="pagina">
+  <nav id="nav" class="painel" aria-label="Telas do protótipo"></nav>
+  <div class="phone-wrap"><div class="phone" id="phone"></div><span class="legenda">Toque nos elementos do celular para navegar.</span></div>
+  <aside id="notas" class="painel notas" aria-label="Notas de design"></aside>
+</main>
+<script>
+// ───────────── Dados ─────────────
+const GOSPEL = 186;
+const GENEROS = {186:'Música Religiosa',80:'Sertanejo',79:'Samba/Pagode',78:'MPB',169:'Soul & Funk',165:'R&B',85:'Alternativo',132:'Pop','-1':'sem gênero'};
+
+// Resultados como o Deezer devolveu nas buscas de teste (genero = gênero do álbum; itunes = primaryGenreName, usado no desempate)
+const DEEZER = [
+  {id:'dz1',titulo:'Bondade de Deus (Ao Vivo)',artista:'Isaías Saad',genero:186,dur:375,termos:'bondade de deus'},
+  {id:'dz2',titulo:'Bondade de Deus (Acústico)',artista:'Isaías Saad',genero:-1,itunes:'Música religiosa',dur:323,termos:'bondade de deus'},
+  {id:'dz3',titulo:'Bondade de Deus',artista:'Gabriela Rocha',genero:186,dur:282,termos:'bondade de deus'},
+  {id:'dz4',titulo:'Bondade de Deus (Acústico)',artista:'Fernandinho',genero:186,dur:299,termos:'bondade de deus'},
+  {id:'dz5',titulo:'Bondade de Deus',artista:'Pagode Restaura',genero:79,itunes:'Pagode',dur:240,termos:'bondade de deus'},
+  {id:'dz6',titulo:'Jeová Jireh',artista:'Aline Barros',genero:-1,itunes:'Música religiosa',dur:390,termos:'jeova jireh'},
+  {id:'dz7',titulo:'Jeová Jireh (Versão Estendida)',artista:'Aline Barros',genero:-1,itunes:'Música religiosa',dur:452,termos:'jeova jireh'},
+  {id:'dz8',titulo:'Jeová Jireh',artista:'Brasil',genero:85,itunes:'Alternativa',dur:201,termos:'jeova jireh'},
+  {id:'dz9',titulo:'JEOVÁ JIREH (Ao Vivo)',artista:'Silas Magalhães',genero:165,itunes:'Gospel',dur:318,termos:'jeova jireh'},
+  {id:'dz10',titulo:'Jeová Jireh (Ao Vivo)',artista:'Samuel Messias',genero:-1,itunes:'Música religiosa',dur:356,termos:'jeova jireh'},
+  {id:'dz11',titulo:'Evidências',artista:'Chitãozinho & Xororó',genero:80,itunes:'Sertanejo',dur:282,termos:'evidencias'},
+  {id:'dz12',titulo:'Evidências (Ao Vivo)',artista:'Leonardo',genero:80,itunes:'Sertanejo',dur:300,termos:'evidencias'},
+  {id:'dz13',titulo:'Sinônimos (Ao Vivo)',artista:'Zé Ramalho',genero:78,itunes:'MPB',dur:250,termos:'evidencias'},
+  {id:'dz14',titulo:'Lugar Secreto',artista:'Gabriela Rocha',genero:186,dur:402,termos:'lugar secreto'},
+  {id:'dz15',titulo:'Lugar Secreto (Cover Gabriela Rocha)',artista:'Outrojone',genero:78,itunes:'MPB',dur:330,termos:'lugar secreto'},
+  {id:'dz16',titulo:'Galileu (Ao Vivo)',artista:'Fernandinho',genero:186,dur:388,termos:'galileu'},
+  {id:'dz17',titulo:'Aquieta Minh\'alma',artista:'Ministério Zoe',genero:186,dur:420,termos:'aquieta minh alma'},
+  {id:'dz18',titulo:'Aquieta Minh\'alma',artista:'Ivanzinho DeuSamba',genero:79,itunes:'Samba',dur:210,termos:'aquieta minh alma'},
+  {id:'dz19',titulo:'Sonda-me, Usa-me',artista:'Aline Barros',genero:186,dur:330,termos:'sonda-me'},
+  {id:'dz20',titulo:'Sonda-Me (Ao Vivo)',artista:'Padre Marcelo Rossi',genero:186,dur:300,termos:'sonda-me'},
+  {id:'dz21',titulo:'Te Amo e Não Nego',artista:'Konde',genero:169,itunes:'Pagode',dur:230,termos:'te amo e nao nego'},
+  {id:'dz22',titulo:'Escape',artista:'Renascer Praise',genero:186,dur:426,termos:'escape'},
+  {id:'dz23',titulo:'Jesus Em Tua Presença (Ao Vivo)',artista:'MORADA',genero:186,dur:380,termos:'jesus em tua presenca'},
+  {id:'dz24',titulo:'Tudo É Perda (Ao Vivo)',artista:'Felipe Rodrigues',genero:186,dur:395,termos:'tudo e perda'},
+  {id:'dz25',titulo:'Santo Pra Sempre (Ao Vivo)',artista:'Gabriel Guedes de Almeida',genero:186,dur:410,termos:'santo pra sempre'},
+];
+const RELIGIOSO_ITUNES = ['música religiosa','gospel','cristã e gospel','christian & gospel','christian'];
+const SUGESTOES = ['dz23','dz24','dz22','dz6','dz25'];
+const GETSONGBPM = {dz1:{bpm:136,tom:'D'},dz22:{bpm:127,tom:'D'},dz6:{bpm:134,tom:'G'},dz23:{bpm:72,tom:'A'},dz14:{bpm:68,tom:'G'},dz16:{bpm:140,tom:'E'}};
+
+const novaVersao = (o={}) => ({nome:'Original',principal:true,tom:'',tomF:'',bpm:'',dur:'',tipos:['Adoracao'],yt:false,sp:false,cifra:false,letra:false,...o});
+function estadoInicial(){
+  return {
+    tela:'lista', aba:'musicas', q:'', sheet:null, toast:null, ultimoPayload:null, rascunho:null,
+    bloqueados:[], confiaveis:['Aline Barros','Isaías Saad'],
+    medley:{partes:[],interprete:'Larissa (Ministério de Louvor)',busca:''},
+    importacao:null, repVersao:{},
+    biblioteca:[
+      {id:1,titulo:'Bondade de Deus',artista:'Isaías Saad',formato:'musica',origem:'deezer',externoId:'dz1',versoes:[novaVersao({tom:'D',tomF:'A',bpm:136,dur:'06:15',yt:true,sp:true,cifra:true})]},
+      {id:2,titulo:'Estamos de Pé (Ao Vivo)',artista:'Marcus Salles',formato:'musica',origem:'deezer',versoes:[novaVersao({tom:'A',tomF:'E',bpm:104,dur:'06:36',tipos:['Abertura'],yt:true,sp:true,cifra:true})]},
+      {id:3,titulo:'Ousado Amor',artista:'Isaías Saad',formato:'musica',origem:'manual',versoes:[novaVersao({tom:'C',tomF:'G',bpm:70,dur:'05:30',yt:true,cifra:true}),novaVersao({nome:'Acústico',principal:false,tom:'A',tomF:'E',bpm:66,dur:'05:02',yt:true})]},
+      {id:4,titulo:'Jeová Jireh',artista:'Aline Barros',formato:'musica',origem:'deezer',externoId:'dz6',versoes:[novaVersao({tom:'G',tomF:'G',bpm:134,dur:'06:30',yt:true,sp:true})]},
+      {id:5,titulo:'Raridade',artista:'Anderson Freire',formato:'musica',origem:'importacao',versoes:[novaVersao({tom:'E',tomF:'B',bpm:68,dur:'04:48',tipos:['Solo'],yt:true})]},
+      {id:6,titulo:'Deus de Promessas',artista:'Davi Sacer',formato:'musica',origem:'deezer',versoes:[novaVersao({tom:'A',tomF:'E',bpm:72,dur:'05:40',yt:true,cifra:true})]},
+      {id:7,titulo:'Tua Graça Me Basta',artista:'Toque no Altar',formato:'musica',origem:'manual',versoes:[novaVersao({tom:'B',tomF:'F#',bpm:70,dur:'05:12',yt:true})]},
+      {id:8,titulo:'Grande É o Senhor',artista:'Adhemar de Campos',formato:'musica',origem:'importacao',versoes:[novaVersao({tom:'G',tomF:'D',bpm:120,dur:'03:50',cifra:true})]},
+    ],
+  };
+}
+let S = estadoInicial();
+
+// ───────────── Domínio: filtro anti-secular (no app real roda no backend) ─────────────
+function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function avaliar(f){
+  if (S.bloqueados.includes(f.artista)) return {ok:false,motivo:'Artista bloqueado pelo ADM'};
+  if (f.genero===GOSPEL) return {ok:true,motivo:'Álbum no gênero Música Religiosa (186)'};
+  if (S.confiaveis.includes(f.artista)) return {ok:true,motivo:'Artista confiável (curadoria)'};
+  if (f.itunes && RELIGIOSO_ITUNES.includes(f.itunes.toLowerCase())) return {ok:true,motivo:`Desempate iTunes: “${f.itunes}”`};
+  return {ok:false,motivo:`Gênero ${GENEROS[f.genero]??f.genero}${f.itunes?` · iTunes “${f.itunes}”`:''}`};
+}
+function buscar(q){
+  const t = norm(q||''); if(!t) return {biblioteca:[],externas:[],ocultas:[],trace:[]};
+  const biblioteca = S.biblioteca.filter(m=>norm(m.titulo+' '+m.artista).includes(t));
+  const brutos = DEEZER.filter(f=>norm(f.termos+' '+f.titulo+' '+f.artista).includes(t));
+  const trace = brutos.map(f=>({f,...avaliar(f)}));
+  const naBib = new Set(S.biblioteca.map(m=>m.externoId).filter(Boolean));
+  return {biblioteca, externas:trace.filter(x=>x.ok&&!naBib.has(x.f.id)).map(x=>x.f), ocultas:trace.filter(x=>!x.ok), trace};
+}
+const mmss = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+const TONS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B','Cm','Dm','Em','Fm','Gm','Am','Bm'];
+const TIPOS = [['Abertura','Abertura'],['Adoracao','Adoração'],['Solo','Solo'],['Ofertorio','Ofertório'],['DistribuicaoElementos','Ceia'],['Apelo','Apelo']];
+function cor(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return `linear-gradient(135deg,hsl(${h} 55% 42%),hsl(${(h+50)%360} 60% 28%))`}
+function iniciais(s){return (s.replace(/\(.*?\)/g,'').split(/[\s+]+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')||s[0]||'?').toUpperCase()}
+function capa(t,cls='',medley=false){return `<div class="capa ${cls}" style="background:${cor(t||'?')}">${iniciais(t||'?')}${medley?'<span class="med"><span class="material-icons-outlined">merge_type</span></span>':''}</div>`}
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const principal = m => m.versoes.find(v=>v.principal)||m.versoes[0];
+const ic = (n,s='') => `<span class="material-icons-outlined" ${s?`style="font-size:${s}px"`:''}>${n}</span>`;
+
+// ───────────── Componentes ─────────────
+const status = () => `<div class="status"><span>20:36</span><span>${ic('signal_cellular_alt')}${ic('wifi')}${ic('battery_full')}</span></div>`;
+const appbar = (titulo,voltar='lista',sub='') => `<div class="appbar"><button class="icon-btn" data-ir="${voltar}">${ic('arrow_back')}</button><div><div class="appbar-titulo">${titulo}</div>${sub?`<small>${sub}</small>`:''}</div></div>`;
+function linhaMusica(m){
+  const v=principal(m);
+  const sub = m.formato==='medley' ? `Medley · ${m.partes.length} partes · ${esc(m.artista)}` : `${esc(m.artista)}${m.versoes.length>1?` · ${m.versoes.length} versões`:''}`;
+  return `<button class="linha" data-a="abrir" data-id="${m.id}">${capa(m.titulo,'',m.formato==='medley')}<div class="tx"><b>${esc(m.titulo)}</b><span>${sub}</span></div><span class="tom">${v.tom||'–'}</span></button>`;
+}
+function cardVersao(v,i){
+  const tipos = v.tipos.map(t=>TIPOS.find(x=>x[0]===t)?.[1]).join(', ')||'—';
+  return `<div class="versao"><div class="versao-c"><h3>${esc(v.nome)} ${v.principal?'<span class="selo neutro">principal</span>':''}${v.sugerido?'<span class="selo warn">BPM/tom sugeridos · confira</span>':''}</h3>
+  <div class="kv"><b>Momento:</b><span>${tipos}</span><b>Tom (M / F):</b><span>${v.tom||'—'} / ${v.tomF||'—'}</span><b>BPM:</b><span>${v.bpm||'—'}</span><b>Duração:</b><span>${v.dur||'—'}</span></div>
+  <div class="links"><span class="${v.yt?'':'off'}" title="YouTube">${ic('smart_display')}</span><span class="${v.sp?'':'off'}" title="Spotify/Deezer">${ic('headphones')}</span><span class="${v.cifra?'':'off'}" title="Cifra">${ic('queue_music')}</span><span class="${v.letra?'':'off'}" title="Letra">${ic('text_snippet')}</span></div></div>
+  <div class="versao-a"><button class="btn sm" data-a="clonar" data-i="${i}">${ic('content_copy')}Clonar</button><button class="btn sm" data-a="editarVersao" data-i="${i}">${ic('edit')}Editar</button></div></div>`;
+}
+const opcao = (acao,icone,titulo,sub) => `<button class="opcao" ${acao}><span class="ic">${ic(icone)}</span><div style="flex:1"><b>${titulo}</b><small>${sub}</small></div>${ic('chevron_right')}</button>`;
+
+// ───────────── Telas ─────────────
+const TELAS = {
+lista(){
+  const musicas = S.biblioteca.filter(m=>m.formato==='musica'), medleys = S.biblioteca.filter(m=>m.formato==='medley');
+  const artistas = [...new Set(musicas.map(m=>m.artista))];
+  let corpo='';
+  if (S.aba==='musicas') corpo = musicas.map(linhaMusica).join('');
+  if (S.aba==='medleys') corpo = medleys.length ? medleys.map(linhaMusica).join('') : `<div class="vazio">${ic('merge_type')}<b>Nenhum medley ainda</b>Junte quantas músicas quiser (2, 5, 10…), como “Bondade de Deus + Jeová Jireh + Deus de Promessas”.<div><button class="btn sm btn-pri" data-ir="medley" style="margin-top:14px">Criar medley</button></div></div>`;
+  if (S.aba==='artistas') corpo = artistas.map(a=>`<div class="tag-art">${capa(a,'p')}<b style="flex:1">${esc(a)}</b><span class="tom">${ic('music_note',14)} ${musicas.filter(m=>m.artista===a).length}</span>${ic('chevron_right')}</div>`).join('');
+  return `${status()}<div class="appbar"><div class="appbar-titulo grande">Músicas</div><span class="spacer"></span><button class="icon-btn">${ic('search')}</button></div>
+  <div class="conteudo"><div class="tabs"><button class="${S.aba==='musicas'?'on':''}" data-aba="musicas">Músicas ${musicas.length}</button><button class="${S.aba==='medleys'?'on':''}" data-aba="medleys">Medleys ${medleys.length}</button><button class="${S.aba==='artistas'?'on':''}" data-aba="artistas">Artistas ${artistas.length}</button></div>${corpo}</div>
+  <button class="fab" data-ir="hub">${ic('add')}Adicionar</button>`;
+},
+hub(){
+  const sug = SUGESTOES.map(id=>DEEZER.find(f=>f.id===id)).filter(f=>avaliar(f).ok && !S.biblioteca.some(m=>m.externoId===f.id));
+  return `${status()}${appbar('Adicionar música')}
+  <div class="conteudo">
+   <div class="card"><div class="fonte">${ic('verified',16)}Catálogo Deezer · <b>somente músicas gospel</b></div>
+    <form class="busca" data-form="busca"><input class="input" name="q" placeholder="Título ou artista" value="${esc(S.q)}" autocomplete="off"><button class="btn-busca">${ic('search')}</button></form>
+    <div class="chips" style="margin-top:10px">${['bondade de deus','jeova jireh','evidencias','sonda-me'].map(q=>`<button class="chip" data-a="buscarRapido" data-q="${q}">${q}</button>`).join('')}</div></div>
+   <div class="secao"><h2>Em alta no gospel</h2><span class="selo info">ranking Deezer</span></div>
+   <div class="carrossel">${sug.map(f=>`<div class="sug"><div class="sug-top">${capa(f.titulo)}<div><b>${esc(f.titulo)}</b><span>${esc(f.artista)}</span></div></div><button data-a="escolher" data-id="${f.id}">Adicionar à biblioteca${ic('chevron_right')}</button></div>`).join('')}</div>
+   <div class="secao"><h2>Outras formas</h2></div>
+   ${opcao('data-ir="medley"','merge_type','Criar medley','Junte 2 ou mais músicas da biblioteca')}
+   ${opcao('data-a="manual"','edit_note','Cadastrar manualmente','Música autoral, local ou fora do catálogo')}
+   ${opcao('data-ir="importar"','upload_file','Importar planilha','Várias músicas de uma vez (.xlsx)')}
+   <p class="attr">Dados de músicas: Deezer · BPM/tom sugeridos: GetSongBPM</p>
+  </div>`;
+},
+resultados(){
+  const r = buscar(S.q);
+  const bib = r.biblioteca.length ? `<div class="secao"><h2>Na sua biblioteca<span class="n">${r.biblioteca.length}</span></h2></div>${r.biblioteca.map(linhaMusica).join('')}` : '';
+  const ext = r.externas.length ? `<div class="secao"><h2>Catálogo gospel<span class="n">${r.externas.length}</span></h2><span class="selo">${ic('verified',13)}filtrado</span></div>${r.externas.map(f=>`<button class="linha" data-a="escolher" data-id="${f.id}">${capa(f.titulo)}<div class="tx"><b>${esc(f.titulo)}</b><span>${esc(f.artista)} · ${mmss(f.dur)}</span></div>${ic('add_circle_outline')}</button>`).join('')}` : '';
+  const nada = !r.biblioteca.length && !r.externas.length;
+  return `${status()}${appbar('Resultados',S.voltarBusca||'hub')}
+  <div class="conteudo">
+   <form class="busca" data-form="busca"><input class="input" name="q" value="${esc(S.q)}" autocomplete="off"><button class="btn-busca">${ic('search')}</button></form>
+   ${S.voltarBusca==='medley'?'<div class="aviso">'+ic('merge_type')+'<span>Você está adicionando uma música para o medley. Depois de salvar, ela já aparece na lista de partes.</span></div>':''}
+   ${nada?`<div class="vazio">${ic('music_off')}<b>Nenhuma música gospel encontrada</b>${r.ocultas.length?`${r.ocultas.length} resultado(s) ficaram de fora por não serem do meio gospel.`:'Tente outro título ou o nome do ministério.'}</div>`:''}
+   ${bib}${ext}
+   ${r.ocultas.length&&!nada?`<div class="aviso">${ic('filter_alt')}<span>${r.ocultas.length} resultado(s) ocultos por não serem do meio gospel.</span></div>`:''}
+   ${opcao('data-a="manual"','edit_note','Não encontrou?',`Cadastre “${esc(S.q)}” manualmente`)}
+  </div>`;
+},
+cadastro(){
+  const d=S.rascunho; if(!d) return TELAS.lista();
+  const origemSelo = d.origem==='deezer'?'<span class="selo info">Preenchido pelo Deezer</span>':d.formato==='medley'?'<span class="selo">Medley</span>':d.origem==='importacao'?'<span class="selo neutro">Importada</span>':'<span class="selo neutro">Cadastro manual</span>';
+  const partes = d.formato==='medley' ? `<div class="secao"><h2>Partes<span class="n">${d.partes.length}</span></h2></div>${d.partes.map((p,i)=>`<div class="parte"><span class="num">${i+1}</span><div style="flex:1"><b style="font-size:13.5px">${esc(p.titulo)}</b><div style="font-size:12px;color:var(--text-muted)">${esc(p.artista)} · tom ${p.tom} · ${esc(p.trecho)}</div></div></div>`).join('')}` : '';
+  return `${status()}${appbar(d.id?(d.formato==='medley'?'Editar medley':'Editar música'):d.formato==='medley'?'Novo medley':'Nova música',d.voltar||'hub')}
+  <div class="conteudo">
+   <div class="cab-musica">${capa(d.titulo,'g',d.formato==='medley')}<div><div style="font-weight:600;margin-bottom:6px">Capa</div>${origemSelo}<div><button class="btn-link">${ic('photo_camera',17)}Alterar imagem</button></div></div></div>
+   <div class="campo"><label>Título *</label><input class="input" data-campo="titulo" value="${esc(d.titulo)}" placeholder="Ex.: Deus de Promessas"></div>
+   <div class="campo"><label>${d.formato==='medley'?'Intérprete / ministério *':'Artista *'}</label><input class="input" data-campo="artista" value="${esc(d.artista)}" placeholder="Ex.: Toque no Altar"></div>
+   <div class="campo"><label>Observações gerais</label><textarea class="input" data-campo="obs" placeholder="Ex.: entrar direto no refrão na 2ª vez">${esc(d.obs||'')}</textarea></div>
+   ${partes}
+   <div class="secao"><h2>Versões<span class="n">${d.versoes.length}</span></h2><button class="btn-link" data-a="addVersao">${ic('add',18)}Adicionar</button></div>
+   ${d.versoes.map(cardVersao).join('')}
+  </div>
+  <div class="barra-fixa"><button class="btn btn-pri cheio" data-a="salvar" ${d.titulo&&d.artista?'':'disabled'}>${ic('check')}Salvar</button></div>`;
+},
+medley(){
+  const M=S.medley, t=norm(M.busca);
+  const opcoes = S.biblioteca.filter(m=>m.formato==='musica' && (!t||norm(m.titulo+' '+m.artista).includes(t)));
+  const titulo = tituloMedley(M.partes);
+  return `${status()}${appbar('Criar medley','hub')}
+  <div class="conteudo">
+   <div class="aviso">${ic('info')}<span>O medley vira uma música da biblioteca: entra no repertório, na escala e na confirmação como qualquer outra.</span></div>
+   <div class="secao"><h2>Ordem das partes<span class="n">${M.partes.length}</span></h2><span class="selo">sem limite</span></div>
+   ${M.partes.length?M.partes.map((p,i)=>`<div class="parte"><span class="num">${i+1}</span><div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(p.titulo)}</b><div style="display:flex;gap:6px;margin-top:6px"><select data-parte-tom="${i}">${TONS.map(x=>`<option ${x===p.tom?'selected':''}>${x}</option>`).join('')}</select><select data-parte-trecho="${i}">${['Completa','Só refrão','Refrão + ponte','Até o 1º refrão','Só a ponte','Final'].map(x=>`<option ${x===p.trecho?'selected':''}>${x}</option>`).join('')}</select></div></div><button class="icon-btn sm" data-a="subir" data-i="${i}" title="Subir" ${i===0?'disabled':''}>${ic('arrow_upward',18)}</button><button class="icon-btn sm" data-a="descer" data-i="${i}" title="Descer" ${i===M.partes.length-1?'disabled':''}>${ic('arrow_downward',18)}</button><button class="icon-btn sm" data-a="tirar" data-i="${i}" title="Remover">${ic('close',18)}</button></div>`).join(''):`<div class="vazio" style="padding:14px"><b>Adicione 2 ou mais músicas abaixo</b>Não há limite de partes, e a mesma música pode voltar (ex.: retomar o refrão da 1ª no final).</div>`}
+   ${M.partes.length>=2?`<div class="aviso">${ic('route')}<span>Sequência de tons: <b>${M.partes.map(p=>p.tom).join(' → ')}</b></span></div><div class="campo"><label>Título sugerido (dá para mudar no próximo passo)</label><input class="input" value="${esc(titulo)}" readonly></div>`:''}
+   ${M.partes.some((p,i)=>i&&p.tom!==M.partes[i-1].tom)?`<div class="aviso warn">${ic('swap_vert')}<span>Há mudança de tom entre as partes. Ela aparece na cifra e no repertório.</span></div>`:''}
+   <div class="secao"><h2>Músicas da biblioteca</h2></div>
+   <input class="input" data-campo-medley="busca" value="${esc(M.busca)}" placeholder="Filtrar a biblioteca">
+   ${opcoes.map(m=>{const n=M.partes.filter(p=>p.id===m.id).length;return `<button class="linha" data-a="togglePart" data-id="${m.id}" title="Adicionar ao medley">${capa(m.titulo)}<div class="tx"><b>${esc(m.titulo)}</b><span>${esc(m.artista)}${n?` · no medley ${n}×`:''}</span></div><span class="tom">${principal(m).tom}</span><span class="check ${n?'on':''}">${ic('add')}</span></button>`}).join('')}
+   ${opcao('data-a="buscarParaMedley"','travel_explore','Não está na biblioteca?','Buscar no catálogo gospel e voltar')}
+  </div>
+  <div class="barra-fixa"><button class="btn btn-pri cheio" data-a="continuarMedley" ${M.partes.length>=2?'':'disabled'}>${M.partes.length>=2?`Continuar com ${M.partes.length} partes`:'Continuar'}${ic('arrow_forward')}</button></div>`;
+},
+importar(){
+  const I=S.importacao;
+  return `${status()}${appbar('Importar músicas','hub')}
+  <div class="conteudo">
+   <div class="card">
+    <div class="passo"><span class="n">1</span><div><p>Baixe o modelo. As músicas do modelo são só exemplos.</p><button class="btn sm btn-sec" style="margin-top:8px">${ic('download')}Baixar modelo (.xlsx)</button></div></div>
+    <div class="passo"><span class="n">2</span><p>Preencha <b>titulo</b> e <b>artista</b> (obrigatórios). Para <b>outra versão</b>, repita título e artista em uma nova linha com a coluna <b>versao</b>. Para <b>medley</b>, preencha <b>partes</b> com quantas músicas quiser, separadas por “;” (ex.: “Bondade de Deus; Jeová Jireh; Deus de Promessas”).</p></div>
+    <div class="passo"><span class="n">3</span><div><p>Envie a planilha. Primeiro mostramos uma <b>simulação</b>, e nada é salvo até você confirmar.</p><button class="btn sm btn-pri" style="margin-top:8px" data-a="simular">${ic('upload_file')}Escolher arquivo</button></div></div>
+   </div>
+   <div class="opcao" style="cursor:default"><span class="ic">${ic('auto_fix_high')}</span><div style="flex:1"><b>Completar pelo catálogo gospel</b><small>Preenche capa, duração e links em branco</small></div><span class="selo">ligado</span></div>
+   ${I?`<div class="secao"><h2>Simulação · musicas-igreja.xlsx</h2></div>
+   <div class="rel"><div><b style="color:var(--ok)">${I.ok}</b><small>prontas</small></div><div><b style="color:var(--warn)">${I.dup}</b><small>já existem</small></div><div><b style="color:var(--danger)">${I.erro}</b><small>com erro</small></div></div>
+   <div class="aviso warn">${ic('error_outline')}<span><b>Linha 9:</b> artista em branco.<br><b>Linha 14:</b> tom “H” inválido.<br><b>Linhas 4 e 11:</b> já estão na biblioteca e serão ignoradas.</span></div>
+   ${I.feito?`<div class="aviso ok">${ic('check_circle')}<span>18 músicas importadas (3 com versões extras e 1 medley).</span></div>`:''}`:''}
+  </div>
+  ${I&&!I.feito?`<div class="barra-fixa"><button class="btn btn-pri cheio" data-a="confirmarImport">${ic('check')}Importar ${I.ok} músicas</button></div>`:''}`;
+},
+repertorio(){
+  const itens = S.biblioteca.slice(0,4).concat(S.biblioteca.filter(m=>m.formato==='medley'));
+  return `${status()}${appbar('Nova escala','lista','Passo 2 · Músicas')}
+  <div class="conteudo">
+   <div class="aviso">${ic('info')}<span>Quando a música tem mais de uma versão, o ministro escolhe a versão daquele culto. O tom e os links seguem a versão.</span></div>
+   ${itens.map(m=>{const sel=S.repVersao[m.id]??Math.max(0,m.versoes.findIndex(v=>v.principal));const v=m.versoes[sel]||m.versoes[0];return `<div class="parte" style="align-items:flex-start">${capa(m.titulo,'',m.formato==='medley')}<div style="flex:1;min-width:0"><b style="font-size:14px">${esc(m.titulo)}</b><div style="font-size:12px;color:var(--text-muted)">${esc(m.artista)} · Tom ${v.tom||'—'}${m.formato==='medley'?' · '+m.partes.map(p=>p.tom).join(' → '):''}</div>${m.versoes.length>1?`<div class="chips" style="margin-top:8px">${m.versoes.map((x,i)=>`<button class="chip ${i===sel?'on':''}" data-a="repVersao" data-id="${m.id}" data-i="${i}">${esc(x.nome)} · ${x.tom||'—'}</button>`).join('')}</div>`:''}</div></div>`}).join('')}
+  </div>`;
+},
+curadoria(){
+  const artistas=[...new Set(DEEZER.map(f=>f.artista))];
+  const revisar=artistas.filter(a=>!DEEZER.some(f=>f.artista===a&&f.genero===GOSPEL)&&DEEZER.some(f=>f.artista===a&&f.itunes&&RELIGIOSO_ITUNES.includes(f.itunes.toLowerCase())));
+  const linha=a=>{const b=S.bloqueados.includes(a),c=S.confiaveis.includes(a);return `<div class="tag-art">${capa(a,'p')}<div style="flex:1"><b style="font-size:13.5px">${esc(a)}</b><div style="font-size:11.5px;color:var(--text-muted)">${b?'Bloqueado: nunca aparece':c?'Confiável: aparece mesmo sem gênero':revisar.includes(a)?'Passou pelo desempate do iTunes':'Automático (pelo gênero)'}</div></div><button class="chip ${c?'on':''}" data-a="confiar" data-art="${esc(a)}" title="Confiar">${ic('verified',16)}</button><button class="chip ${b?'on':''}" data-a="bloquear" data-art="${esc(a)}" title="Bloquear">${ic('block',16)}</button></div>`};
+  const gospel=artistas.filter(a=>DEEZER.some(f=>f.artista===a&&f.genero===GOSPEL));
+  return `${status()}${appbar('Curadoria musical','lista','Somente ADM')}
+  <div class="conteudo">
+   <div class="aviso">${ic('shield')}<span>A lista vale para todas as igrejas. Bloquear tira o artista da busca e das sugestões na hora.</span></div>
+   <div class="secao"><h2>Para revisar<span class="n">${revisar.length}</span></h2><span class="selo warn">sem gênero gospel</span></div>${revisar.map(linha).join('')}
+   <div class="secao"><h2>Artistas vistos na busca</h2></div>${gospel.filter(a=>!revisar.includes(a)).map(linha).join('')}
+  </div>`;
+},
+};
+
+// ───────────── Notas por tela ─────────────
+const NOTAS = {
+lista:()=>`<h2>Biblioteca</h2><ul><li><b>Capas</b> ajudam a reconhecer a música na hora (vêm do Deezer ou de upload).</li><li>Abas <b>Músicas · Medleys · Artistas</b>, como nas referências.</li><li>O <b>tom</b> à direita é o da versão principal.</li><li>O botão <b>Adicionar</b> abre o hub com as 4 formas de cadastro.</li></ul><h4>Roteiro sugerido para o conselho</h4><ul><li>Adicionar → busque <b>evidencias</b> (nada secular aparece).</li><li>Busque <b>jeova jireh</b> e veja o painel “por que apareceu”.</li><li>Adicione “Escape” pelas sugestões e crie uma versão Acústico.</li><li>Crie um medley com <b>quantas músicas quiser</b> (ex.: Bondade de Deus + Jeová Jireh + Deus de Promessas + Tua Graça Me Basta, voltando ao refrão da 1ª no final).</li><li>Veja o medley e as versões em “Escolher versão na escala”.</li></ul>`,
+hub:()=>`<h2>Hub “Adicionar música”</h2><ul><li>A <b>busca</b> é a ação principal: um campo, sem formulário.</li><li><b>Em alta no gospel</b> vem do <code>chart/186</code> do Deezer (ranking gospel BR) e esconde o que já está na biblioteca.</li><li>Medley, manual e importação ficam como alternativas.</li><li>Atribuição obrigatória do Deezer e do GetSongBPM no rodapé.</li></ul><h4>Experimente</h4><ul><li><b>evidencias</b>: o filtro bloqueia música secular.</li><li><b>jeova jireh</b>: desempate pelo iTunes.</li><li><b>sonda-me</b>: música católica (permitida; o ADM pode bloquear).</li></ul>`,
+resultados:()=>{const r=buscar(S.q);return `<h2>Filtro anti-secular</h2><ul><li>Roda <b>só no servidor</b> e na dúvida esconde (<i>fail closed</i>).</li><li>Ordem: bloqueado → gênero 186 → artista confiável → iTunes → oculta.</li><li>A biblioteca aparece primeiro para evitar duplicadas.</li></ul><h4>Por que cada resultado apareceu ou sumiu</h4><table class="trace">${r.trace.map(x=>`<tr><td class="s ${x.ok?'ok':'no'}">${x.ok?'✔':'✖'}</td><td><b>${esc(x.f.titulo)}</b><br>${esc(x.f.artista)}</td><td>${esc(x.motivo)}</td></tr>`).join('')||'<tr><td>Sem resultados externos</td></tr>'}</table>`},
+cadastro:()=>`<h2>Revisar e salvar</h2><ul><li>Mesmo formulário para <b>Deezer, manual e medley</b>; só muda o que já vem preenchido.</li><li><b>Versões</b>: Original, Acústico, tom da cantora… cada uma com tom M/F, BPM, duração, momento do culto e links.</li><li>BPM e tom do GetSongBPM chegam com o selo <b>“confira”</b>, porque o tom da igreja muitas vezes é outro.</li><li>Para não quebrar as telas atuais, os campos antigos da música (<code>tom</code>, <code>bpm</code>, links) <b>espelham a versão principal</b>.</li><li>Se o mesmo id do Deezer já existir, a API responde 409 e o app abre a música existente.</li></ul>${S.ultimoPayload?`<h4>Último payload enviado</h4><pre>${esc(JSON.stringify(S.ultimoPayload,null,2))}</pre>`:''}`,
+medley:()=>`<h2>Medley</h2><ul><li>As partes são <b>músicas da biblioteca</b>, então cifra, links e histórico de uso são reaproveitados.</li><li>Cada parte tem <b>tom</b> e <b>trecho</b> (completa, só refrão…).</li><li><b>Sem limite de partes</b>: 2, 5, 10… Cada toque em uma música adiciona mais uma parte, e a mesma música pode voltar (ex.: retomar o refrão da 1ª no final).</li><li>Reordenar com ↑ ↓ e ver a sequência de tons antes de salvar.</li><li>Título sugerido: “A + B + C…”, editável. O intérprete é a cantora ou o ministério (funciona como música autoral).</li><li>Não existe medley dentro de medley, e uma música usada em medley não pode ser apagada.</li></ul>`,
+importar:()=>`<h2>Importação</h2><ul><li>Fluxo das referências, com uma <b>simulação antes</b> de gravar.</li><li>Uma linha por versão, a coluna <code>partes</code> cria medley e <code>referencias</code> segue o padrão <code>[descrição](url);…</code>.</li><li>Duplicadas (mesmo título + artista normalizados, ou mesmo id do Deezer) são ignoradas.</li><li>O autopreenchimento usa o mesmo filtro gospel. Se a música não passar, ela entra só com os dados da planilha.</li></ul>`,
+repertorio:()=>`<h2>Versão no repertório</h2><ul><li>Novo campo <code>RepertorioMusica.versaoId</code> (opcional).</li><li>Prioridade do tom: <b>tom do culto</b> (<code>tomOverride</code>) &gt; versão &gt; música.</li><li>Música com uma versão só não mostra chips, então nada muda para quem não usa versões.</li><li>Medley mostra a sequência de tons das partes.</li></ul>`,
+curadoria:()=>`<h2>Curadoria (ADM)</h2><ul><li><b>Bloquear</b>: remove o artista da busca e das sugestões mesmo com gênero 186. Exemplo: álbum secular marcado errado como gospel.</li><li><b>Confiar</b>: mostra o artista mesmo quando o álbum vem sem gênero (-1).</li><li>“Para revisar” lista artistas que só passaram pelo desempate do iTunes.</li></ul><h4>Teste</h4><ul><li>Bloqueie “Padre Marcelo Rossi” e busque “sonda-me”.</li><li>Bloqueie “Silas Magalhães” e busque “jeova jireh”.</li></ul>`,
+};
+
+const NAV = [
+ ['Biblioteca',[['lista','library_music','Lista de músicas']]],
+ ['Adicionar',[['hub','add_circle','Hub “Adicionar música”'],['resultados:bondade de deus','travel_explore','Buscar “bondade de deus”'],['resultados:evidencias','block','Buscar “evidências” (secular)'],['resultados:jeova jireh','rule','Buscar “jeová jireh” (desempate)'],['escolher:dz22','fact_check','Revisar música do Deezer'],['manual','edit_note','Cadastro manual']]],
+ ['Medley',[['medley','merge_type','Criar medley']]],
+ ['Importação',[['importar','upload_file','Importar planilha']]],
+ ['Uso no culto',[['repertorio','queue_music','Escolher versão na escala']]],
+ ['Administração',[['curadoria','shield','Curadoria de artistas']]],
+];
+
+// ───────────── Ações ─────────────
+function ir(t){S.tela=t;S.sheet=null;if(t!=='resultados'&&t!=='cadastro')S.voltarBusca=null;render();document.querySelector('.conteudo')?.scrollTo(0,0)}
+function tituloMedley(P){return [...new Set(P.map(p=>p.titulo.replace(/\s*\(.*?\)/g,'')))].join(' + ')}
+function toast(msg){S.toast=msg;render();setTimeout(()=>{S.toast=null;render()},2200)}
+function escolher(id){
+  const f=DEEZER.find(x=>x.id===id), sug=GETSONGBPM[id];
+  S.rascunho={origem:'deezer',externoId:id,formato:'musica',titulo:f.titulo,artista:f.artista,obs:'',voltar:S.tela==='resultados'?'resultados':'hub',
+    versoes:[novaVersao({tom:sug?.tom||'',bpm:sug?.bpm||'',dur:mmss(f.dur),sp:true,yt:true,cifra:true,letra:true,sugerido:!!sug})]};
+  ir('cadastro');
+}
+const A = {
+ tema(){const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'},
+ reiniciar(){S=estadoInicial();render()},
+ buscarRapido(el){S.q=el.dataset.q;ir('resultados')},
+ escolher(el){escolher(el.dataset.id)},
+ abrir(el){const m=S.biblioteca.find(x=>x.id==el.dataset.id);S.rascunho=JSON.parse(JSON.stringify({...m,voltar:S.tela,obs:m.obs||''}));ir('cadastro')},
+ manual(){const r=S.tela==='resultados';S.rascunho={origem:'manual',formato:'musica',titulo:r?S.q.replace(/(^|\s)\S/g,c=>c.toUpperCase()):'',artista:'',obs:'',voltar:r?'resultados':'hub',versoes:[novaVersao()]};ir('cadastro')},
+ addVersao(){S.rascunho.versoes.push(novaVersao({nome:'Nova versão',principal:false}));S.sheet={i:S.rascunho.versoes.length-1};render()},
+ clonar(el){const v=S.rascunho.versoes[+el.dataset.i];S.rascunho.versoes.push({...JSON.parse(JSON.stringify(v)),nome:v.nome+' (cópia)',principal:false,sugerido:false});render()},
+ editarVersao(el){S.sheet={i:+el.dataset.i};render()},
+ fecharSheet(){S.sheet=null;render()},
+ tipo(el){const v=S.rascunho.versoes[S.sheet.i],t=el.dataset.t;v.tipos=v.tipos.includes(t)?v.tipos.filter(x=>x!==t):[...v.tipos,t];render()},
+ link(el){const v=S.rascunho.versoes[S.sheet.i];v[el.dataset.l]=!v[el.dataset.l];render()},
+ tornarPrincipal(){S.rascunho.versoes.forEach((v,i)=>v.principal=i===S.sheet.i);render()},
+ removerVersao(){const vs=S.rascunho.versoes;if(vs.length<2)return;const era=vs[S.sheet.i].principal;vs.splice(S.sheet.i,1);if(era)vs[0].principal=true;S.sheet=null;render()},
+ salvar(){
+  const d=S.rascunho;
+  const payload={titulo:d.titulo,artista:d.artista,formato:d.formato,origem:d.origem,...(d.externoId&&{externoId:d.externoId}),observacoes:d.obs,
+   versoes:d.versoes.map(v=>({nome:v.nome,principal:v.principal,tom:v.tom,tomFeminino:v.tomF,bpm:+v.bpm||0,duracao:v.dur,tipos:v.tipos})),
+   ...(d.formato==='medley'&&{partes:d.partes.map((p,i)=>({musicaId:p.id,ordem:i+1,tom:p.tom,trecho:p.trecho}))})};
+  S.ultimoPayload={[d.id?`PUT /musicas/${d.id}`:'POST /musicas']:payload};
+  const {voltar,...dados}=d;
+  let salvo;
+  if(d.id){const i=S.biblioteca.findIndex(m=>m.id===d.id);S.biblioteca[i]=salvo={...S.biblioteca[i],...dados}}
+  else S.biblioteca.push(salvo={...dados,id:Date.now()});
+  if(d.formato==='medley'){S.medley={partes:[],interprete:S.medley.interprete,busca:''};S.aba='medleys'}else S.aba='musicas';
+  if(S.voltarBusca==='medley'&&d.formato==='musica'){A.togglePart({dataset:{id:salvo.id}});S.tela='medley';S.voltarBusca=null;toast('Música salva e incluída no medley');return}
+  S.tela='lista';toast(d.formato==='medley'?'Medley salvo na biblioteca':'Música salva na biblioteca');
+ },
+ togglePart(el){const m=S.biblioteca.find(x=>x.id==el.dataset.id),P=S.medley.partes,repete=P.some(p=>p.id===m.id);P.push({id:m.id,titulo:m.titulo,artista:m.artista,tom:principal(m).tom||'C',trecho:repete?'Só refrão':'Completa'});render();toast(`“${m.titulo}” entrou como parte ${P.length}`)},
+ subir(el){const i=+el.dataset.i,P=S.medley.partes;[P[i-1],P[i]]=[P[i],P[i-1]];render()},
+ descer(el){const i=+el.dataset.i,P=S.medley.partes;[P[i+1],P[i]]=[P[i],P[i+1]];render()},
+ tirar(el){S.medley.partes.splice(+el.dataset.i,1);render()},
+ buscarParaMedley(){S.q='galileu';S.tela='resultados';S.voltarBusca='medley';render()},
+ continuarMedley(){const P=S.medley.partes;S.rascunho={origem:'manual',formato:'medley',titulo:tituloMedley(P),artista:S.medley.interprete,obs:'',partes:JSON.parse(JSON.stringify(P)),voltar:'medley',versoes:[novaVersao({tom:P[0].tom,tomF:P[0].tom})]};ir('cadastro')},
+ simular(){S.importacao={ok:18,dup:2,erro:2};render()},
+ confirmarImport(){S.importacao.feito=true;render()},
+ repVersao(el){S.repVersao[el.dataset.id]=+el.dataset.i;render()},
+ confiar(el){const a=el.dataset.art;S.confiaveis=S.confiaveis.includes(a)?S.confiaveis.filter(x=>x!==a):[...S.confiaveis,a];S.bloqueados=S.bloqueados.filter(x=>x!==a);render()},
+ bloquear(el){const a=el.dataset.art;S.bloqueados=S.bloqueados.includes(a)?S.bloqueados.filter(x=>x!==a):[...S.bloqueados,a];S.confiaveis=S.confiaveis.filter(x=>x!==a);render()},
+};
+
+function sheetVersao(){
+  const v=S.rascunho.versoes[S.sheet.i];
+  const opt=(sel)=>`<option value="">—</option>`+TONS.map(t=>`<option ${t===sel?'selected':''}>${t}</option>`).join('');
+  return `<div class="sheet-fundo" data-a="fecharSheet"></div><div class="sheet"><div class="alca"></div>
+   <div style="display:flex;align-items:center"><h2 style="font-size:18px;flex:1">Versão</h2><button class="icon-btn" data-a="fecharSheet">${ic('close')}</button></div>
+   <div class="campo"><label>Nome da versão</label><input class="input" data-v="nome" value="${esc(v.nome)}" placeholder="Original, Acústico, Tom da Larissa…"></div>
+   <div class="grid2"><div class="campo"><label>Tom masculino</label><select class="sel" data-v="tom">${opt(v.tom)}</select></div><div class="campo"><label>Tom feminino</label><select class="sel" data-v="tomF">${opt(v.tomF)}</select></div>
+   <div class="campo"><label>BPM</label><input class="input" data-v="bpm" value="${esc(v.bpm)}" inputmode="numeric"></div><div class="campo"><label>Duração</label><input class="input" data-v="dur" value="${esc(v.dur)}" placeholder="mm:ss"></div></div>
+   ${v.sugerido?`<div class="aviso warn">${ic('tips_and_updates')}<span>BPM e tom sugeridos pelo GetSongBPM com base na gravação original. Confira com o ministro.</span></div>`:''}
+   <div class="campo"><label>Momento do culto</label><div class="chips">${TIPOS.map(([k,l])=>`<button class="chip ${v.tipos.includes(k)?'on':''}" data-a="tipo" data-t="${k}">${l}</button>`).join('')}</div></div>
+   <div class="campo"><label>Referências</label><div class="chips">${[['yt','smart_display','YouTube'],['sp','headphones','Spotify/Deezer'],['cifra','queue_music','Cifra'],['letra','text_snippet','Letra']].map(([k,i,l])=>`<button class="chip ${v[k]?'on':''}" data-a="link" data-l="${k}">${ic(i,16)}${l}</button>`).join('')}</div></div>
+   <div style="display:flex;gap:8px;margin-top:18px">${v.principal?'':'<button class="btn sm btn-sec" data-a="tornarPrincipal">Tornar principal</button>'}${S.rascunho.versoes.length>1?'<button class="btn sm btn-sec" data-a="removerVersao" style="color:var(--danger)">Remover</button>':''}<span class="spacer"></span><button class="btn sm btn-pri" data-a="fecharSheet">Concluir</button></div>
+  </div>`;
+}
+
+// ───────────── Render ─────────────
+function render(){
+  const phone=document.getElementById('phone');
+  const scroll=phone.querySelector('.conteudo')?.scrollTop||0;
+  phone.innerHTML=TELAS[S.tela]()+(S.sheet?sheetVersao():'')+(S.toast?`<div class="toast">${ic('check_circle')}${esc(S.toast)}</div>`:'');
+  const c=phone.querySelector('.conteudo'); if(c) c.scrollTop=scroll;
+  document.getElementById('notas').innerHTML=(NOTAS[S.tela]||(()=>''))();
+  document.getElementById('nav').innerHTML=NAV.map(([g,itens])=>`<div class="nav-grupo"><h3>${g}</h3>${itens.map(([k,i,l])=>{const [t,arg]=k.split(':');const on=t==='resultados'?(S.tela==='resultados'&&S.q===arg):(t===S.tela&&!['escolher','manual'].includes(t));return `<button class="nav-item ${on?'on':''}" data-nav="${k}">${ic(i)}${l}</button>`}).join('')}</div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const nav=e.target.closest('[data-nav]');
+  if(nav){const [t,arg]=nav.dataset.nav.split(':');S.voltarBusca=null;if(t==='resultados'){S.q=arg;ir('resultados')}else if(t==='escolher'){S.tela='hub';escolher(arg)}else if(t==='manual'){S.tela='hub';A.manual()}else ir(t);return}
+  const irEl=e.target.closest('[data-ir]');if(irEl){ir(irEl.dataset.ir);return}
+  const aba=e.target.closest('[data-aba]');if(aba){S.aba=aba.dataset.aba;render();return}
+  const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){e.preventDefault();A[a.dataset.a](a)}
+});
+document.addEventListener('submit',e=>{if(e.target.dataset.form==='busca'){e.preventDefault();S.q=String(new FormData(e.target).get('q')||'');S.tela='resultados';render()}});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.campo){S.rascunho[t.dataset.campo]=t.value;const b=document.querySelector('[data-a="salvar"]');if(b)b.disabled=!(S.rascunho.titulo&&S.rascunho.artista)}
+  if(t.dataset.v&&t.tagName==='INPUT'){S.rascunho.versoes[S.sheet.i][t.dataset.v]=t.value}
+  if(t.dataset.campoMedley){S.medley.busca=t.value;const pos=t.selectionStart;render();const n=document.querySelector('[data-campo-medley]');n.focus();n.setSelectionRange(pos,pos)}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.v){S.rascunho.versoes[S.sheet.i][t.dataset.v]=t.value;if(t.tagName==='SELECT')render()}
+  if(t.dataset.parteTom!==undefined){S.medley.partes[+t.dataset.parteTom].tom=t.value;render()}
+  if(t.dataset.parteTrecho!==undefined){S.medley.partes[+t.dataset.parteTrecho].trecho=t.value}
+});
+render();
+</script>
+</body>
+</html>
