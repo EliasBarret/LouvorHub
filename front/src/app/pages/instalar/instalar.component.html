@@ -118,6 +118,16 @@
       }
     }
 
+    <button type="button" class="btn-secondary btn-compartilhar" (click)="compartilhar()">
+      <span class="material-icons-outlined">{{ conviteCopiado() ? 'check' : 'share' }}</span>
+      {{ conviteCopiado() ? 'Convite copiado' : 'Compartilhar convite' }}
+    </button>
+    @if (erroCompartilhamento()) {
+      <p class="mensagem-compartilhamento" role="alert">
+        Não foi possível compartilhar. Verifique as permissões do navegador e tente novamente.
+      </p>
+    }
+
     @if (!pwa.emModoApp()) {
       <a class="link-continuar" routerLink="/">Continuar no navegador</a>
     }

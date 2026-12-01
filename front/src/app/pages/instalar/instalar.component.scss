@@ -192,6 +192,18 @@
   font-weight: 600;
 }
 
+.btn-compartilhar {
+  width: 100%;
+}
+
+.mensagem-compartilhamento {
+  margin-top: -16px;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--status-danger);
+}
+
 // Estados (já instalado / navegador interno)
 .estado {
   display: flex;
