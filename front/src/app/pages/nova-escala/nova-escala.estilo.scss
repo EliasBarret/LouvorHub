@@ -265,7 +265,7 @@ button.ne-linha:hover { background: var(--accent-beige-light); }
   .ne-folha { width: 560px; max-height: 86vh; border-radius: 22px; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 768px) {
   .ne-grid2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 

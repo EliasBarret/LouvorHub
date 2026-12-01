@@ -1,4 +1,5 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PwaUpdateBannerComponent } from './layout/pwa-update-banner/pwa-update-banner.component';
 import { PwaInstallService } from './services/pwa-install.service';
@@ -11,6 +12,7 @@ import { PwaInstallService } from './services/pwa-install.service';
 })
 export class AppComponent {
   title = 'RecPlay';
+  private readonly document = inject(DOCUMENT);
   private readonly pwa = inject(PwaInstallService);
   private readonly celular = this.pwa.plataforma !== 'desktop'
     && Math.min(screen.width, screen.height) <= 600;
@@ -19,6 +21,17 @@ export class AppComponent {
   readonly appNoCelular = computed(() => this.celular && this.pwa.emModoApp());
   readonly appNoIphone = computed(() => this.appNoCelular() && this.pwa.plataforma === 'ios');
   readonly pedirOrientacaoVertical = computed(() => this.appNoCelular() && this.paisagem());
+
+  constructor() {
+    effect(() => {
+      const viewport = this.document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+      if (viewport) {
+        viewport.content = this.appNoCelular()
+          ? 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'
+          : 'width=device-width, initial-scale=1';
+      }
+    });
+  }
 
   @HostListener('window:orientationchange')
   @HostListener('window:resize')

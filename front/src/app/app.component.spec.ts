@@ -8,6 +8,7 @@ import { PwaUpdateService } from './services/pwa-update.service';
 describe('AppComponent em celulares', () => {
   const emModoApp = signal(true);
   let orientacaoOriginal: PropertyDescriptor | undefined;
+  let viewportContentOriginal: string | null;
   let larguraTela: jasmine.Spy;
 
   function definirOrientacao(orientacao: number): void {
@@ -17,6 +18,7 @@ describe('AppComponent em celulares', () => {
 
   beforeEach(() => {
     orientacaoOriginal = Object.getOwnPropertyDescriptor(window, 'orientation');
+    viewportContentOriginal = document.querySelector('meta[name="viewport"]')?.getAttribute('content') ?? null;
     definirOrientacao(0);
     larguraTela = spyOnProperty(screen, 'width', 'get').and.returnValue(390);
     spyOnProperty(screen, 'height', 'get').and.returnValue(844);
@@ -32,6 +34,12 @@ describe('AppComponent em celulares', () => {
   });
 
   afterEach(() => {
+    const viewport = document.querySelector('meta[name="viewport"]');
+    if (viewportContentOriginal === null) {
+      viewport?.remove();
+    } else {
+      viewport?.setAttribute('content', viewportContentOriginal);
+    }
     if (orientacaoOriginal) {
       Object.defineProperty(window, 'orientation', orientacaoOriginal);
     } else {
@@ -73,6 +81,7 @@ describe('AppComponent em celulares', () => {
   it('impede o gesto de zoom apenas no app instalado', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
+    expect(document.querySelector('meta[name="viewport"]')?.getAttribute('content')).toContain('maximum-scale=1');
     const gesto = new Event('gesturestart', { cancelable: true });
     document.dispatchEvent(gesto);
     expect(gesto.defaultPrevented).toBeTrue();
@@ -86,6 +95,7 @@ describe('AppComponent em celulares', () => {
     const gesto = new Event('gesturestart', { cancelable: true });
     document.dispatchEvent(gesto);
     expect(gesto.defaultPrevented).toBeFalse();
+    expect(document.querySelector('meta[name="viewport"]')?.getAttribute('content')).not.toContain('user-scalable=no');
     expect(fixture.nativeElement.querySelector('.orientacao-aviso')).toBeNull();
   });
 
@@ -94,15 +104,19 @@ describe('AppComponent em celulares', () => {
     fixture.detectChanges();
     const shell = fixture.nativeElement.querySelector('.app-shell') as HTMLElement;
     const campo = document.createElement('input');
+    const seletor = document.createElement('select');
     shell.appendChild(campo);
+    shell.appendChild(seletor);
     document.body.appendChild(fixture.nativeElement);
 
     expect(getComputedStyle(campo).fontSize).toBe('16px');
+    expect(getComputedStyle(seletor).fontSize).toBe('16px');
     expect(getComputedStyle(campo).touchAction).toBe('pan-x pan-y');
 
     emModoApp.set(false);
     fixture.detectChanges();
     expect(getComputedStyle(campo).fontSize).toBe('16px');
+    expect(getComputedStyle(seletor).fontSize).toBe('16px');
     expect(getComputedStyle(campo).touchAction).toBe('auto');
     fixture.nativeElement.remove();
   });

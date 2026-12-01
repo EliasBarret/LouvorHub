@@ -597,13 +597,27 @@ select.form-control {
     font-size: 22px;
   }
 
+  .form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .form-group {
+    width: 100%;
+    min-width: 0;
+  }
+
   .form-card {
     padding: 16px;
   }
 
   .form-group {
-    &.col-2 { flex: 1 1 100%; min-width: 0; }
-    &.col-3 { flex: 1 1 100%; min-width: 0; }
+    &.col-2,
+    &.col-3 {
+      flex: none;
+      min-width: 0;
+    }
   }
 
   .form-actions {
