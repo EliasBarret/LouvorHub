@@ -41,18 +41,24 @@
           {{ repertorio.horario }}
         </span>
       }
-      @if (usuarioLogado && usuarioLogado.perfil !== 'Sonoplasta') {
-        <button class="btn-confirmacoes" (click)="goToConfirmacoes()" title="Ver status de confirmações dos músicos">
-          <span class="material-icons-outlined">fact_check</span>
-          <span class="btn-label">Ver Confirmações</span>
+      <div class="detail-acoes">
+        <button class="btn-compartilhar" (click)="compartilharAberto = true" title="Compartilhar escala">
+          <span class="material-icons-outlined">share</span>
+          <span class="btn-label">Compartilhar</span>
         </button>
-      }
-      @if (podeEditar()) {
-        <button class="btn-editar" (click)="goToEditar()" title="Editar repertório">
-          <span class="material-icons-outlined">edit</span>
-          <span class="btn-label">Editar</span>
-        </button>
-      }
+        @if (usuarioLogado && usuarioLogado.perfil !== 'Sonoplasta') {
+          <button class="btn-confirmacoes" (click)="goToConfirmacoes()" title="Ver status de confirmações dos músicos">
+            <span class="material-icons-outlined">fact_check</span>
+            <span class="btn-label">Ver Confirmações</span>
+          </button>
+        }
+        @if (podeEditar()) {
+          <button class="btn-editar" (click)="goToEditar()" title="Editar repertório">
+            <span class="material-icons-outlined">edit</span>
+            <span class="btn-label">Editar</span>
+          </button>
+        }
+      </div>
     </div>
 
     @if (sonoplastas.length > 0) {
@@ -305,5 +311,9 @@
         </div>
       }
     </div>
+
+    @if (compartilharAberto) {
+      <app-compartilhar-escala [repertorio]="repertorio" (fechar)="compartilharAberto = false" />
+    }
   }
 </div>

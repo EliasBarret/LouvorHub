@@ -6,10 +6,11 @@ import { MockApiService } from '../../services/mock-api.service';
 import { EscalacaoService } from '../../services/escalacao.service';
 import { DetalheEscalacao, Repertorio, Tag, Usuario } from '../../models';
 import { getNavigationReturnUrl } from '../../utils/navigation-return';
+import { CompartilharEscalaComponent } from './compartilhar-escala/compartilhar-escala.component';
 
 @Component({
   selector: 'app-repertorio-detail',
-  imports: [CommonModule, TomDisplayPipe],
+  imports: [CommonModule, TomDisplayPipe, CompartilharEscalaComponent],
   templateUrl: './repertorio-detail.component.html',
   styleUrl: './repertorio-detail.component.scss',
 })
@@ -22,6 +23,7 @@ export class RepertorioDetailComponent implements OnInit {
   sonoplastas: Usuario[] = [];
   isLoading = true;
   escalacaoRecolhido = false;
+  compartilharAberto = false;
   openMenuMusicaId: number | null = null;
   private readonly returnUrl: string;
 

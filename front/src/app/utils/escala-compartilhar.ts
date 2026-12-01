@@ -1,0 +1,166 @@
+import { MusicaRepertorio, Repertorio } from '../models';
+
+export type FormatoImagem = 'story' | 'quadrado' | 'vertical';
+export type EstiloImagem = 'classico' | 'cartaz' | 'faixa';
+export type TemaImagem = 'claro' | 'escuro';
+export type ConteudoEscala = 'musicas' | 'tons' | 'roteiro' | 'observacoes';
+
+export interface OpcoesCompartilhamento {
+  formato: FormatoImagem;
+  estilo: EstiloImagem;
+  tema: TemaImagem;
+  incluir: readonly ConteudoEscala[];
+}
+
+export interface MusicaCompartilhada {
+  titulo: string;
+  artista: string;
+  tom: string | null;
+}
+
+export interface BlocoCompartilhado {
+  nome: string | null;
+  descricao: string | null;
+  musicas: MusicaCompartilhada[];
+}
+
+export interface EscalaCompartilhada {
+  nome: string;
+  dataCulto: string;
+  horario: string | null;
+  local: string | null;
+  observacoes: string | null;
+  blocos: BlocoCompartilhado[];
+}
+
+export type ItemRoteiro =
+  | { tipo: 'bloco'; nome: string; descricao: string | null }
+  | { tipo: 'musica'; numero: number; titulo: string; artista: string; tom: string | null };
+
+export interface PartesDataCulto {
+  dia: string;
+  mesAbreviado: string;
+  mesNome: string;
+  diaSemana: string;
+}
+
+export const OPCOES_PADRAO: OpcoesCompartilhamento = {
+  formato: 'story',
+  estilo: 'classico',
+  tema: 'claro',
+  incluir: ['musicas', 'tons'],
+};
+
+export function montarEscalaCompartilhada(repertorio: Repertorio): EscalaCompartilhada {
+  const paraMusica = (musica: MusicaRepertorio): MusicaCompartilhada => ({
+    titulo: musica.titulo,
+    artista: musica.artista,
+    tom: (musica.tomOverride ?? musica.tom) || null,
+  });
+
+  const blocos: BlocoCompartilhado[] = repertorio.blocos?.length
+    ? repertorio.blocos.map(bloco => ({
+        nome: bloco.nome,
+        descricao: bloco.descricao,
+        musicas: bloco.musicas.map(paraMusica),
+      }))
+    : [{ nome: null, descricao: null, musicas: (repertorio.musicas ?? []).map(paraMusica) }];
+
+  return {
+    nome: repertorio.nome,
+    dataCulto: repertorio.dataCulto,
+    horario: repertorio.horario || null,
+    local: repertorio.localCulto || null,
+    observacoes: repertorio.aviso?.trim() || null,
+    blocos,
+  };
+}
+
+export function montarItensRoteiro(
+  escala: EscalaCompartilhada,
+  incluir: readonly ConteudoEscala[],
+): ItemRoteiro[] {
+  const mostrarMusicas = incluir.includes('musicas');
+  const mostrarTons = incluir.includes('tons');
+  const mostrarRoteiro = incluir.includes('roteiro');
+  const itens: ItemRoteiro[] = [];
+  let numero = 0;
+
+  for (const bloco of escala.blocos) {
+    if (mostrarRoteiro && bloco.nome) {
+      itens.push({ tipo: 'bloco', nome: bloco.nome, descricao: bloco.descricao });
+    }
+    if (!mostrarMusicas) continue;
+
+    for (const musica of bloco.musicas) {
+      numero += 1;
+      itens.push({
+        tipo: 'musica',
+        numero,
+        titulo: musica.titulo,
+        artista: musica.artista,
+        tom: mostrarTons ? musica.tom : null,
+      });
+    }
+  }
+
+  return itens;
+}
+
+export function partesDataCulto(dataCulto: string): PartesDataCulto | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dataCulto.trim());
+  if (!match) return null;
+
+  const [, dia, mes, ano] = match;
+  const data = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)));
+  if (Number.isNaN(data.getTime())) return null;
+
+  const diaSemana = data.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'UTC' });
+  return {
+    dia: String(Number(dia)),
+    mesAbreviado: data.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'UTC' }).replace('.', '').toUpperCase(),
+    mesNome: data.toLocaleDateString('pt-BR', { month: 'long', timeZone: 'UTC' }).toUpperCase(),
+    diaSemana: diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1),
+  };
+}
+
+export function textoDataHorario(escala: EscalaCompartilhada): string {
+  return [escala.dataCulto, escala.horario].filter(Boolean).join(' · ');
+}
+
+export function gerarTextoEscala(escala: EscalaCompartilhada, incluir: readonly ConteudoEscala[]): string {
+  const cabecalho = [escala.nome, textoDataHorario(escala)];
+  if (escala.local) cabecalho.push(escala.local);
+
+  const corpo: string[] = [];
+  for (const item of montarItensRoteiro(escala, incluir)) {
+    if (item.tipo === 'bloco') {
+      if (corpo.length) corpo.push('');
+      const nome = item.nome.toUpperCase();
+      corpo.push(item.descricao ? `${nome} — ${item.descricao}` : nome);
+    } else {
+      const artista = item.artista ? ` - ${item.artista}` : '';
+      const tom = item.tom ? ` (Tom: ${item.tom})` : '';
+      corpo.push(`${item.numero}. ${item.titulo}${artista}${tom}`);
+    }
+  }
+
+  const linhas = [...cabecalho];
+  if (corpo.length) linhas.push('', ...corpo);
+  if (incluir.includes('observacoes') && escala.observacoes) {
+    linhas.push('', 'Observações:', escala.observacoes);
+  }
+  return linhas.join('\n');
+}
+
+export function nomeArquivoEscala(escala: EscalaCompartilhada): string {
+  const slug = (texto: string) =>
+    texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+  const data = escala.dataCulto.replace(/\//g, '-');
+  return `escala-${slug(escala.nome) || 'culto'}-${data}.png`;
+}

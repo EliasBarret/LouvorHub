@@ -1,0 +1,171 @@
+<div class="compartilhar-overlay" (click)="fechar.emit()">
+  <section
+    class="compartilhar-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="compartilhar-titulo"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="compartilhar-cabecalho">
+      <button type="button" class="btn-icone" (click)="fechar.emit()" aria-label="Fechar">
+        <span class="material-icons-outlined">arrow_back</span>
+      </button>
+      <h2 id="compartilhar-titulo" class="compartilhar-titulo">Compartilhar escala</h2>
+      <button type="button" class="btn-restaurar" (click)="restaurarPadrao()">Restaurar padrão</button>
+    </header>
+
+    <div class="abas" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="aba() === 'imagem'"
+        [attr.aria-selected]="aba() === 'imagem'"
+        (click)="aba.set('imagem')"
+      >
+        <span class="material-icons-outlined">image</span>
+        Imagem
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="aba"
+        [class.ativa]="aba() === 'texto'"
+        [attr.aria-selected]="aba() === 'texto'"
+        (click)="aba.set('texto')"
+      >
+        <span class="material-icons-outlined">text_fields</span>
+        Texto
+      </button>
+    </div>
+
+    <div class="compartilhar-corpo">
+      <div class="coluna-previa">
+        <div class="palco" [hidden]="aba() !== 'imagem'">
+          <span class="badge-dimensao">{{ dimensoes().largura }} × {{ dimensoes().altura }}</span>
+          <canvas
+            #previewCanvas
+            class="previa-canvas"
+            role="img"
+            aria-label="Pré-visualização da imagem da escala"
+          ></canvas>
+          <p class="nota-resumo">
+            <span class="material-icons-outlined">auto_awesome</span>
+            Listas longas são resumidas automaticamente para manter a arte legível.
+          </p>
+        </div>
+
+        @if (aba() === 'texto') {
+          <pre class="texto-previa">{{ texto() }}</pre>
+        }
+      </div>
+
+      <div class="coluna-opcoes">
+        @if (aba() === 'imagem') {
+          <div class="grupo">
+            <h3 class="grupo-titulo">Formato</h3>
+            <div class="formatos">
+              @for (f of formatos; track f.valor) {
+                <button
+                  type="button"
+                  class="formato"
+                  [class.ativo]="formato() === f.valor"
+                  [attr.aria-pressed]="formato() === f.valor"
+                  (click)="formato.set(f.valor)"
+                >
+                  <span class="formato-proporcao">{{ f.proporcao }}</span>
+                  <strong>{{ f.titulo }}</strong>
+                  <small>{{ f.descricao }}</small>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="grupo">
+            <h3 class="grupo-titulo">Estilo</h3>
+            <div class="estilos">
+              @for (e of estilos; track e.valor) {
+                <button
+                  type="button"
+                  class="estilo"
+                  [class.ativo]="estilo() === e.valor"
+                  [attr.aria-pressed]="estilo() === e.valor"
+                  (click)="estilo.set(e.valor)"
+                >
+                  <span class="miniatura miniatura-{{ e.valor }}" aria-hidden="true"></span>
+                  <span>{{ e.titulo }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="grupo">
+            <h3 class="grupo-titulo">Tema</h3>
+            <div class="segmentado">
+              @for (t of temas; track t.valor) {
+                <button
+                  type="button"
+                  [class.ativo]="tema() === t.valor"
+                  [attr.aria-pressed]="tema() === t.valor"
+                  (click)="tema.set(t.valor)"
+                >
+                  <span class="material-icons-outlined">{{ t.icone }}</span>
+                  {{ t.titulo }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="grupo">
+          <h3 class="grupo-titulo">O que incluir</h3>
+          <p class="grupo-ajuda">Título e data são sempre incluídos.</p>
+          <div class="chips">
+            @for (c of conteudos; track c.valor) {
+              <button
+                type="button"
+                class="chip"
+                [class.ativo]="incluir().includes(c.valor)"
+                [attr.aria-pressed]="incluir().includes(c.valor)"
+                [disabled]="estaDesabilitado(c.valor)"
+                (click)="alternarConteudo(c.valor)"
+              >
+                @if (incluir().includes(c.valor)) {
+                  <span class="material-icons-outlined">check</span>
+                }
+                {{ c.titulo }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="compartilhar-rodape">
+      @if (aviso(); as item) {
+        <p class="aviso {{ item.tipo }}" role="status">{{ item.texto }}</p>
+      }
+      <div class="acoes">
+        @if (aba() === 'imagem') {
+          <button type="button" class="btn-secundario" (click)="salvarImagem()">
+            <span class="material-icons-outlined">download</span>
+            Salvar
+          </button>
+          <button type="button" class="btn-primario" (click)="compartilharImagem()">
+            <span class="material-icons-outlined">share</span>
+            Compartilhar
+          </button>
+        } @else {
+          <button type="button" class="btn-secundario" (click)="copiarTexto()">
+            <span class="material-icons-outlined">content_copy</span>
+            Copiar
+          </button>
+          <button type="button" class="btn-primario" (click)="compartilharTexto()">
+            <span class="material-icons-outlined">share</span>
+            Compartilhar
+          </button>
+        }
+      </div>
+    </footer>
+  </section>
+</div>
