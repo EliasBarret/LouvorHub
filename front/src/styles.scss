@@ -189,6 +189,32 @@ input, textarea, select {
   max-width: 100%;
 }
 
+/*
+ * No iOS, data e hora usam uma aparência nativa que ignora box-sizing e soma os paddings à largura,
+ * estourando o container. Sem ela, esses campos seguem o mesmo layout dos demais.
+ */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+}
+
+/* Sem a aparência nativa, o valor vazio perderia a altura e o iOS centralizaria o texto. */
+input::-webkit-date-and-time-value {
+  min-height: 1.2em;
+  text-align: start;
+}
+
+/* No iPhone instalado, a tela inteira não "estica" ao arrastar: só as áreas de conteúdo rolam. */
+html:has(.app-shell--ios),
+html:has(.app-shell--ios) body {
+  overscroll-behavior: none;
+}
+
 @media (max-width: 768px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
   textarea,

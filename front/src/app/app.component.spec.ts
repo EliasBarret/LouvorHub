@@ -112,12 +112,14 @@ describe('AppComponent em celulares', () => {
     expect(getComputedStyle(campo).fontSize).toBe('16px');
     expect(getComputedStyle(seletor).fontSize).toBe('16px');
     expect(getComputedStyle(campo).touchAction).toBe('pan-x pan-y');
+    expect(getComputedStyle(document.documentElement).overscrollBehaviorY).toBe('none');
 
     emModoApp.set(false);
     fixture.detectChanges();
     expect(getComputedStyle(campo).fontSize).toBe('16px');
     expect(getComputedStyle(seletor).fontSize).toBe('16px');
     expect(getComputedStyle(campo).touchAction).toBe('auto');
+    expect(getComputedStyle(document.documentElement).overscrollBehaviorY).toBe('auto');
     fixture.nativeElement.remove();
   });
 });

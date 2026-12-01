@@ -14,6 +14,8 @@
 }
 
 .content-area {
+  /* Âncora dos elementos absolutos do conteúdo (ex.: textos sr-only): sem ela, eles esticariam o documento e o app inteiro rolaria. */
+  position: relative;
   flex: 1;
   overflow-y: auto;
   min-width: 0;
@@ -34,6 +36,17 @@
 @media (max-width: 768px) {
   .content-area {
     padding: 20px 16px;
+    overflow-x: hidden;
+  }
+
+  /*
+   * No celular o conteúdo só rola na vertical. O excedente lateral é cortado na borda da tela
+   * (o wrapper ocupa o padding do <main>), sem virar área rolável nem ao focar um campo.
+   */
+  .content-inner {
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: clip;
   }
 
   .sidebar-backdrop {

@@ -50,12 +50,13 @@
 .ne-etapa.on { background: var(--primary); color: var(--primary-on); }
 .ne-etapa.ok:not(.on) .ne-etapa-topo .material-icons-outlined { color: var(--status-success); }
 
+/* No celular a barra encosta nas bordas da área rolável: os recuos anulam o padding do <main> (16px laterais, 20px na base). */
 .ne-barra {
-  position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; margin: 20px -16px 0; padding: 12px 16px;
+  position: sticky; bottom: -20px; z-index: 5; display: flex; gap: 10px; margin: 20px -16px 0; padding: 12px 16px;
   background: var(--bg-white); border-top: 1px solid var(--border-light);
 }
 @media (min-width: 769px) {
-  .ne-barra { margin: 24px 0 0; padding: 12px 0; background: transparent; border-top: 0; }
+  .ne-barra { bottom: 0; margin: 24px 0 0; padding: 12px 0; background: transparent; border-top: 0; }
 }
 
 /* ── Botões e controles ─────────────────────────────────────────────────── */
@@ -116,7 +117,7 @@
 .ne-chip-x .material-icons-outlined { font-size: 14px; }
 .ne-filtro { flex-wrap: wrap; margin-top: 14px; padding-bottom: 4px; }
 .ne-filtro .ne-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.ne-data-oculta { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.ne-data-oculta { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 
 .ne-abas { display: flex; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 12px; background: var(--bg-surface); border: 1px solid var(--border-light); }
 .ne-aba { flex: 1; height: 34px; border-radius: 9px; font-weight: 600; font-size: 13px; color: var(--text-secondary); }
@@ -255,7 +256,7 @@ button.ne-linha:hover { background: var(--accent-beige-light); }
 }
 .ne-folha-topo { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 8px 8px 20px; }
 .ne-folha-topo h2 { flex: 1; font-size: 18px; font-weight: 700; }
-.ne-folha-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; }
+.ne-folha-corpo { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 0 16px 16px; }
 .ne-folha-rodape { flex: none; display: flex; gap: 10px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-light); background: var(--bg-white); }
 .ne-folha-rodape:not(:has(*)) { display: none; }
 .ne-folha-rodape > [rodape] { flex: 1; min-width: 0; display: flex; gap: 10px; }

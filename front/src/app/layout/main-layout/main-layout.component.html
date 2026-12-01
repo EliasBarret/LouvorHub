@@ -4,7 +4,9 @@
   <div class="main-area">
     <app-topbar (toggleSidebar)="toggleSidebar()" />
     <main class="content-area">
-      <router-outlet />
+      <div class="content-inner">
+        <router-outlet />
+      </div>
     </main>
     <app-bottom-nav />
   </div>
