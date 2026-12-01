@@ -5,12 +5,13 @@ import {
   Delete,
   Body,
   Param,
+  ParseBoolPipe,
   ParseIntPipe,
   Query,
   ParseIntPipe as ParseInt,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UsuariosService } from './usuarios.service';
 import { UpdatePerfilDto } from './dto/update-perfil.dto';
 import { UpdateUsuarioAdminDto } from './dto/update-usuario-admin.dto';
@@ -44,12 +45,26 @@ export class UsuariosController {
   @Get()
   @UseGuards(AdminGuard)
   @ApiOperation({ summary: 'Lista todos os membros' })
+  @ApiQuery({
+    name: 'comAusencias',
+    required: false,
+    type: Boolean,
+    description:
+      'Lista somente usuários com pelo menos uma ausência registrada, inclusive passada.',
+  })
   getMembros(
     @Query('pagina', new ParseIntPipe({ optional: true })) pagina = 0,
     @Query('tamanhoPagina', new ParseIntPipe({ optional: true })) tamanhoPagina = 50,
     @Query('busca') busca = '',
+    @Query('comAusencias', new ParseBoolPipe({ optional: true }))
+    comAusencias = false,
   ) {
-    return this.usuariosService.getMembros(pagina, tamanhoPagina, busca);
+    return this.usuariosService.getMembros(
+      pagina,
+      tamanhoPagina,
+      busca,
+      comAusencias,
+    );
   }
 
   @Put(':id/admin')

@@ -43,18 +43,19 @@ export class UsuariosService {
     return this.sanitize(usuario);
   }
 
-  async getMembros(page = 0, size = 50, busca = '') {
+  async getMembros(page = 0, size = 50, busca = '', comAusencias = false) {
     const termo = busca.trim();
-    const where: Prisma.UsuarioWhereInput = termo
-      ? {
-          OR: [
-            { nome: { contains: termo, mode: 'insensitive' } },
-            { email: { contains: termo, mode: 'insensitive' } },
-            { funcao: { contains: termo, mode: 'insensitive' } },
-            { ministerio: { contains: termo, mode: 'insensitive' } },
-          ],
-        }
-      : {};
+    const where: Prisma.UsuarioWhereInput = {
+      ...(termo && {
+        OR: [
+          { nome: { contains: termo, mode: 'insensitive' } },
+          { email: { contains: termo, mode: 'insensitive' } },
+          { funcao: { contains: termo, mode: 'insensitive' } },
+          { ministerio: { contains: termo, mode: 'insensitive' } },
+        ],
+      }),
+      ...(comAusencias && { indisponibilidades: { some: {} } }),
+    };
     const [membros, total] = await this.prisma.$transaction([
       this.prisma.usuario.findMany({
         where,

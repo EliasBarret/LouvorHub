@@ -40,6 +40,52 @@ describe('UsuariosService - alteração de e-mail', () => {
   });
 });
 
+describe('UsuariosService - listagem administrativa', () => {
+  const prisma = {
+    usuario: { findMany: jest.fn(), count: jest.fn() },
+    $transaction: (consultas: Promise<unknown>[]) => Promise.all(consultas),
+  };
+  const service = new UsuariosService(prisma as unknown as PrismaService);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.usuario.findMany.mockResolvedValue([{ id: 2, nome: 'Ana' }]);
+    prisma.usuario.count.mockResolvedValue(3);
+  });
+
+  it('combina a busca com qualquer ausência registrada antes de paginar e contar', async () => {
+    const resultado = await service.getMembros(1, 2, ' Ana ', true);
+
+    const where = {
+      OR: expect.arrayContaining([
+        { nome: { contains: 'Ana', mode: 'insensitive' } },
+      ]),
+      indisponibilidades: { some: {} },
+    };
+    expect(prisma.usuario.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where,
+        skip: 2,
+        take: 2,
+        include: { membros: { include: { igreja: true } } },
+      }),
+    );
+    expect(prisma.usuario.count).toHaveBeenCalledWith({ where });
+    expect(resultado).toEqual({
+      conteudo: [{ id: 2, nome: 'Ana', primeiroNome: 'Ana', iniciais: 'A' }],
+      total: 3,
+      pagina: 1,
+      tamanhoPagina: 2,
+    });
+  });
+
+  it('não restringe a listagem padrão a quem tem ausências', async () => {
+    await service.getMembros();
+
+    expect(prisma.usuario.count).toHaveBeenCalledWith({ where: {} });
+  });
+});
+
 describe('UsuariosService - gestão administrativa', () => {
   const tx = {
     usuario: {

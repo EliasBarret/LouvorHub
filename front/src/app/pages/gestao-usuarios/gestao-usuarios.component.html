@@ -4,7 +4,9 @@
       <h1>Gestão de Usuários</h1>
       <p>Encontre pessoas e mantenha seus dados e vínculos com as igrejas.</p>
     </div>
-    <span class="total">{{ totalUsuarios }} usuário{{ totalUsuarios === 1 ? '' : 's' }}</span>
+    @if (!carregando && !erroLista) {
+      <span class="total">{{ totalUsuarios }} usuário{{ totalUsuarios === 1 ? '' : 's' }}</span>
+    }
   </header>
 
   <label class="search-field">
@@ -23,6 +25,20 @@
       </button>
     }
   </label>
+
+  <div class="absence-filter">
+    <label>
+      <input
+        type="checkbox"
+        name="somenteComAusencias"
+        [ngModel]="somenteComAusencias"
+        (ngModelChange)="filtrarAusencias($event)"
+        aria-describedby="absence-filter-hint"
+      />
+      Somente usuários com ausências registradas
+    </label>
+    <small id="absence-filter-hint">Inclui ausências passadas, em andamento e futuras.</small>
+  </div>
 
   @if (erro && !usuarioSelecionado && !usuarioParaExcluir) {
     <div class="alert alert-error" role="alert">
@@ -48,11 +64,21 @@
       <span class="material-icons-outlined spinning">autorenew</span>
       Carregando usuários…
     </div>
+  } @else if (erroLista) {
+    <div class="alert alert-error" role="alert">
+      <span class="material-icons-outlined">error_outline</span>
+      {{ erroLista }}
+    </div>
   } @else if (usuarios.length === 0) {
     <div class="empty-state">
       <span class="material-icons-outlined">person_search</span>
-      <strong>{{ busca ? 'Nenhum usuário encontrado' : 'Nenhum usuário cadastrado' }}</strong>
-      <p>{{ busca ? 'Tente outro nome, e-mail, função ou ministério.' : 'Os usuários cadastrados aparecerão aqui.' }}</p>
+      @if (somenteComAusencias) {
+        <strong>Nenhum usuário com ausências registradas encontrado</strong>
+        <p>Desmarque o filtro para ver usuários sem ausências registradas.</p>
+      } @else {
+        <strong>{{ busca ? 'Nenhum usuário encontrado' : 'Nenhum usuário cadastrado' }}</strong>
+        <p>{{ busca ? 'Tente outro nome, e-mail, função ou ministério.' : 'Os usuários cadastrados aparecerão aqui.' }}</p>
+      }
       @if (busca) {
         <button type="button" class="btn-secondary" (click)="buscarUsuarios('')">Limpar busca</button>
       }

@@ -39,11 +39,13 @@ export class UsuarioService {
     pagina = 0,
     tamanhoPagina = 50,
     busca = '',
+    comAusencias = false,
   ): Observable<ApiResponse<PageResponse<Usuario>>> {
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('pagina', pagina)
       .set('tamanhoPagina', tamanhoPagina)
       .set('busca', busca);
+    if (comAusencias) params = params.set('comAusencias', true);
     return this.http
       .get<ApiResponse<PageResponse<any>>>(this.api, { params })
       .pipe(map(res => ({ ...res, data: { ...res.data, conteudo: res.data.conteudo.map(enrich) } })));

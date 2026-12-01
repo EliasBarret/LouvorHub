@@ -66,6 +66,28 @@
   }
 }
 
+.absence-filter {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-bottom: 18px;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+}
+
 .clear-search,
 .icon-button {
   display: grid;

@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { IgrejaService } from '../../services/igreja.service';
 import { UsuarioService } from '../../services/usuario.service';
@@ -24,6 +24,7 @@ export class GestaoUsuariosComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly buscaAlterada = new Subject<string>();
   private readonly authService = inject(AuthService);
+  private consultaUsuarios?: Subscription;
 
   readonly perfisIgreja: { valor: Perfil; rotulo: string }[] = [
     { valor: 'ADM', rotulo: 'Administrador da igreja' },
@@ -48,6 +49,7 @@ export class GestaoUsuariosComponent implements OnInit {
   usuarioSelecionado: Usuario | null = null;
   usuarioParaExcluir: Usuario | null = null;
   busca = '';
+  somenteComAusencias = false;
   pagina = 0;
   readonly tamanhoPagina = 50;
   totalUsuarios = 0;
@@ -57,6 +59,7 @@ export class GestaoUsuariosComponent implements OnInit {
   salvando = false;
   excluindo = false;
   erro = '';
+  erroLista = '';
   sucesso = '';
   erroIgrejas = '';
   funcao = '';
@@ -105,20 +108,31 @@ export class GestaoUsuariosComponent implements OnInit {
     this.buscaAlterada.next(busca.trim());
   }
 
+  filtrarAusencias(somenteComAusencias: boolean): void {
+    this.somenteComAusencias = somenteComAusencias;
+    this.pagina = 0;
+    this.carregarUsuarios();
+  }
+
   carregarUsuarios(): void {
+    this.consultaUsuarios?.unsubscribe();
     this.carregando = true;
     this.erro = '';
-    this.usuarioService.getUsuarios(this.pagina, this.tamanhoPagina, this.busca).subscribe({
-      next: (res) => {
-        this.usuarios = res.data.conteudo;
-        this.totalUsuarios = res.data.total;
-        this.carregando = false;
-      },
-      error: (error: { error?: { message?: string | string[] }; message?: string }) => {
-        this.erro = this.mensagemErro(error, 'Não foi possível carregar os usuários.');
-        this.carregando = false;
-      },
-    });
+    this.erroLista = '';
+    this.consultaUsuarios = this.usuarioService
+      .getUsuarios(this.pagina, this.tamanhoPagina, this.busca, this.somenteComAusencias)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.usuarios = res.data.conteudo;
+          this.totalUsuarios = res.data.total;
+          this.carregando = false;
+        },
+        error: (error: { error?: { message?: string | string[] }; message?: string }) => {
+          this.erroLista = this.mensagemErro(error, 'Não foi possível carregar os usuários.');
+          this.carregando = false;
+        },
+      });
   }
 
   mudarPagina(pagina: number): void {

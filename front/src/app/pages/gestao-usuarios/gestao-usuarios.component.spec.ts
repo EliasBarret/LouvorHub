@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
-import { ApiResponse, Usuario } from '../../models';
+import { ApiResponse, PageResponse, Usuario } from '../../models';
 import { AuthService } from '../../services/auth.service';
 import { IgrejaService } from '../../services/igreja.service';
 import { UsuarioService } from '../../services/usuario.service';
 import { GestaoUsuariosComponent } from './gestao-usuarios.component';
 
-describe('GestaoUsuariosComponent - edição', () => {
+describe('GestaoUsuariosComponent', () => {
   const usuario: Usuario = {
     id: 1, nome: 'Ana', primeiroNome: 'Ana', email: 'ana@example.com',
     iniciais: 'A', funcao: 'Vocalista', ministerio: 'Louvor', avatar: null,
@@ -27,6 +27,47 @@ describe('GestaoUsuariosComponent - edição', () => {
         { provide: AuthService, useValue: { getUsuarioLogado: () => null } },
       ],
     });
+  });
+
+  it('ao marcar o filtro, volta à primeira página, mantém a busca e mostra o resultado filtrado', () => {
+    const fixture = TestBed.createComponent(GestaoUsuariosComponent);
+    fixture.detectChanges();
+    const componente = fixture.componentInstance;
+    componente.busca = 'Ana';
+    componente.pagina = 2;
+    usuarios.getUsuarios.and.returnValue(of({
+      data: { conteudo: [], total: 0, pagina: 0, tamanhoPagina: 50 },
+      sucesso: true, mensagem: '', timestamp: '',
+    }));
+
+    const filtro: HTMLInputElement =
+      fixture.nativeElement.querySelector('input[name="somenteComAusencias"]');
+    filtro.click();
+    fixture.detectChanges();
+
+    expect(usuarios.getUsuarios).toHaveBeenCalledWith(0, 50, 'Ana', true);
+    expect(fixture.nativeElement.textContent).toContain('Nenhum usuário com ausências registradas');
+    expect(fixture.nativeElement.querySelector('.user-card')).toBeNull();
+  });
+
+  it('ignora respostas de uma consulta anterior ao desmarcar o filtro', () => {
+    const fixture = TestBed.createComponent(GestaoUsuariosComponent);
+    fixture.detectChanges();
+    const respostaFiltrada = new Subject<ApiResponse<PageResponse<Usuario>>>();
+    usuarios.getUsuarios.and.returnValue(respostaFiltrada);
+    fixture.componentInstance.filtrarAusencias(true);
+    usuarios.getUsuarios.and.returnValue(of({
+      data: { conteudo: [usuario], total: 1, pagina: 0, tamanhoPagina: 50 },
+      sucesso: true, mensagem: '', timestamp: '',
+    }));
+    fixture.componentInstance.filtrarAusencias(false);
+    respostaFiltrada.next({
+      data: { conteudo: [], total: 0, pagina: 0, tamanhoPagina: 50 },
+      sucesso: true, mensagem: '', timestamp: '',
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.user-card')?.textContent).toContain('Ana');
   });
 
   it('fecha a edição somente após salvar e mostra os dados atualizados', () => {

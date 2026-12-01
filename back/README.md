@@ -178,8 +178,10 @@ Authorization: Bearer <JWT_TOKEN>
 | GET | `/me` | Dados do usuário logado |
 | GET | `/me/stats` | Estatísticas do usuário (cultos, músicas confirmadas, repertórios) |
 | PUT | `/me` | Atualizar perfil |
-| GET | `/` | Listar membros (paginado: `pagina`, `tamanhoPagina`) |
+| GET | `/` | Listar membros (ADM; `pagina`, `tamanhoPagina`, `busca` e `comAusencias=true` para filtrar quem já registrou uma ausência) |
 | GET | `/:id` | Buscar membro por ID |
+
+Na Gestão de Usuários, o filtro **Somente usuários com ausências registradas** inclui períodos passados, em andamento e futuros, sem retornar os períodos ou seus motivos.
 
 ---
 
@@ -633,8 +635,10 @@ Authorization: Bearer <JWT_TOKEN>
 | GET | `/me` | Get authenticated user data |
 | GET | `/me/stats` | Get user statistics (services, confirmed songs, repertoires) |
 | PUT | `/me` | Update profile |
-| GET | `/` | List members (paginated: `pagina`, `tamanhoPagina`) |
+| GET | `/` | List members (admin only; `pagina`, `tamanhoPagina`, `busca`, and `comAusencias=true` to filter for users who have recorded an absence) |
 | GET | `/:id` | Get member by ID |
+
+In User Management, the absence filter includes past, ongoing, and future absences without returning the dates or reasons.
 
 ---
 
