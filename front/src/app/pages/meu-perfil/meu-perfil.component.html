@@ -6,7 +6,7 @@
       <p class="page-subtitle">Acompanhe suas informações e sua participação no ministério.</p>
     </div>
     <div class="header-actions">
-      @if (!editMode) {
+      @if (!editMode && usuario && usuario.perfil !== 'Sonoplasta') {
         <button class="btn-outline" (click)="openChangePassword()">
           <span class="material-icons-outlined">lock_reset</span>
           Alterar senha
@@ -118,7 +118,9 @@
         </div>
       </div>
 
-      <app-push-notification-card />
+      @if (usuario.perfil !== 'Sonoplasta') {
+        <app-push-notification-card />
+      }
     }
 
     @if (editMode) {

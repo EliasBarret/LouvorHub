@@ -6,10 +6,12 @@
       <p class="page-subtitle">Todos os cultos organizados por data. Clique para ver detalhes ou confirmar sua participação.</p>
     </div>
     <div class="header-actions">
-      <button class="btn-outline" (click)="goToNovaMusica()">
-        <span class="material-icons-outlined">add</span>
-        Nova Música
-      </button>
+      @if (usuario && usuario.perfil !== 'Sonoplasta') {
+        <button class="btn-outline" (click)="goToNovaMusica()">
+          <span class="material-icons-outlined">add</span>
+          Nova Música
+        </button>
+      }
       @if (podeCrearRepertorio) {
         <button class="btn-primary" (click)="goToNovoRepertorio()">
           <span class="material-icons-outlined">add</span>

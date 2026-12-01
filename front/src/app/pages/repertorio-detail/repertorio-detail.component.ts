@@ -19,6 +19,7 @@ export class RepertorioDetailComponent implements OnInit {
   confirmandoMap = new Map<number, boolean>();
   tags: Tag[] = [];
   usuarioLogado: Usuario | null = null;
+  sonoplastas: Usuario[] = [];
   isLoading = true;
   escalacaoRecolhido = false;
   openMenuMusicaId: number | null = null;
@@ -56,6 +57,11 @@ export class RepertorioDetailComponent implements OnInit {
 
     this.api.getRepertorioById(id).subscribe(res => {
       this.repertorio = res.data;
+      this.sonoplastas = (res.data.escalacoes ?? [])
+        .flatMap((escalacao) =>
+          escalacao.usuario?.perfil === 'Sonoplasta' ? [escalacao.usuario] : [],
+        )
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
       this.isLoading = false;
 
       this.escalacaoService.getDetalheEscalacao(id).subscribe(det => {

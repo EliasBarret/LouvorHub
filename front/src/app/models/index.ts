@@ -1,4 +1,4 @@
-export type Perfil = 'ADM' | 'Pastor' | 'Ministro' | 'Musico' | 'Cantor';
+export type Perfil = 'ADM' | 'Pastor' | 'Ministro' | 'Sonoplasta' | 'Musico' | 'Cantor';
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
@@ -94,6 +94,7 @@ export interface UpdatePerfilForm {
 export interface UpdateUsuarioAdminForm {
   funcao: string;
   ministerio: string;
+  perfil: Perfil;
   instrumentos: string[];
   igrejas: { igrejaId: number; perfil: Perfil }[];
 }
@@ -199,6 +200,7 @@ export interface Repertorio {
   status: StatusRepertorio;
   igrejaId?: number;
   aprovacao?: AprovacaoRepertorio;
+  escalacoes?: EscalacaoMusico[];
   musicasIds: number[];
   musicas?: MusicaRepertorio[];
   blocos?: BlocoRepertorio[];

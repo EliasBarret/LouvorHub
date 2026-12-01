@@ -392,6 +392,8 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
   private filtrarMembros(query: string, excluirIds: number[]): MembroIgreja[] {
     const q = query.toLowerCase().trim();
     return this.membrosIgreja.filter(m =>
+      m.perfil !== 'Sonoplasta' &&
+      m.usuario?.perfil !== 'Sonoplasta' &&
       !excluirIds.includes(m.usuarioId) &&
       (q === '' || (m.usuario?.nome ?? '').toLowerCase().includes(q))
     );

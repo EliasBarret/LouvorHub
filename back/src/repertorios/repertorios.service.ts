@@ -1,12 +1,18 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
-import { CreateRepertorioDto, UpdateRepertorioDto, MusicaRepertorioDto, BlocoRepertorioDto } from './dto/create-repertorio.dto';
+import {
+  CreateRepertorioDto,
+  UpdateRepertorioDto,
+  MusicaRepertorioDto,
+  BlocoRepertorioDto,
+} from './dto/create-repertorio.dto';
 import { ReprovacaoDto } from './dto/aprovacao.dto';
-import { StatusRepertorio } from '@prisma/client';
+import { PerfilMembro, StatusRepertorio } from '@prisma/client';
 
 @Injectable()
 export class RepertoriosService {
@@ -31,14 +37,25 @@ export class RepertoriosService {
     igreja: true,
     escalacoes: {
       include: {
-        usuario: { select: { id: true, nome: true, email: true, perfil: true, instrumentos: true } },
+        usuario: {
+          select: {
+            id: true,
+            nome: true,
+            email: true,
+            perfil: true,
+            instrumentos: true,
+          },
+        },
         musicasEscaladas: true,
       },
     },
   };
 
-  async getAll(page = 0, size = 50, igrejaIds?: number[]) {
-    const where = igrejaIds?.length ? { igrejaId: { in: igrejaIds } } : {};
+  async getAll(page = 0, size = 50, usuario?: { id: number; perfil: PerfilMembro }) {
+    const igrejaIds = await this.getIgrejaIdsSonoplasta(usuario);
+    const where = igrejaIds
+      ? { igrejaId: { in: igrejaIds } }
+      : {};
     const [repertorios, total] = await this.prisma.$transaction([
       this.prisma.repertorio.findMany({
         skip: page * size,
@@ -58,15 +75,39 @@ export class RepertoriosService {
     return this.format(rep);
   }
 
-  async getPendentes(igrejaIds?: number[]) {
+  async getPendentes(usuario?: { id: number; perfil: PerfilMembro }) {
     const where: any = { status: StatusRepertorio.aguardando_aprovacao };
-    if (igrejaIds?.length) where.igrejaId = { in: igrejaIds };
+    const igrejaIds = await this.getIgrejaIdsSonoplasta(usuario);
+    if (igrejaIds) where.igrejaId = { in: igrejaIds };
     const reps = await this.prisma.repertorio.findMany({ where, include: this.include, orderBy: { dataCulto: 'asc' } });
     return reps.map(this.format);
   }
 
+  async getByIdForUsuario(id: number, usuario: { id: number; perfil: PerfilMembro }) {
+    if (usuario.perfil !== PerfilMembro.Sonoplasta) return this.getById(id);
+
+    const rep = await this.prisma.repertorio.findUnique({
+      where: { id },
+      include: this.include,
+    });
+    if (!rep?.igrejaId) throw new NotFoundException('Repertório não encontrado.');
+
+    const vinculo = await this.prisma.membroIgreja.findUnique({
+      where: {
+        usuarioId_igrejaId: {
+          usuarioId: usuario.id,
+          igrejaId: rep.igrejaId,
+        },
+      },
+      select: { id: true },
+    });
+    if (!vinculo) throw new NotFoundException('Repertório não encontrado.');
+    return this.format(rep);
+  }
+
   async create(dto: CreateRepertorioDto, userId: number) {
     const todasMusicas = this.resolverMusicas(dto);
+    await this.validarSemSonoplastasNasMusicas(todasMusicas);
 
     const rep = await this.prisma.repertorio.create({
       data: {
@@ -86,7 +127,7 @@ export class RepertoriosService {
 
     await this.salvarBlocosEMusicas(rep.id, dto);
 
-    await this.criarEscalacoes(rep.id, todasMusicas);
+    await this.criarEscalacoes(rep.id, todasMusicas, dto.igrejaId);
 
     const escaladosIds = await this.notificacoes.getEscaladosPorRepertorio(rep.id);
     const repertorioCompleto = await this.getById(rep.id);
@@ -106,7 +147,9 @@ export class RepertoriosService {
   }
 
   async update(id: number, dto: UpdateRepertorioDto) {
+    const todasMusicas = this.resolverMusicas(dto);
     await this.getById(id);
+    await this.validarSemSonoplastasNasMusicas(todasMusicas);
 
     const escaladosAntes = await this.notificacoes.getEscaladosPorRepertorio(id);
 
@@ -133,8 +176,7 @@ export class RepertoriosService {
 
     await this.salvarBlocosEMusicas(rep.id, dto);
 
-    const todasMusicas = this.resolverMusicas(dto);
-    await this.criarEscalacoes(rep.id, todasMusicas);
+    await this.criarEscalacoes(rep.id, todasMusicas, rep.igrejaId);
 
     if (escaladosAntes.length > 0) {
       await this.notificacoes.notificarAlteracaoRepertorio(escaladosAntes, id, dto.nome);
@@ -267,7 +309,11 @@ export class RepertoriosService {
     }
   }
 
-  private async criarEscalacoes(repertorioId: number, musicas: MusicaRepertorioDto[]) {
+  private async criarEscalacoes(
+    repertorioId: number,
+    musicas: MusicaRepertorioDto[],
+    igrejaId?: number | null,
+  ) {
     for (const musicaDto of musicas) {
       for (const cantorId of musicaDto.cantores ?? []) {
         await this.upsertMusicaEscalada(repertorioId, cantorId, musicaDto.musicaId, 'Cantor');
@@ -276,6 +322,59 @@ export class RepertoriosService {
         await this.upsertMusicaEscalada(repertorioId, musico.usuarioId, musicaDto.musicaId, musico.instrumento);
       }
     }
+    await this.incluirSonoplastas(repertorioId, igrejaId);
+  }
+
+  private async validarSemSonoplastasNasMusicas(musicas: MusicaRepertorioDto[]) {
+    const usuarioIds = [
+      ...new Set(
+        musicas.flatMap((musica) => [
+          ...(musica.cantores ?? []),
+          ...(musica.musicos ?? []).map((musico) => musico.usuarioId),
+        ]),
+      ),
+    ];
+    if (usuarioIds.length === 0) return;
+
+    const sonoplastas = await this.prisma.usuario.findMany({
+      where: { id: { in: usuarioIds }, perfil: PerfilMembro.Sonoplasta },
+      select: { id: true },
+    });
+    if (sonoplastas.length > 0) {
+      throw new BadRequestException(
+        'Sonoplastas são escalados automaticamente e não podem ser vinculados a músicas.',
+      );
+    }
+  }
+
+  private async incluirSonoplastas(repertorioId: number, igrejaId?: number | null) {
+    if (igrejaId == null) return;
+
+    const sonoplastas = await this.prisma.usuario.findMany({
+      where: {
+        perfil: PerfilMembro.Sonoplasta,
+        membros: { some: { igrejaId } },
+      },
+      select: { id: true },
+    });
+    if (sonoplastas.length === 0) return;
+
+    await this.prisma.escalacaoMusico.createMany({
+      data: sonoplastas.map((usuario) => ({
+        repertorioId,
+        usuarioId: usuario.id,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  private async getIgrejaIdsSonoplasta(usuario?: { id: number; perfil: PerfilMembro }) {
+    if (usuario?.perfil !== PerfilMembro.Sonoplasta) return undefined;
+    const vinculos = await this.prisma.membroIgreja.findMany({
+      where: { usuarioId: usuario.id },
+      select: { igrejaId: true },
+    });
+    return vinculos.map((vinculo) => vinculo.igrejaId);
   }
 
   private async upsertMusicaEscalada(repertorioId: number, usuarioId: number, musicaId: number, instrumento: string) {

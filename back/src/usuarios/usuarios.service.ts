@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PerfilMembro, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdatePerfilDto } from './dto/update-perfil.dto';
 import { UpdateUsuarioAdminDto } from './dto/update-usuario-admin.dto';
@@ -37,15 +43,27 @@ export class UsuariosService {
     return this.sanitize(usuario);
   }
 
-  async getMembros(page = 0, size = 50) {
+  async getMembros(page = 0, size = 50, busca = '') {
+    const termo = busca.trim();
+    const where: Prisma.UsuarioWhereInput = termo
+      ? {
+          OR: [
+            { nome: { contains: termo, mode: 'insensitive' } },
+            { email: { contains: termo, mode: 'insensitive' } },
+            { funcao: { contains: termo, mode: 'insensitive' } },
+            { ministerio: { contains: termo, mode: 'insensitive' } },
+          ],
+        }
+      : {};
     const [membros, total] = await this.prisma.$transaction([
       this.prisma.usuario.findMany({
+        where,
         skip: page * size,
         take: size,
         orderBy: { nome: 'asc' },
         include: { membros: { include: { igreja: true } } },
       }),
-      this.prisma.usuario.count(),
+      this.prisma.usuario.count({ where }),
     ]);
     return {
       conteudo: membros.map((u) => this.sanitize(u)),
@@ -65,7 +83,10 @@ export class UsuariosService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const atual = await tx.usuario.findUnique({ where: { id: userId }, select: { id: true } });
+      const atual = await tx.usuario.findUnique({
+        where: { id: userId },
+        select: { id: true, perfil: true },
+      });
       if (!atual) throw new NotFoundException('Usuário não encontrado.');
 
       if (churchLinks !== undefined) {
@@ -86,6 +107,7 @@ export class UsuariosService {
         data: {
           ...(dto.funcao !== undefined && { funcao: dto.funcao }),
           ...(dto.ministerio !== undefined && { ministerio: dto.ministerio }),
+          ...(dto.perfil !== undefined && { perfil: dto.perfil }),
           ...(dto.instrumentos !== undefined && { instrumentos: dto.instrumentos }),
         },
       });
@@ -113,11 +135,90 @@ export class UsuariosService {
         ));
       }
 
+      const perfilAtualizado = dto.perfil ?? atual.perfil;
+      if (perfilAtualizado === PerfilMembro.Sonoplasta) {
+        const vinculos = await tx.membroIgreja.findMany({
+          where: { usuarioId: userId },
+          select: { igrejaId: true },
+        });
+        const igrejaIds = [...new Set(vinculos.map((vinculo) => vinculo.igrejaId))];
+
+        await tx.escalacaoMusico.deleteMany({
+          where: { usuarioId: userId, musicasEscaladas: { none: {} } },
+        });
+
+        const repertorios = igrejaIds.length
+          ? await tx.repertorio.findMany({
+              where: { igrejaId: { in: igrejaIds } },
+              select: { id: true },
+            })
+          : [];
+        if (repertorios.length > 0) {
+          await tx.escalacaoMusico.createMany({
+            data: repertorios.map((repertorio) => ({
+              repertorioId: repertorio.id,
+              usuarioId: userId,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      } else if (atual.perfil === PerfilMembro.Sonoplasta && dto.perfil !== undefined) {
+        await tx.escalacaoMusico.deleteMany({
+          where: { usuarioId: userId, musicasEscaladas: { none: {} } },
+        });
+      }
+
       const usuario = await tx.usuario.findUniqueOrThrow({
         where: { id: userId },
         include: { membros: { include: { igreja: true } } },
       });
       return this.sanitize(usuario);
+    });
+  }
+
+  async deleteAdmin(userId: number, adminId: number) {
+    if (userId === adminId) {
+      throw new BadRequestException('Não é possível excluir a própria conta de administrador.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const usuario = await tx.usuario.findUnique({
+        where: { id: userId },
+        select: { id: true },
+      });
+      if (!usuario) throw new NotFoundException('Usuário não encontrado.');
+
+      const [musicas, repertorios, aprovacoes] = await Promise.all([
+        tx.musica.count({ where: { criadoPorId: userId } }),
+        tx.repertorio.count({ where: { criadorId: userId } }),
+        tx.aprovacaoRepertorio.count({ where: { pastorId: userId } }),
+      ]);
+      const dependencias = [
+        musicas > 0 ? `${musicas} música(s) criada(s)` : '',
+        repertorios > 0 ? `${repertorios} repertório(s) criado(s)` : '',
+        aprovacoes > 0 ? `${aprovacoes} aprovação(ões) registrada(s)` : '',
+      ].filter(Boolean);
+
+      if (dependencias.length > 0) {
+        throw new ConflictException(
+          `Este usuário possui ${dependencias.join(', ')}. Remova ou reassocie esses registros antes de excluí-lo.`,
+        );
+      }
+
+      try {
+        await tx.usuario.delete({ where: { id: userId } });
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2003'
+        ) {
+          throw new ConflictException(
+            'Não foi possível excluir: o usuário possui registros vinculados que precisam ser preservados.',
+          );
+        }
+        throw error;
+      }
+      return { id: userId };
     });
   }
 

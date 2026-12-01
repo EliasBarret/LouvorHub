@@ -12,12 +12,12 @@ export class DashboardController {
   @Get('stats')
   @ApiOperation({ summary: 'Cards de estatísticas do usuário' })
   getStats(@CurrentUser() user: any) {
-    return this.dashboardService.getStats(user.id);
+    return this.dashboardService.getStats(user.id, user.perfil);
   }
 
   @Get('escalacoes')
   @ApiOperation({ summary: 'Próximas escalações do usuário' })
   getEscalacoes(@CurrentUser() user: any) {
-    return this.dashboardService.getEscalacoes(user.id);
+    return this.dashboardService.getEscalacoes(user.id, user.perfil);
   }
 }

@@ -87,6 +87,7 @@ enum PerfilMembro {
   ADM
   Pastor
   Ministro
+  Sonoplasta
   Musico
   Cantor
 }

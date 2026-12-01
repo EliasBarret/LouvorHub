@@ -94,6 +94,7 @@ export class SidebarComponent implements OnInit {
       ADM: 'Administrador',
       Pastor: 'Pastor',
       Ministro: 'Ministro de Louvor',
+      Sonoplasta: 'Sonoplasta',
       Musico: 'Músico',
       Cantor: 'Cantor(a)',
     };

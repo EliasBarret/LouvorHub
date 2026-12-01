@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateIgrejaDto, UpdateIgrejaDto } from './dto/create-igreja.dto';
 import { AddMembroDto } from './dto/add-membro.dto';
+import { PerfilMembro } from '@prisma/client';
 
 @Injectable()
 export class IgrejasService {
@@ -66,21 +67,72 @@ export class IgrejasService {
 
   async addMembro(igrejaId: number, dto: AddMembroDto) {
     await this.getById(igrejaId);
-    const exists = await this.prisma.membroIgreja.findUnique({
-      where: { usuarioId_igrejaId: { usuarioId: dto.usuarioId, igrejaId } },
-    });
-    if (exists) throw new ConflictException('Usuário já é membro desta igreja.');
-    return this.prisma.membroIgreja.create({
-      data: { igrejaId, usuarioId: dto.usuarioId, perfil: dto.perfil },
-      include: { usuario: { omit: { googleId: true } }, igreja: true },
+    return this.prisma.$transaction(async (tx) => {
+      const exists = await tx.membroIgreja.findUnique({
+        where: { usuarioId_igrejaId: { usuarioId: dto.usuarioId, igrejaId } },
+      });
+      if (exists) throw new ConflictException('Usuário já é membro desta igreja.');
+
+      const usuario = await tx.usuario.findUnique({
+        where: { id: dto.usuarioId },
+        select: { perfil: true },
+      });
+      if (!usuario) throw new NotFoundException('Usuário não encontrado.');
+
+      if (dto.perfil === PerfilMembro.Sonoplasta && usuario.perfil !== PerfilMembro.Sonoplasta) {
+        await tx.usuario.update({
+          where: { id: dto.usuarioId },
+          data: { perfil: PerfilMembro.Sonoplasta },
+        });
+      }
+
+      const membro = await tx.membroIgreja.create({
+        data: { igrejaId, usuarioId: dto.usuarioId, perfil: dto.perfil },
+        include: { usuario: { omit: { googleId: true } }, igreja: true },
+      });
+
+      if (dto.perfil === PerfilMembro.Sonoplasta || usuario.perfil === PerfilMembro.Sonoplasta) {
+        const repertorios = await tx.repertorio.findMany({
+          where: { igrejaId },
+          select: { id: true },
+        });
+        if (repertorios.length > 0) {
+          await tx.escalacaoMusico.createMany({
+            data: repertorios.map((repertorio) => ({
+              repertorioId: repertorio.id,
+              usuarioId: dto.usuarioId,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+
+      return membro;
     });
   }
 
   async removeMembro(membroId: number) {
-    const membro = await this.prisma.membroIgreja.findUnique({
-      where: { id: membroId },
+    return this.prisma.$transaction(async (tx) => {
+      const membro = await tx.membroIgreja.findUnique({
+        where: { id: membroId },
+      });
+      if (!membro) throw new NotFoundException('Membro não encontrado.');
+
+      const usuario = await tx.usuario.findUnique({
+        where: { id: membro.usuarioId },
+        select: { perfil: true },
+      });
+      await tx.membroIgreja.delete({ where: { id: membroId } });
+
+      if (usuario?.perfil === PerfilMembro.Sonoplasta) {
+        await tx.escalacaoMusico.deleteMany({
+          where: {
+            usuarioId: membro.usuarioId,
+            repertorio: { igrejaId: membro.igrejaId },
+            musicasEscaladas: { none: {} },
+          },
+        });
+      }
     });
-    if (!membro) throw new NotFoundException('Membro não encontrado.');
-    await this.prisma.membroIgreja.delete({ where: { id: membroId } });
   }
 }

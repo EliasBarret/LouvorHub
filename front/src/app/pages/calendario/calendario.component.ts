@@ -77,6 +77,22 @@ export class CalendarioComponent implements OnInit {
       this.repertorios = allReps;
       this.loading = false;
       this.buildCalendar();
+    } else if (perfil === 'Sonoplasta') {
+      this.igrejaService.getIgrejasByUsuarioId(this.usuario!.id).subscribe({
+        next: res => {
+          const igrejaIds = new Set(res.data.map(m => m.id));
+          this.repertorios = allReps.filter(
+            repertorio => repertorio.igrejaId != null && igrejaIds.has(repertorio.igrejaId),
+          );
+          this.loading = false;
+          this.buildCalendar();
+        },
+        error: () => {
+          this.repertorios = [];
+          this.loading = false;
+          this.buildCalendar();
+        },
+      });
     } else if (perfil === 'Musico' || perfil === 'Cantor') {
       // Músico/Cantor vê apenas repertórios onde está escalado
       this.repertorios = allReps.filter(r => this.minhasEscalacoesIds.has(r.id));

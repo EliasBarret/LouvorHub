@@ -10,7 +10,7 @@
         }
       </p>
     </div>
-    @if (unreadCount() > 0) {
+    @if (unreadCount() > 0 && !somenteLeitura) {
       <button class="btn-outline" (click)="marcarTodasLidas()">
         <span class="material-icons-outlined">done_all</span>
         Marcar todas como lidas

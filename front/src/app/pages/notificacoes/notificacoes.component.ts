@@ -2,6 +2,7 @@ import { Component, OnInit, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { NotificacaoService } from '../../services/notificacao.service';
+import { AuthService } from '../../services/auth.service';
 import { Notificacao, TipoNotificacao } from '../../models';
 
 @Component({
@@ -19,8 +20,13 @@ export class NotificacoesComponent implements OnInit {
 
   constructor(
     private notificacaoService: NotificacaoService,
+    private authService: AuthService,
     private router: Router,
   ) {}
+
+  get somenteLeitura(): boolean {
+    return this.authService.getUsuarioLogado()?.perfil === 'Sonoplasta';
+  }
 
   ngOnInit(): void {
     this.carregar();
@@ -80,6 +86,10 @@ export class NotificacoesComponent implements OnInit {
 
   clicar(notif: Notificacao): void {
     const link = this.getLink(notif);
+    if (this.somenteLeitura) {
+      if (link) this.router.navigateByUrl(link);
+      return;
+    }
     const marcar$ = notif.lida
       ? null
       : this.notificacaoService.marcarComoLida(notif.id);
@@ -99,7 +109,7 @@ export class NotificacoesComponent implements OnInit {
   }
 
   marcarLida(notif: Notificacao): void {
-    if (notif.lida) return;
+    if (this.somenteLeitura || notif.lida) return;
     this.notificacaoService.marcarComoLida(notif.id).subscribe({
       next: () => {
         this.notificacoes.update((lista) =>
@@ -110,6 +120,7 @@ export class NotificacoesComponent implements OnInit {
   }
 
   marcarTodasLidas(): void {
+    if (this.somenteLeitura) return;
     this.notificacaoService.marcarTodasComoLidas().subscribe({
       next: () => {
         this.notificacoes.update((lista) => lista.map((n) => ({ ...n, lida: true })));

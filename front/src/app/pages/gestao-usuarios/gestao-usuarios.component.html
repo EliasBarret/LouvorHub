@@ -2,18 +2,35 @@
   <header class="page-header">
     <div>
       <h1>Gestão de Usuários</h1>
-      <p>Edite ministério, função, instrumentos e vínculos com igrejas.</p>
+      <p>Encontre pessoas e mantenha seus dados e vínculos com as igrejas.</p>
     </div>
     <span class="total">{{ totalUsuarios }} usuário{{ totalUsuarios === 1 ? '' : 's' }}</span>
   </header>
 
-  @if (erro) {
+  <label class="search-field">
+    <span class="material-icons-outlined" aria-hidden="true">search</span>
+    <input
+      type="search"
+      name="buscaUsuarios"
+      [ngModel]="busca"
+      (ngModelChange)="buscarUsuarios($event)"
+      placeholder="Buscar por nome, e-mail, função ou ministério"
+      aria-label="Buscar usuários"
+    />
+    @if (busca) {
+      <button type="button" class="clear-search" (click)="buscarUsuarios('')" aria-label="Limpar busca">
+        <span class="material-icons-outlined">close</span>
+      </button>
+    }
+  </label>
+
+  @if (erro && !usuarioSelecionado && !usuarioParaExcluir) {
     <div class="alert alert-error" role="alert">
       <span class="material-icons-outlined">error_outline</span>
       {{ erro }}
     </div>
   }
-  @if (erroIgrejas) {
+  @if (erroIgrejas && !usuarioSelecionado) {
     <div class="alert alert-error" role="alert">
       <span class="material-icons-outlined">error_outline</span>
       {{ erroIgrejas }}
@@ -32,122 +49,276 @@
       Carregando usuários…
     </div>
   } @else if (usuarios.length === 0) {
-    <div class="empty-state">Nenhum usuário cadastrado.</div>
+    <div class="empty-state">
+      <span class="material-icons-outlined">person_search</span>
+      <strong>{{ busca ? 'Nenhum usuário encontrado' : 'Nenhum usuário cadastrado' }}</strong>
+      <p>{{ busca ? 'Tente outro nome, e-mail, função ou ministério.' : 'Os usuários cadastrados aparecerão aqui.' }}</p>
+      @if (busca) {
+        <button type="button" class="btn-secondary" (click)="buscarUsuarios('')">Limpar busca</button>
+      }
+    </div>
   } @else {
-    <section class="users-layout">
-      <div class="users-list" aria-label="Usuários cadastrados">
-        @for (usuario of usuarios; track usuario.id) {
-          <article class="user-card" [class.selected]="usuarioSelecionado?.id === usuario.id">
-            <div class="avatar">{{ usuario.iniciais }}</div>
+    <section class="users-list" aria-label="Usuários cadastrados">
+      @for (usuario of usuarios; track usuario.id) {
+        <article class="user-card">
+          <div class="user-main">
+            <div class="avatar" aria-hidden="true">{{ usuario.iniciais }}</div>
             <div class="user-info">
               <strong>{{ usuario.nome }}</strong>
               <span>{{ usuario.email }}</span>
-              <span>{{ usuario.funcao || 'Função não informada' }} · {{ igrejasDoUsuario(usuario) }}</span>
             </div>
+          </div>
+
+          <div class="user-details">
+            <div class="detail">
+              <span class="detail-label">Perfil</span>
+              <span class="profile-badge">{{ perfilLabel(usuario.perfil) }}</span>
+            </div>
+            <div class="detail">
+              <span class="detail-label">Função / Ministério</span>
+              <span>{{ usuario.funcao || 'Não informado' }} · {{ usuario.ministerio || 'Não informado' }}</span>
+            </div>
+            <div class="detail">
+              <span class="detail-label">Instrumentos</span>
+              <span>{{ usuario.instrumentos?.join(', ') || 'Nenhum informado' }}</span>
+            </div>
+            <div class="detail">
+              <span class="detail-label">Igrejas</span>
+              <span>{{ igrejasDoUsuario(usuario) }}</span>
+            </div>
+          </div>
+
+          <div class="user-actions">
             <button
-              class="btn-secondary"
               type="button"
+              class="btn-secondary"
               (click)="editarUsuario(usuario)"
               [disabled]="!igrejasCarregadas"
             >
               <span class="material-icons-outlined">edit</span>
               Editar
             </button>
-          </article>
-        }
-
-        <nav class="pagination" aria-label="Paginação de usuários">
-          <button type="button" class="btn-secondary" (click)="mudarPagina(pagina - 1)" [disabled]="pagina === 0">
-            Anterior
-          </button>
-          <span>Página {{ pagina + 1 }} de {{ totalPaginas }}</span>
-          <button
-            type="button"
-            class="btn-secondary"
-            (click)="mudarPagina(pagina + 1)"
-            [disabled]="pagina + 1 >= totalPaginas"
-          >
-            Próxima
-          </button>
-        </nav>
-      </div>
-
-      @if (usuarioSelecionado) {
-        <form class="edit-card" (ngSubmit)="salvar()">
-          <div class="edit-header">
-            <div>
-              <h2>Editar usuário</h2>
-              <p>{{ usuarioSelecionado.nome }}</p>
-            </div>
-            <button type="button" class="icon-button" aria-label="Fechar edição" (click)="cancelarEdicao()">
-              <span class="material-icons-outlined">close</span>
+            <button
+              type="button"
+              class="btn-danger"
+              (click)="prepararExclusao(usuario)"
+              [disabled]="usuario.id === usuarioLogadoId"
+              [title]="usuario.id === usuarioLogadoId ? 'Você não pode excluir a própria conta.' : 'Excluir usuário'"
+            >
+              <span class="material-icons-outlined">delete_outline</span>
+              Excluir
             </button>
           </div>
+        </article>
+      }
+    </section>
 
-          <label class="form-field">
-            <span>Função</span>
-            <input name="funcao" [(ngModel)]="funcao" maxlength="120" />
-          </label>
-          <label class="form-field">
-            <span>Ministério</span>
-            <input name="ministerio" [(ngModel)]="ministerio" maxlength="120" />
-          </label>
-          <label class="form-field">
-            <span>Instrumentos</span>
-            <input
-              name="instrumentos"
-              [(ngModel)]="instrumentos"
-              placeholder="Ex.: Violão, Teclado, Voz"
-              aria-describedby="instrumentos-ajuda"
-            />
-            <small id="instrumentos-ajuda">Separe os instrumentos por vírgula.</small>
-          </label>
+    <nav class="pagination" aria-label="Paginação de usuários">
+      <button type="button" class="btn-secondary" (click)="mudarPagina(pagina - 1)" [disabled]="pagina === 0">
+        <span class="material-icons-outlined">chevron_left</span>
+        Anterior
+      </button>
+      <span>Página {{ pagina + 1 }} de {{ totalPaginas }}</span>
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="mudarPagina(pagina + 1)"
+        [disabled]="pagina + 1 >= totalPaginas"
+      >
+        Próxima
+        <span class="material-icons-outlined">chevron_right</span>
+      </button>
+    </nav>
+  }
 
-          <fieldset class="churches-field">
+  @if (usuarioSelecionado) {
+    <div class="modal-backdrop">
+      <section
+        class="edit-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-title"
+        (keydown.escape)="fecharEdicao()"
+      >
+        <header class="modal-header">
+          <div>
+            <h2 id="edit-title">Editar usuário</h2>
+            <p>{{ usuarioSelecionado.nome }} <span>{{ usuarioSelecionado.email }}</span></p>
+          </div>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Fechar edição"
+            (click)="fecharEdicao()"
+            [disabled]="salvando"
+          >
+            <span class="material-icons-outlined">close</span>
+          </button>
+        </header>
+
+        @if (erro) {
+          <div class="alert alert-error" role="alert">
+            <span class="material-icons-outlined">error_outline</span>
+            {{ erro }}
+          </div>
+        }
+
+        <form (ngSubmit)="salvar()">
+          <div class="form-grid">
+            <label class="form-field">
+              <span>Função</span>
+              <input name="funcao" [(ngModel)]="funcao" maxlength="120" placeholder="Ex.: Vocalista" />
+            </label>
+            <label class="form-field">
+              <span>Ministério</span>
+              <input name="ministerio" [(ngModel)]="ministerio" maxlength="120" placeholder="Ex.: Louvor" />
+            </label>
+            <label class="form-field">
+              <span>Perfil de acesso</span>
+              <select name="perfil" [(ngModel)]="perfil">
+                @for (opcao of perfisDisponiveis; track opcao.valor) {
+                  <option [ngValue]="opcao.valor">{{ opcao.rotulo }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <section class="form-section" aria-labelledby="instrumentos-title">
+            <div class="section-heading">
+              <h3 id="instrumentos-title">Instrumentos</h3>
+              <span>Adicione um por vez</span>
+            </div>
+            <div class="instrument-entry">
+              <input
+                name="instrumentoInput"
+                [(ngModel)]="instrumentoInput"
+                placeholder="Ex.: Violão"
+                aria-label="Novo instrumento"
+                (keydown.enter)="$event.preventDefault(); adicionarInstrumento()"
+              />
+              <button type="button" class="btn-secondary" (click)="adicionarInstrumento()" [disabled]="!instrumentoInput.trim()">
+                <span class="material-icons-outlined">add</span>
+                Adicionar
+              </button>
+            </div>
+            @if (instrumentos.length > 0) {
+              <ul class="instrument-chips" aria-label="Instrumentos cadastrados">
+                @for (instrumento of instrumentos; track instrumento) {
+                  <li>
+                    <span>{{ instrumento }}</span>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Remover ' + instrumento"
+                      (click)="removerInstrumento(instrumento)"
+                    >
+                      <span class="material-icons-outlined">close</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty-hint">Nenhum instrumento adicionado.</p>
+            }
+          </section>
+
+          <fieldset class="form-section churches-field">
             <legend>Igrejas vinculadas</legend>
+            <p class="section-hint">Selecione uma ou mais igrejas e defina a função em cada uma.</p>
             @if (igrejasEdicao.length === 0) {
-              <p class="hint">Nenhuma igreja cadastrada.</p>
+              <p class="empty-hint">Nenhuma igreja cadastrada.</p>
             }
             @for (item of igrejasEdicao; track item.igreja.id) {
-              <div class="church-option">
-                <label>
+              <div class="church-option" [class.active]="item.selecionada">
+                <label class="church-check">
                   <input
                     type="checkbox"
                     [name]="'igreja-' + item.igreja.id"
                     [(ngModel)]="item.selecionada"
                   />
-                  <span>{{ item.igreja.nome }}</span>
+                  <span>
+                    <strong>{{ item.igreja.nome }}</strong>
+                    @if (item.igreja.cidade) {
+                      <small>{{ item.igreja.cidade }}</small>
+                    }
+                  </span>
                 </label>
                 @if (item.selecionada) {
-                  <select
-                    [name]="'perfil-igreja-' + item.igreja.id"
-                    [(ngModel)]="item.perfil"
-                    aria-label="Função na igreja"
-                  >
-                    @for (perfil of perfisIgreja; track perfil.valor) {
-                      <option [ngValue]="perfil.valor">{{ perfil.rotulo }}</option>
-                    }
-                  </select>
+                  <label class="church-role">
+                    <span>Função</span>
+                    <select
+                      [name]="'perfil-igreja-' + item.igreja.id"
+                      [(ngModel)]="item.perfil"
+                      [attr.aria-label]="'Função na igreja ' + item.igreja.nome"
+                    >
+                      @for (perfil of perfisIgreja; track perfil.valor) {
+                        <option [ngValue]="perfil.valor">{{ perfil.rotulo }}</option>
+                      }
+                    </select>
+                  </label>
                 }
               </div>
             }
           </fieldset>
 
-          <div class="form-actions">
-            <button type="button" class="btn-secondary" (click)="cancelarEdicao()" [disabled]="salvando">
+          <footer class="modal-actions">
+            <button type="button" class="btn-secondary" (click)="fecharEdicao()" [disabled]="salvando">
               Cancelar
             </button>
             <button type="submit" class="btn-primary" [disabled]="salvando">
               @if (salvando) {
                 <span class="material-icons-outlined spinning">autorenew</span>
+                Salvando…
               } @else {
                 <span class="material-icons-outlined">save</span>
+                Salvar alterações
               }
-              Salvar
             </button>
-          </div>
+          </footer>
         </form>
-      }
-    </section>
+      </section>
+    </div>
+  }
+
+  @if (usuarioParaExcluir) {
+    <div class="modal-backdrop destructive-backdrop">
+      <section
+        class="confirm-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+        aria-describedby="delete-description"
+        (keydown.escape)="cancelarExclusao()"
+      >
+        <div class="confirm-icon">
+          <span class="material-icons-outlined">person_remove</span>
+        </div>
+        <h2 id="delete-title">Excluir usuário?</h2>
+        <p class="delete-user-name">{{ usuarioParaExcluir.nome }}</p>
+        <p id="delete-description">
+          A conta será removida permanentemente. Os vínculos com igrejas, escalações e notificações também serão excluídos.
+          Se houver músicas, repertórios ou aprovações vinculados, a exclusão será bloqueada para preservar esses registros.
+        </p>
+        @if (erro) {
+          <div class="alert alert-error" role="alert">
+            <span class="material-icons-outlined">error_outline</span>
+            {{ erro }}
+          </div>
+        }
+        <div class="confirm-actions">
+          <button type="button" class="btn-secondary" (click)="cancelarExclusao()" [disabled]="excluindo">
+            Manter usuário
+          </button>
+          <button type="button" class="btn-danger" (click)="excluirUsuario()" [disabled]="excluindo">
+            @if (excluindo) {
+              <span class="material-icons-outlined spinning">autorenew</span>
+              Excluindo…
+            } @else {
+              <span class="material-icons-outlined">delete_outline</span>
+              Excluir definitivamente
+            }
+          </button>
+        </div>
+      </section>
+    </div>
   }
 </div>

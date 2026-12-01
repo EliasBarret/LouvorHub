@@ -2,12 +2,13 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
 import { CreateEscalacaoDto } from './dto/create-escalacao.dto';
 import { ConfirmacaoDto } from './dto/confirmacao.dto';
-import { StatusConfirmacao } from '@prisma/client';
+import { PerfilMembro, StatusConfirmacao } from '@prisma/client';
 import { getHojeDataCulto } from '../common/utils/data-culto';
 
 @Injectable()
@@ -17,10 +18,22 @@ export class EscalacoesService {
     private notificacoes: NotificacoesService,
   ) {}
 
-  async getMinhasEscalacoes(userId: number) {
+  async getMinhasEscalacoes(userId: number, perfil?: PerfilMembro) {
     const today = getHojeDataCulto();
+    const igrejaIds = perfil === PerfilMembro.Sonoplasta
+      ? (await this.prisma.membroIgreja.findMany({
+          where: { usuarioId: userId },
+          select: { igrejaId: true },
+        })).map((vinculo) => vinculo.igrejaId)
+      : undefined;
     const escalacoes = await this.prisma.escalacaoMusico.findMany({
-      where: { usuarioId: userId, repertorio: { dataCulto: { gte: today } } },
+      where: {
+        usuarioId: userId,
+        repertorio: {
+          dataCulto: { gte: today },
+          ...(igrejaIds !== undefined && { igrejaId: { in: igrejaIds } }),
+        },
+      },
       include: {
         repertorio: true,
         musicasEscaladas: {
@@ -47,7 +60,8 @@ export class EscalacoesService {
     }));
   }
 
-  async getDetalhe(repertorioId: number, userId: number) {
+  async getDetalhe(repertorioId: number, userId: number, perfil?: PerfilMembro) {
+    await this.validarAcessoIgrejaSonoplasta(repertorioId, userId, perfil);
     const escalacao = await this.prisma.escalacaoMusico.findUnique({
       where: { repertorioId_usuarioId: { repertorioId, usuarioId: userId } },
       include: {
@@ -97,6 +111,17 @@ export class EscalacoesService {
   }
 
   async escalar(dto: CreateEscalacaoDto) {
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id: dto.usuarioId },
+      select: { perfil: true },
+    });
+    if (!usuario) throw new NotFoundException('Usuário não encontrado.');
+    if (usuario.perfil === PerfilMembro.Sonoplasta) {
+      throw new BadRequestException(
+        'Sonoplastas são escalados automaticamente e não podem ser escalados manualmente.',
+      );
+    }
+
     const exists = await this.prisma.escalacaoMusico.findUnique({
       where: {
         repertorioId_usuarioId: {
@@ -139,8 +164,14 @@ export class EscalacoesService {
   async remover(escalacaoId: number) {
     const escalacao = await this.prisma.escalacaoMusico.findUnique({
       where: { id: escalacaoId },
+      include: { usuario: { select: { perfil: true } } },
     });
     if (!escalacao) throw new NotFoundException('Escalação não encontrada.');
+    if (escalacao.usuario.perfil === PerfilMembro.Sonoplasta) {
+      throw new BadRequestException(
+        'A escalação do sonoplasta é automática e não pode ser removida manualmente.',
+      );
+    }
     await this.prisma.escalacaoMusico.delete({ where: { id: escalacaoId } });
   }
 
@@ -208,11 +239,27 @@ export class EscalacoesService {
     return result;
   }
 
-  async getConfirmacoesRepertorio(repertorioId: number) {
+  async getConfirmacoesRepertorio(
+    repertorioId: number,
+    userId?: number,
+    perfil?: PerfilMembro,
+  ) {
+    if (userId !== undefined) {
+      await this.validarAcessoIgrejaSonoplasta(repertorioId, userId, perfil);
+    }
     const escalacoes = await this.prisma.escalacaoMusico.findMany({
       where: { repertorioId },
       include: {
-        usuario: { select: { id: true, nome: true, email: true, funcao: true, avatar: true } },
+        usuario: {
+          select: {
+            id: true,
+            nome: true,
+            email: true,
+            funcao: true,
+            avatar: true,
+            perfil: true,
+          },
+        },
         musicasEscaladas: {
           include: {
             musica: { include: { tags: { include: { tag: true } } } },
@@ -222,11 +269,14 @@ export class EscalacoesService {
       },
     });
 
+    const escalacoesComMusicos = escalacoes.filter(
+      (escalacao) => escalacao.usuario.perfil !== PerfilMembro.Sonoplasta,
+    );
     let totalConhecem = 0;
     let totalNaoConhecem = 0;
     let totalPendentes = 0;
 
-    const porMusico = escalacoes.map((e) => {
+    const porMusico = escalacoesComMusicos.map((e) => {
       const musicasComConfirmacao = e.musicasEscaladas.map((me) => {
         const status = me.confirmacao?.status ?? StatusConfirmacao.pendente;
         if (status === StatusConfirmacao.conhece) totalConhecem++;
@@ -243,12 +293,39 @@ export class EscalacoesService {
 
     return {
       repertorioId,
-      totalMusicos: escalacoes.length,
+      totalMusicos: escalacoesComMusicos.length,
       totalConhecem,
       totalNaoConhecem,
       totalPendentes,
       porMusico,
     };
+  }
+
+  private async validarAcessoIgrejaSonoplasta(
+    repertorioId: number,
+    userId: number,
+    perfil?: PerfilMembro,
+  ) {
+    if (perfil !== PerfilMembro.Sonoplasta) return;
+
+    const repertorio = await this.prisma.repertorio.findUnique({
+      where: { id: repertorioId },
+      select: { igrejaId: true },
+    });
+    if (!repertorio?.igrejaId) {
+      throw new NotFoundException('Repertório não encontrado.');
+    }
+
+    const vinculo = await this.prisma.membroIgreja.findUnique({
+      where: {
+        usuarioId_igrejaId: {
+          usuarioId: userId,
+          igrejaId: repertorio.igrejaId,
+        },
+      },
+      select: { id: true },
+    });
+    if (!vinculo) throw new NotFoundException('Repertório não encontrado.');
   }
 
   async getPendentesCount(userId: number, fromDate?: Date): Promise<number> {

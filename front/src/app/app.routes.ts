@@ -18,7 +18,7 @@ import { CalendarioComponent } from './pages/calendario/calendario.component';
 import { InstalarComponent } from './pages/instalar/instalar.component';
 import { GestaoUsuariosComponent } from './pages/gestao-usuarios/gestao-usuarios.component';
 import { authGuard } from './guards/auth.guard';
-import { adminGuard, musicaAdminGuard } from './guards/perfil.guard';
+import { acessoEdicaoGuard, adminGuard, musicaAdminGuard, pastorAdminGuard } from './guards/perfil.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -33,18 +33,18 @@ export const routes: Routes = [
       { path: 'inicio', component: HomeComponent },
       { path: 'escalacoes', component: HomeComponent, data: { somenteEscalacoes: true } },
       { path: 'repertorios', component: RepertoriosComponent },
-      { path: 'repertorios/novo', component: CadastroRepertorioComponent },
-      { path: 'repertorios/:id/editar', component: CadastroRepertorioComponent },
+      { path: 'repertorios/novo', component: CadastroRepertorioComponent, canActivate: [musicaAdminGuard] },
+      { path: 'repertorios/:id/editar', component: CadastroRepertorioComponent, canActivate: [musicaAdminGuard] },
       { path: 'repertorios/:id', component: RepertorioDetailComponent },
       { path: 'repertorios/:id/confirmacoes', component: StatusConfirmacoesComponent },
       { path: 'musicas', component: MusicasComponent, canActivate: [musicaAdminGuard] },
       { path: 'musicas/nova', component: CadastroMusicaComponent, canActivate: [musicaAdminGuard] },
       { path: 'musicas/:id/editar', component: CadastroMusicaComponent, canActivate: [musicaAdminGuard] },
       { path: 'notificacoes', component: NotificacoesComponent },
-      { path: 'aprovacoes', component: AprovacoesComponent },
+      { path: 'aprovacoes', component: AprovacoesComponent, canActivate: [pastorAdminGuard] },
       { path: 'igrejas', component: GestaoIgrejasComponent, canActivate: [adminGuard] },
       { path: 'usuarios', component: GestaoUsuariosComponent, canActivate: [adminGuard] },
-      { path: 'cultos', component: GestaoCultosComponent },
+      { path: 'cultos', component: GestaoCultosComponent, canActivate: [acessoEdicaoGuard] },
       { path: 'calendario', component: CalendarioComponent },
       { path: 'meu-perfil', component: MeuPerfilComponent },
     ]

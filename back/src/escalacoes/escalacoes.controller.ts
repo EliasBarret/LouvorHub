@@ -24,7 +24,7 @@ export class EscalacoesController {
   @Get('escalacoes/minhas')
   @ApiOperation({ summary: 'Resumo das escalações do usuário logado' })
   getMinhas(@CurrentUser() user: any) {
-    return this.escalacaoService.getMinhasEscalacoes(user.id);
+    return this.escalacaoService.getMinhasEscalacoes(user.id, user.perfil);
   }
 
   @Get('escalacoes/detalhe/:repertorioId')
@@ -33,7 +33,7 @@ export class EscalacoesController {
     @Param('repertorioId', ParseIntPipe) repertorioId: number,
     @CurrentUser() user: any,
   ) {
-    return this.escalacaoService.getDetalhe(repertorioId, user.id);
+    return this.escalacaoService.getDetalhe(repertorioId, user.id, user.perfil);
   }
 
   @Post('escalacoes')
@@ -57,7 +57,7 @@ export class EscalacoesController {
 
   @Get('confirmacoes/repertorio/:id')
   @ApiOperation({ summary: 'Visão geral das confirmações de um repertório' })
-  getConfirmacoes(@Param('id', ParseIntPipe) id: number) {
-    return this.escalacaoService.getConfirmacoesRepertorio(id);
+  getConfirmacoes(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
+    return this.escalacaoService.getConfirmacoesRepertorio(id, user.id, user.perfil);
   }
 }

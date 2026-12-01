@@ -226,6 +226,7 @@ export class GestaoIgrejasComponent implements OnInit {
       ADM: 'Administrador',
       Pastor: 'Pastor',
       Ministro: 'Ministro de Louvor',
+      Sonoplasta: 'Sonoplasta',
       Musico: 'Músico',
       Cantor: 'Cantor(a)',
     };

@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Put,
+  Delete,
   Body,
   Param,
   ParseIntPipe,
@@ -46,8 +47,9 @@ export class UsuariosController {
   getMembros(
     @Query('pagina', new ParseIntPipe({ optional: true })) pagina = 0,
     @Query('tamanhoPagina', new ParseIntPipe({ optional: true })) tamanhoPagina = 50,
+    @Query('busca') busca = '',
   ) {
-    return this.usuariosService.getMembros(pagina, tamanhoPagina);
+    return this.usuariosService.getMembros(pagina, tamanhoPagina, busca);
   }
 
   @Put(':id/admin')
@@ -58,6 +60,13 @@ export class UsuariosController {
     @Body() dto: UpdateUsuarioAdminDto,
   ) {
     return this.usuariosService.updateAdmin(id, dto);
+  }
+
+  @Delete(':id/admin')
+  @UseGuards(AdminGuard)
+  @ApiOperation({ summary: 'Exclui um usuário como administrador' })
+  deleteAdmin(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
+    return this.usuariosService.deleteAdmin(id, user.id);
   }
 
   @Get(':id')

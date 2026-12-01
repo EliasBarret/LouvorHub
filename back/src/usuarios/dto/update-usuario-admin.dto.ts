@@ -21,6 +21,11 @@ export class IgrejaUsuarioAdminDto {
 }
 
 export class UpdateUsuarioAdminDto {
+  @ApiPropertyOptional({ enum: PerfilMembro })
+  @IsOptional()
+  @IsEnum(PerfilMembro)
+  perfil?: PerfilMembro;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

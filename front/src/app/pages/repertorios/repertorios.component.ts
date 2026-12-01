@@ -58,6 +58,20 @@ export class RepertoriosComponent implements OnInit {
         if (user.perfil === 'ADM') {
           this.repertorios = allReps;
           this.isLoading = false;
+        } else if (user.perfil === 'Sonoplasta') {
+          this.igrejaService.getIgrejasByUsuarioId(user.id).subscribe({
+            next: (membRes) => {
+              const igrejaIds = new Set(membRes.data.map((membro) => membro.id));
+              this.repertorios = allReps.filter(
+                (repertorio) => repertorio.igrejaId != null && igrejaIds.has(repertorio.igrejaId),
+              );
+              this.isLoading = false;
+            },
+            error: () => {
+              this.repertorios = [];
+              this.isLoading = false;
+            },
+          });
         } else if (user.perfil === 'Musico' || user.perfil === 'Cantor') {
           // Músicos/Cantores vêem apenas repertórios onde foram escalados
           this.repertorios = allReps.filter(r => this.participacoesMap.has(r.id));

@@ -54,6 +54,7 @@ export class MeuPerfilComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.usuario = this.authService.getUsuarioLogado();
     this.api.getUsuarioLogado().subscribe(res => {
       this.usuario = res.data;
       this.buildForm();

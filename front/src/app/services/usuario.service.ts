@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
@@ -35,9 +35,17 @@ export class UsuarioService {
       .pipe(map(res => ({ ...res, data: enrich(res.data) })));
   }
 
-  getUsuarios(pagina = 0, tamanhoPagina = 50): Observable<ApiResponse<PageResponse<Usuario>>> {
+  getUsuarios(
+    pagina = 0,
+    tamanhoPagina = 50,
+    busca = '',
+  ): Observable<ApiResponse<PageResponse<Usuario>>> {
+    const params = new HttpParams()
+      .set('pagina', pagina)
+      .set('tamanhoPagina', tamanhoPagina)
+      .set('busca', busca);
     return this.http
-      .get<ApiResponse<PageResponse<any>>>(`${this.api}?pagina=${pagina}&tamanhoPagina=${tamanhoPagina}`)
+      .get<ApiResponse<PageResponse<any>>>(this.api, { params })
       .pipe(map(res => ({ ...res, data: { ...res.data, conteudo: res.data.conteudo.map(enrich) } })));
   }
 
@@ -50,6 +58,10 @@ export class UsuarioService {
     return this.http
       .put<ApiResponse<any>>(`${this.api}/${id}/admin`, form)
       .pipe(map(res => ({ ...res, data: enrich(res.data) })));
+  }
+
+  deleteUsuarioAdmin(id: number): Observable<ApiResponse<{ id: number }>> {
+    return this.http.delete<ApiResponse<{ id: number }>>(`${this.api}/${id}/admin`);
   }
 
   updatePerfil(form: UpdatePerfilForm): Observable<ApiResponse<Usuario>> {

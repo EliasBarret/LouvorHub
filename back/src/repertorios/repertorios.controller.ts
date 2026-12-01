@@ -30,14 +30,15 @@ export class RepertoriosController {
   getAll(
     @Query('pagina', new ParseIntPipe({ optional: true })) pagina = 0,
     @Query('tamanhoPagina', new ParseIntPipe({ optional: true })) tamanhoPagina = 50,
+    @CurrentUser() user: any,
   ) {
-    return this.repertoriosService.getAll(pagina, tamanhoPagina);
+    return this.repertoriosService.getAll(pagina, tamanhoPagina, user);
   }
 
   @Get('pendentes')
   @ApiOperation({ summary: 'Listar repertórios pendentes de aprovação' })
-  getPendentes() {
-    return this.repertoriosService.getPendentes();
+  getPendentes(@CurrentUser() user: any) {
+    return this.repertoriosService.getPendentes(user);
   }
 
   @Get('tipos-culto')
@@ -48,8 +49,8 @@ export class RepertoriosController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Buscar repertório por ID' })
-  getById(@Param('id', ParseIntPipe) id: number) {
-    return this.repertoriosService.getById(id);
+  getById(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
+    return this.repertoriosService.getByIdForUsuario(id, user);
   }
 
   @Post()

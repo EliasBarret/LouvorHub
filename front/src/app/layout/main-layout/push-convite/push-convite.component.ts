@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { PushNotificationService } from '../../../services/push-notification.service';
 import { PwaInstallService } from '../../../services/pwa-install.service';
+import { AuthService } from '../../../services/auth.service';
 
 const CONVITE_DISPENSADO_KEY = 'louvorhub_push_convite_dispensado';
 const REEXIBIR_APOS_MS = 14 * 24 * 60 * 60 * 1000;
@@ -15,6 +16,7 @@ const REEXIBIR_APOS_MS = 14 * 24 * 60 * 60 * 1000;
 export class PushConviteComponent {
   private readonly push = inject(PushNotificationService);
   private readonly pwaInstall = inject(PwaInstallService);
+  private readonly authService = inject(AuthService);
 
   private readonly dispensado = signal(this.foiDispensadoRecentemente());
   readonly processando = signal(false);
@@ -22,6 +24,7 @@ export class PushConviteComponent {
 
   readonly visivel = computed(() =>
     this.pwaInstall.emModoApp()
+    && this.authService.getUsuarioLogado()?.perfil !== 'Sonoplasta'
     && this.push.suportado
     && this.push.permissao() === 'default'
     && !this.push.inscrito()
