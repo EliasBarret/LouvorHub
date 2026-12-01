@@ -73,6 +73,15 @@ Configure o ID público em `GOOGLE_CLIENT_ID` no backend e aplique as migrations
 
 Novos usuários Google são cadastrados com e-mail verificado. Contas existentes são vinculadas automaticamente apenas quando o e-mail da conta já foi verificado no RecPlay e o Google é responsável pelo endereço (Gmail ou Google Workspace); nos demais casos é necessário confirmar a senha atual do RecPlay. Uma alteração de e-mail no perfil invalida a verificação anterior. O vínculo usa o identificador estável da conta Google, preservando os dados da conta existente. Para criar uma senha para uma conta criada pelo Google, use **Esqueci minha senha**.
 
+### Login local (somente desenvolvimento)
+
+Para testar sem o Google, o login por e-mail e senha pode ser liberado apenas em desenvolvimento. Ele fica desativado por padrão e responde 404 quando `NODE_ENV=production`, mesmo com a flag ligada.
+
+1. No `.env` local, defina `LOCAL_LOGIN_ENABLED=true`, `LOCAL_LOGIN_EMAIL` e `LOCAL_LOGIN_SENHA` (mínimo de 6 caracteres).
+2. Aponte `DATABASE_URL` para um Postgres em `localhost`. O script recusa qualquer outro host.
+3. Crie ou atualize a conta de teste com `npm run dev:usuario-local`. Se o e-mail já existir, a senha é substituída.
+4. Entre pela tela de login do frontend com o e-mail e a senha definidos.
+
 ### 3. Gerar o Prisma Client
 
 ```bash
@@ -470,6 +479,15 @@ VAPID_SUBJECT="mailto:contact@yourchurch.org"
 ```
 
 On Railway, configure these variables in the backend service, setting `APP_URL` to the public frontend URL. Generate a Google app password with two-step verification enabled for `SMTP_PASS`; do not use the account password. The network must allow outbound SMTP connections to Gmail on port 587.
+
+### Local login (development only)
+
+To test without Google, email and password login can be enabled for development only. It is disabled by default and responds 404 when `NODE_ENV=production`, even if the flag is on.
+
+1. In your local `.env`, set `LOCAL_LOGIN_ENABLED=true`, `LOCAL_LOGIN_EMAIL` and `LOCAL_LOGIN_SENHA` (at least 6 characters).
+2. Point `DATABASE_URL` to a Postgres on `localhost`. The script refuses any other host.
+3. Create or update the test account with `npm run dev:usuario-local`. If the email already exists, its password is replaced.
+4. Sign in on the frontend login screen with that email and password.
 
 ### 3. Generate Prisma Client
 

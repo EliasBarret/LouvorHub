@@ -3,8 +3,8 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-/*
 import { LoginDto } from './dto/login.dto';
+/*
 import { RegisterDto } from './dto/register.dto';
 */
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -24,14 +24,15 @@ export class AuthController {
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
+  */
 
+  // Ativo apenas com LOCAL_LOGIN_ENABLED=true fora de produção (ver AuthService.login).
   @Public()
   @Post('login')
-  @ApiOperation({ summary: 'Autenticar usuário e obter JWT' })
+  @ApiOperation({ summary: 'Login com e-mail e senha (somente dev local)' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
-  */
 
   @Public()
   @Get('google/config')

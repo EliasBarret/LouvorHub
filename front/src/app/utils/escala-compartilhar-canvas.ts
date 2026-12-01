@@ -78,6 +78,7 @@ interface LinhaRoteiro {
   y: number;
   altura: number;
   titulo: string[];
+  subtitulos: string[];
   colNumero: number;
   larguraTitulo: number;
   larguraTom: number;
@@ -335,7 +336,7 @@ function layoutarItens(ctx: CanvasRenderingContext2D, itens: ItemRoteiro[], larg
     if (item.tipo === 'bloco') {
       if (i > 0) y += s * 0.9;
       const altura = s * 1.3;
-      linhas.push({ item, y, altura, titulo: [], colNumero: 0, larguraTitulo: largura, larguraTom: 0 });
+      linhas.push({ item, y, altura, titulo: [], subtitulos: [], colNumero: 0, larguraTitulo: largura, larguraTom: 0 });
       y += altura + s * 0.4;
       return;
     }
@@ -345,8 +346,13 @@ function layoutarItens(ctx: CanvasRenderingContext2D, itens: ItemRoteiro[], larg
     const larguraTitulo = largura - colNumero - (larguraTom ? larguraTom + s * 0.6 : 0);
     ctx.font = fonte(s, 700);
     const titulo = quebrarTexto(ctx, item.titulo, larguraTitulo, 2);
-    const altura = titulo.length * s * 1.22 + (item.artista ? s * 0.82 : 0);
-    linhas.push({ item, y, altura, titulo, colNumero, larguraTitulo, larguraTom });
+    ctx.font = fonte(s * 0.72, 500);
+    const subtitulos = [
+      ...(item.artista ? [truncar(ctx, item.artista, larguraTitulo)] : []),
+      ...(item.equipe.length ? quebrarTexto(ctx, item.equipe.join(' · '), larguraTitulo, 2) : []),
+    ];
+    const altura = titulo.length * s * 1.22 + subtitulos.length * s * 0.82;
+    linhas.push({ item, y, altura, titulo, subtitulos, colNumero, larguraTitulo, larguraTom });
     y += altura + s * 0.6;
   });
 
@@ -408,10 +414,12 @@ function desenharMusica(cena: Cena, linha: LinhaRoteiro, area: Area, y: number, 
   ctx.fillStyle = cores.texto;
   escreverLinhas(ctx, linha.titulo, xTitulo, y, s * 1.22);
 
-  if (item.artista) {
+  if (linha.subtitulos.length) {
     ctx.font = fonte(s * 0.72, 500);
     ctx.fillStyle = cores.secundario;
-    ctx.fillText(truncar(ctx, item.artista, linha.larguraTitulo), xTitulo, y + linha.titulo.length * s * 1.22);
+    linha.subtitulos.forEach((texto, i) => {
+      ctx.fillText(texto, xTitulo, y + linha.titulo.length * s * 1.22 + i * s * 0.82);
+    });
   }
 
   if (linha.larguraTom) {

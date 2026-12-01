@@ -1,4 +1,6 @@
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
 import { EmailService } from '../email/email.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from './auth.service';
@@ -50,5 +52,61 @@ describe('AuthService - recuperação de senha', () => {
     const unknownResponse = await service.forgotPassword({ email: 'desconhecido@example.com' });
     expect(response.mensagem).toBe(unknownResponse.mensagem);
     expect(response.sucesso).toBe(unknownResponse.sucesso);
+  });
+});
+
+describe('AuthService - login local (desenvolvimento)', () => {
+  const prisma = {
+    usuario: { findUnique: jest.fn() },
+  };
+  const jwt = { sign: jest.fn().mockReturnValue('jwt') };
+  const service = new AuthService(
+    prisma as unknown as PrismaService,
+    jwt as unknown as JwtService,
+    {} as EmailService,
+  );
+  const dto = { email: 'pessoa@example.com', senha: 'senha123' };
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousFlag = process.env.LOCAL_LOGIN_ENABLED;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    jwt.sign.mockReturnValue('jwt');
+    process.env.NODE_ENV = 'development';
+    process.env.LOCAL_LOGIN_ENABLED = 'true';
+    prisma.usuario.findUnique.mockResolvedValue({
+      id: 1,
+      nome: 'Pessoa',
+      email: dto.email,
+      senhaHash: await bcrypt.hash(dto.senha, 4),
+    });
+  });
+
+  afterAll(() => {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousFlag === undefined) delete process.env.LOCAL_LOGIN_ENABLED;
+    else process.env.LOCAL_LOGIN_ENABLED = previousFlag;
+  });
+
+  it('responde 404 sem consultar o banco quando a flag está desligada', async () => {
+    delete process.env.LOCAL_LOGIN_ENABLED;
+    await expect(service.login(dto)).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.usuario.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('responde 404 em produção mesmo com a flag ligada', async () => {
+    process.env.NODE_ENV = 'production';
+    await expect(service.login(dto)).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.usuario.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('emite JWT com senha correta e recusa senha errada quando ativo', async () => {
+    const result = await service.login(dto);
+    expect(result.data.token).toBe('jwt');
+    expect(result.data.usuario).not.toHaveProperty('senhaHash');
+
+    await expect(service.login({ ...dto, senha: 'errada123' }))
+      .rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

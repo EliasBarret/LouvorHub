@@ -45,6 +45,7 @@ const TEMAS: { valor: TemaImagem; titulo: string; icone: string }[] = [
 const CONTEUDOS: { valor: ConteudoEscala; titulo: string }[] = [
   { valor: 'musicas', titulo: 'Músicas' },
   { valor: 'tons', titulo: 'Tons' },
+  { valor: 'musicos', titulo: 'Músicos' },
   { valor: 'roteiro', titulo: 'Roteiro' },
   { valor: 'observacoes', titulo: 'Observações' },
 ];
@@ -120,7 +121,7 @@ export class CompartilharEscalaComponent implements OnInit, OnDestroy {
   }
 
   estaDesabilitado(conteudo: ConteudoEscala): boolean {
-    if (conteudo === 'tons') return !this.incluir().includes('musicas');
+    if (conteudo === 'tons' || conteudo === 'musicos') return !this.incluir().includes('musicas');
     if (conteudo === 'observacoes') return !this.escala().observacoes;
     return false;
   }

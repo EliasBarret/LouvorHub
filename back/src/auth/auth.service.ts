@@ -31,6 +31,10 @@ export class AuthService {
     return process.env.GOOGLE_CLIENT_ID?.trim() || null;
   }
 
+  get localLoginEnabled(): boolean {
+    return process.env.NODE_ENV !== 'production' && process.env.LOCAL_LOGIN_ENABLED === 'true';
+  }
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -74,6 +78,8 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
+    if (!this.localLoginEnabled) throw new NotFoundException();
+
     const usuario = await this.prisma.usuario.findUnique({
       where: { email: dto.email },
     });

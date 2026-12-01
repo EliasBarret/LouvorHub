@@ -3,7 +3,7 @@ import { MusicaRepertorio, Repertorio } from '../models';
 export type FormatoImagem = 'story' | 'quadrado' | 'vertical';
 export type EstiloImagem = 'classico' | 'cartaz' | 'faixa';
 export type TemaImagem = 'claro' | 'escuro';
-export type ConteudoEscala = 'musicas' | 'tons' | 'roteiro' | 'observacoes';
+export type ConteudoEscala = 'musicas' | 'tons' | 'musicos' | 'roteiro' | 'observacoes';
 
 export interface OpcoesCompartilhamento {
   formato: FormatoImagem;
@@ -16,6 +16,7 @@ export interface MusicaCompartilhada {
   titulo: string;
   artista: string;
   tom: string | null;
+  equipe: string[];
 }
 
 export interface BlocoCompartilhado {
@@ -35,7 +36,7 @@ export interface EscalaCompartilhada {
 
 export type ItemRoteiro =
   | { tipo: 'bloco'; nome: string; descricao: string | null }
-  | { tipo: 'musica'; numero: number; titulo: string; artista: string; tom: string | null };
+  | { tipo: 'musica'; numero: number; titulo: string; artista: string; tom: string | null; equipe: string[] };
 
 export interface PartesDataCulto {
   dia: string;
@@ -51,11 +52,23 @@ export const OPCOES_PADRAO: OpcoesCompartilhamento = {
   incluir: ['musicas', 'tons'],
 };
 
+function primeiroNome(nome: string): string {
+  return nome.trim().split(/\s+/)[0] ?? '';
+}
+
+function capitalizar(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export function montarEscalaCompartilhada(repertorio: Repertorio): EscalaCompartilhada {
   const paraMusica = (musica: MusicaRepertorio): MusicaCompartilhada => ({
     titulo: musica.titulo,
     artista: musica.artista,
     tom: (musica.tomOverride ?? musica.tom) || null,
+    equipe: [
+      ...musica.cantores.map(cantor => `Cantor: ${primeiroNome(cantor.nome)}`),
+      ...musica.musicos.map(musico => `${capitalizar(musico.instrumento)}: ${primeiroNome(musico.nome)}`),
+    ],
   });
 
   const blocos: BlocoCompartilhado[] = repertorio.blocos?.length
@@ -82,6 +95,7 @@ export function montarItensRoteiro(
 ): ItemRoteiro[] {
   const mostrarMusicas = incluir.includes('musicas');
   const mostrarTons = incluir.includes('tons');
+  const mostrarMusicos = incluir.includes('musicos');
   const mostrarRoteiro = incluir.includes('roteiro');
   const itens: ItemRoteiro[] = [];
   let numero = 0;
@@ -100,6 +114,7 @@ export function montarItensRoteiro(
         titulo: musica.titulo,
         artista: musica.artista,
         tom: mostrarTons ? musica.tom : null,
+        equipe: mostrarMusicos ? musica.equipe : [],
       });
     }
   }
@@ -142,6 +157,7 @@ export function gerarTextoEscala(escala: EscalaCompartilhada, incluir: readonly 
       const artista = item.artista ? ` - ${item.artista}` : '';
       const tom = item.tom ? ` (Tom: ${item.tom})` : '';
       corpo.push(`${item.numero}. ${item.titulo}${artista}${tom}`);
+      if (item.equipe.length) corpo.push(`   ${item.equipe.join(' · ')}`);
     }
   }
 
