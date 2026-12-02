@@ -115,6 +115,20 @@
           </div>
 
           <div class="user-actions">
+            @if (somenteComAusencias) {
+              @let aberto = historicoAusencias?.usuarioId === usuario.id;
+              <button
+                type="button"
+                class="btn-secondary"
+                [attr.aria-expanded]="aberto"
+                [attr.aria-controls]="aberto ? 'ausencias-' + usuario.id : null"
+                [attr.aria-label]="(aberto ? 'Ocultar ausências de ' : 'Ver ausências de ') + usuario.nome"
+                (click)="aberto ? historicoAusencias = null : carregarAusencias(usuario.id)"
+              >
+                <span class="material-icons-outlined" aria-hidden="true">event_busy</span>
+                {{ aberto ? 'Ocultar ausências' : 'Ver ausências' }}
+              </button>
+            }
             <button
               type="button"
               class="btn-secondary"
@@ -135,6 +149,33 @@
               Excluir
             </button>
           </div>
+
+          @if (historicoAusencias && historicoAusencias.usuarioId === usuario.id) {
+            <section class="absence-history" [id]="'ausencias-' + usuario.id" [attr.aria-labelledby]="'titulo-ausencias-' + usuario.id">
+              <h2 [id]="'titulo-ausencias-' + usuario.id">Ausências de {{ usuario.nome }}</h2>
+              @if (historicoAusencias.resultado$ | async; as resultado) {
+                @if (resultado.itens; as itens) {
+                  @if (itens.length) {
+                    <ul>
+                      @for (item of itens; track item.id) {
+                        <li>
+                          <strong>{{ formatarIntervalo(item.dataInicio, item.dataFim) }}</strong>
+                          <p>{{ item.motivo ? 'Observação: ' + item.motivo : 'Sem observação informada.' }}</p>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p>Nenhuma ausência registrada.</p>
+                  }
+                } @else {
+                  <p class="alert alert-error" role="alert">{{ resultado.erro }}</p>
+                  <button type="button" class="btn-secondary" (click)="carregarAusencias(usuario.id)">Tentar de novo</button>
+                }
+              } @else {
+                <p role="status">Carregando ausências…</p>
+              }
+            </section>
+          }
         </article>
       }
     </section>

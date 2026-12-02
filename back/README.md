@@ -183,8 +183,9 @@ Authorization: Bearer <JWT_TOKEN>
 | PUT | `/me` | Atualizar perfil |
 | GET | `/` | Listar membros (ADM; `pagina`, `tamanhoPagina`, `busca` e `comAusencias=true` para filtrar quem já registrou uma ausência) |
 | GET | `/:id` | Buscar membro por ID |
+| GET | `/:id/indisponibilidades` | Consultar todas as ausências de um usuário, com data inicial, data final e motivo opcional (somente ADM) |
 
-Na Gestão de Usuários, o filtro **Somente usuários com ausências registradas** inclui períodos passados, em andamento e futuros, sem retornar os períodos ou seus motivos.
+Na Gestão de Usuários, marque **Somente usuários com ausências registradas** e use **Ver ausências** no cartão da pessoa. A listagem não traz os motivos: as datas e observações dos períodos passados, em andamento e futuros são consultadas somente ao abrir o histórico.
 
 ---
 
@@ -658,8 +659,9 @@ Authorization: Bearer <JWT_TOKEN>
 | PUT | `/me` | Update profile |
 | GET | `/` | List members (admin only; `pagina`, `tamanhoPagina`, `busca`, and `comAusencias=true` to filter for users who have recorded an absence) |
 | GET | `/:id` | Get member by ID |
+| GET | `/:id/indisponibilidades` | Get one user's complete absence history, with start date, end date and optional reason (admin only) |
 
-In User Management, the absence filter includes past, ongoing, and future absences without returning the dates or reasons.
+In User Management, enable the absence filter and select **Ver ausências** on a user's card. The list does not return reasons: past, ongoing, and future periods and their notes are fetched only when the history is opened.
 
 ---
 

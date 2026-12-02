@@ -20,7 +20,7 @@ const MAXIMO_DIAS = 366;
 export class IndisponibilidadesService {
   constructor(private prisma: PrismaService) {}
 
-  /** Indisponibilidades do próprio usuário; por padrão só as que ainda não terminaram. */
+  /** Por padrão, lista só os períodos do usuário que ainda não terminaram. */
   async listar(usuarioId: number, incluirPassadas = false) {
     const itens = await this.prisma.indisponibilidadeMusico.findMany({
       where: {

@@ -11,10 +11,12 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PerfilMembro } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { AdminGuard } from '../common/guards/admin.guard';
 import {
   CreateIndisponibilidadeDto,
   UpdateIndisponibilidadeDto,
@@ -43,6 +45,15 @@ export class IndisponibilidadesController {
     @Query('todas', new ParseBoolPipe({ optional: true })) todas?: boolean,
   ) {
     return this.indisponibilidades.listar(user.id, todas);
+  }
+
+  @Get('usuarios/:usuarioId/indisponibilidades')
+  @UseGuards(AdminGuard)
+  @ApiOperation({
+    summary: 'Histórico de ausências de um usuário, com datas e motivos (ADM)',
+  })
+  listarDoUsuario(@Param('usuarioId', ParseIntPipe) usuarioId: number) {
+    return this.indisponibilidades.listar(usuarioId, true);
   }
 
   @Post('indisponibilidades')

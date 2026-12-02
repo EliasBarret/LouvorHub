@@ -24,7 +24,7 @@ import {
   rotuloDaEscala,
   somarDias,
   validarPeriodo,
-} from './indisponibilidades-card.datas';
+} from '../../../utils/indisponibilidade-datas';
 
 const FOCAVEIS =
   'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';

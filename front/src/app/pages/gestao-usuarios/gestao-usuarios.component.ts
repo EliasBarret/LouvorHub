@@ -2,17 +2,22 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, debounceTime, distinctUntilChanged, map, of } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { IgrejaService } from '../../services/igreja.service';
+import { IndisponibilidadeService } from '../../services/indisponibilidade.service';
 import { UsuarioService } from '../../services/usuario.service';
-import { Igreja, MembroIgreja, Perfil, Usuario } from '../../models';
+import { Igreja, Indisponibilidade, MembroIgreja, Perfil, Usuario } from '../../models';
+import { formatarIntervalo } from '../../utils/indisponibilidade-datas';
+import { mensagemDoErro } from '../../utils/mensagem-erro';
 
 interface IgrejaEdicao {
   igreja: Igreja;
   selecionada: boolean;
   perfil: Perfil;
 }
+
+type ResultadoAusencias = { itens: Indisponibilidade[]; erro?: never } | { erro: string; itens?: never };
 
 @Component({
   selector: 'app-gestao-usuarios',
@@ -24,6 +29,7 @@ export class GestaoUsuariosComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly buscaAlterada = new Subject<string>();
   private readonly authService = inject(AuthService);
+  private readonly indisponibilidades = inject(IndisponibilidadeService);
   private consultaUsuarios?: Subscription;
 
   readonly perfisIgreja: { valor: Perfil; rotulo: string }[] = [
@@ -50,6 +56,8 @@ export class GestaoUsuariosComponent implements OnInit {
   usuarioParaExcluir: Usuario | null = null;
   busca = '';
   somenteComAusencias = false;
+  historicoAusencias: { usuarioId: number; resultado$: Observable<ResultadoAusencias> } | null = null;
+  readonly formatarIntervalo = formatarIntervalo;
   pagina = 0;
   readonly tamanhoPagina = 50;
   totalUsuarios = 0;
@@ -116,6 +124,7 @@ export class GestaoUsuariosComponent implements OnInit {
 
   carregarUsuarios(): void {
     this.consultaUsuarios?.unsubscribe();
+    this.historicoAusencias = null;
     this.carregando = true;
     this.erro = '';
     this.erroLista = '';
@@ -133,6 +142,17 @@ export class GestaoUsuariosComponent implements OnInit {
           this.carregando = false;
         },
       });
+  }
+
+  carregarAusencias(usuarioId: number): void {
+    const falha = 'Não foi possível carregar as ausências.';
+    this.historicoAusencias = {
+      usuarioId,
+      resultado$: this.indisponibilidades.listarDoUsuario(usuarioId).pipe(
+        map(res => res.sucesso ? { itens: res.data } : { erro: res.mensagem || falha }),
+        catchError((erro: unknown) => of({ erro: mensagemDoErro(erro, falha) })),
+      ),
+    };
   }
 
   mudarPagina(pagina: number): void {

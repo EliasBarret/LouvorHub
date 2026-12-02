@@ -22,6 +22,10 @@ export class IndisponibilidadeService {
     return this.http.get<ApiResponse<Indisponibilidade[]>>(`${this.api}/indisponibilidades`, { params });
   }
 
+  listarDoUsuario(usuarioId: number): Observable<ApiResponse<Indisponibilidade[]>> {
+    return this.http.get<ApiResponse<Indisponibilidade[]>>(`${this.api}/usuarios/${usuarioId}/indisponibilidades`);
+  }
+
   criar(form: IndisponibilidadeForm): Observable<ApiResponse<IndisponibilidadeSalva>> {
     return this.http.post<ApiResponse<IndisponibilidadeSalva>>(`${this.api}/indisponibilidades`, form);
   }

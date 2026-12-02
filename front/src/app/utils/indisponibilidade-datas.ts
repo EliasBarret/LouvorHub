@@ -1,4 +1,4 @@
-import { EscalaNoPeriodo } from '../../../models';
+import { EscalaNoPeriodo } from '../models';
 
 /** Limite do backend: o período pode ter no máximo 366 dias (contando o primeiro e o último). */
 export const MAXIMO_DIAS = 366;
