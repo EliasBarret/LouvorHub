@@ -89,6 +89,7 @@ export interface OpcoesDoStore {
 export function prepararStore(opcoes: OpcoesDoStore = {}) {
   const musicaService = jasmine.createSpyObj<MusicaService>('MusicaService', [
     'buscarMusicas',
+    'createMusica',
     'getInstrumentos',
     'getUso',
   ]);

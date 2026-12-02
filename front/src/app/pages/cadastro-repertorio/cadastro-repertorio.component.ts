@@ -11,6 +11,7 @@ import { IgrejaService } from '../../services/igreja.service';
 import { TiposCultoService } from '../../services/tipos-culto.service';
 import { Musica, MusicaVersaoResumo, Tag, Igreja, MembroIgreja, Repertorio, TipoCulto } from '../../models';
 import { getNavigationReturnUrl } from '../../utils/navigation-return';
+import { CadastroRapidoMusicaComponent } from '../cadastro-musica/cadastro-rapido-musica.component';
 
 export const BLOCOS_PREDEFINIDOS = [
   'Abertura',
@@ -63,7 +64,7 @@ export interface Bloco {
 
 @Component({
   selector: 'app-cadastro-repertorio',
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, TomDisplayPipe],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, TomDisplayPipe, CadastroRapidoMusicaComponent],
   templateUrl: './cadastro-repertorio.component.html',
   styleUrl: './cadastro-repertorio.component.scss',
 })
@@ -75,6 +76,7 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
   membrosIgreja: MembroIgreja[] = [];
 
   blocos: Bloco[] = [];
+  blocoParaCadastro: Bloco | null = null;
   blocosPredefinidos = BLOCOS_PREDEFINIDOS;
 
   private buscaSubjects = new Map<string, Subject<string>>();

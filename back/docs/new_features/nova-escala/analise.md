@@ -127,6 +127,7 @@ Avisa quando já existe escala do mesmo culto na mesma data.
 - Cada música recebe um **momento** sugerido por `Musica.tipos`: `Abertura` → Abertura, `Adoracao` → Adorações, `Ofertorio` → Ofertório, `Solo` → Solo, `Apelo` → Apelo, `DistribuicaoElementos` → Distribuição dos Elementos. Sem tipo, herda o momento da música anterior. Os nomes são os de `BLOCOS_PREDEFINIDOS`.
 - **Blocos implícitos:** músicas seguidas com o mesmo momento viram um `BlocoRepertorio`. O que é gravado continua igual a hoje.
 - Seleção numa folha com as abas **Sugestões** (não tocadas há mais tempo), **Recentes** (últimas 4 semanas, com alerta de repetição) e **Todas**, além da busca.
+- Se a música não estiver na lista, **Cadastrar música** abre um cadastro rápido com o título buscado. **Salvar e adicionar** grava o título e o artista ou ministério na biblioteca e inclui a música na escala, sem sair da edição. No formulário clássico, ela entra no bloco escolhido.
 - Por música: momento, tom do culto (`tomOverride`), reordenar e remover.
 - A descrição do bloco (ex.: "Solo — Larissa") deixa de ser necessária, porque a equipe da música já mostra quem canta. A API continua aceitando o campo.
 

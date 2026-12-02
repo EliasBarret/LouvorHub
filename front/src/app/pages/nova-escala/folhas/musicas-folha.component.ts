@@ -4,6 +4,7 @@ import { Subject, debounceTime, distinctUntilChanged, of } from 'rxjs';
 import { catchError, map, startWith, switchMap, tap } from 'rxjs/operators';
 import { Musica, TipoMusica } from '../../../models';
 import { MusicaService } from '../../../services/musica.service';
+import { CadastroRapidoMusicaComponent } from '../../cadastro-musica/cadastro-rapido-musica.component';
 import { SeloUso, emOrdemAlfabetica, recentes, selosDeUso, sugestoes } from '../etapas/uso-musica';
 import { hojeIso } from '../nova-escala.dominio';
 import { NovaEscalaStore } from '../nova-escala.store';
@@ -40,7 +41,7 @@ interface ItemMusica {
 /** Folha "Adicionar músicas": abas Sugestões, Recentes e Todas, com busca. */
 @Component({
   selector: 'app-ne-musicas-folha',
-  imports: [FolhaComponent],
+  imports: [FolhaComponent, CadastroRapidoMusicaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './musicas-folha.component.html',
   styleUrl: './musicas-folha.component.scss',
@@ -54,6 +55,7 @@ export class MusicasFolhaComponent {
   protected readonly termo = signal('');
   protected readonly carregando = signal(true);
   protected readonly erro = signal(false);
+  protected readonly cadastrando = signal(false);
 
   private readonly catalogo = signal<Musica[]>([]);
   /** Consulta cujo resultado está na tela (a lista não troca enquanto a próxima não chega). */
@@ -142,5 +144,10 @@ export class MusicasFolhaComponent {
 
   protected alternar(musica: Musica): void {
     this.store.alternarMusica(musica);
+  }
+
+  protected incluirCadastrada(musica: Musica): void {
+    this.store.alternarMusica(musica);
+    this.store.fecharFolha();
   }
 }

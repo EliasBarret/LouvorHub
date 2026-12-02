@@ -1,4 +1,4 @@
-<app-ne-folha titulo="Adicionar músicas" (fechar)="store.fecharFolha()">
+<app-ne-folha titulo="Adicionar músicas" (fechar)="!cadastrando() && store.fecharFolha()">
   <div class="topo-fixo">
     <div class="ne-busca">
       <span class="material-icons-outlined" aria-hidden="true">search</span>
@@ -76,9 +76,13 @@
   </div>
 
   <div rodape>
+    <button type="button" class="ne-btn sec cheio" (click)="cadastrando.set(true)">Cadastrar música</button>
     <button type="button" class="ne-btn pri cheio" (click)="store.fecharFolha()">
       <span class="material-icons-outlined" aria-hidden="true">check</span>
       Concluir ({{ total() }})
     </button>
   </div>
 </app-ne-folha>
+@if (cadastrando()) {
+  <app-cadastro-rapido-musica [tituloInicial]="termo()" (cancelado)="cadastrando.set(false)" (cadastrada)="incluirCadastrada($event)" />
+}
