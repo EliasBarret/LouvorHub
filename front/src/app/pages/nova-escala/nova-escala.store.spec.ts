@@ -9,7 +9,7 @@ import { IndisponibilidadeService } from '../../services/indisponibilidade.servi
 import { MusicaService } from '../../services/musica.service';
 import { RepertorioService } from '../../services/repertorio.service';
 import { TiposCultoService } from '../../services/tipos-culto.service';
-import { diaDaSemana, hojeIso } from './nova-escala.dominio';
+import { diaDaSemana, hojeIso, novaMusicaDoRascunho, rascunhoVazio } from './nova-escala.dominio';
 import { NovaEscalaStore } from './nova-escala.store';
 
 const musica = (id: number, extra: Partial<Musica> = {}): Musica => ({
@@ -319,6 +319,37 @@ describe('NovaEscalaStore', () => {
 
     store.enviar().subscribe();
     expect(repertorios.updateRepertorio).toHaveBeenCalledWith(30, jasmine.objectContaining({ igrejaId: 5 }));
+  });
+
+  it('na volta da biblioteca, retoma a escala na etapa Músicas e acrescenta as músicas separadas lá', () => {
+    const getMusicaById = jasmine
+      .createSpy('getMusicaById')
+      .and.callFake((id: number) => (id === 99 ? throwError(() => new Error('excluída')) : of({ data: musica(id) })));
+    criar(undefined, [
+      {
+        provide: MusicaService,
+        useValue: { getInstrumentos: () => of({ data: [] }), getUso: () => of({ data: [] }), getMusicaById },
+      },
+    ]);
+    const rascunho = {
+      ...rascunhoVazio(),
+      repertorioId: 30,
+      igrejaId: 5,
+      tipoCultoId: 1,
+      tipoCultoNome: 'Culto da Manhã',
+      dataCulto: '2026-12-06',
+      aviso: 'Ensaio às 9h',
+      musicas: [novaMusicaDoRascunho(musica(1), [])],
+    };
+
+    store.iniciar(30, undefined, { rascunho, rotulo: '', returnUrl: '/repertorios/30', musicaIds: [1, 2, 99], guardadaEm: 0 });
+
+    expect(repertorios.getRepertorioById).not.toHaveBeenCalled();
+    expect(store.etapa()).toBe(1);
+    expect(store.rascunho().aviso).toBe('Ensaio às 9h');
+    expect(store.rascunho().musicas.map((m) => m.musicaId)).toEqual([1, 2]);
+    expect(store.voltaDaBiblioteca()).toEqual({ titulos: ['Música 2'], falhas: 1 });
+    expect(store.rascunhoRecuperado()).toBeFalse();
   });
 
   it('copia a escala anterior escolhendo o que levar', () => {

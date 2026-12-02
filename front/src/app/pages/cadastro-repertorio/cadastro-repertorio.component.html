@@ -449,7 +449,6 @@
                 }
               </div>
             }
-            <button type="button" class="btn-ghost-sm" (click)="blocoParaCadastro = bloco">Cadastrar música</button>
           </div>
         </div>
       }
@@ -519,9 +518,5 @@
       </button>
     </div>
   </form>
-  @if (blocoParaCadastro; as bloco) {
-    <app-cadastro-rapido-musica [tituloInicial]="bloco.buscaMusica" (cancelado)="blocoParaCadastro = null"
-      (cadastrada)="adicionarMusicaAoBloco(bloco, $event); blocoParaCadastro = null" />
-  }
 </div>
 

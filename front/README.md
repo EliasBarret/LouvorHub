@@ -176,6 +176,7 @@ O menu lateral continua disponível para as demais opções.
   4. **Revisão**: checklist automático (indisponíveis, músicas sem equipe, músicas tocadas há pouco…) e envio para a aprovação do pastor
 - Ao abrir, o assistente oferece **começar do zero**, **copiar uma escala anterior** (equipe, paleta, horários e, se quiser, músicas), **gerar automaticamente** e **gerar o mês inteiro**
 - O rascunho fica salvo no aparelho; editar uma escala só avisa quem foi afetado e mantém as respostas de quem não mudou
+- Música que não está na biblioteca: **Nova música** abre "Adicionar música" (catálogo gospel, cadastro manual, medley ou planilha) já com o termo buscado; ao terminar, **Voltar à escala** retoma o assistente de onde parou, com as músicas salvas incluídas no fim da lista
 - Formulário clássico mantido como plano B em `/repertorios/novo-classico` e `/repertorios/:id/editar-classico` (link "Prefere o formulário clássico?")
 - **Geração automática**: sugere músicas e equipe pelo histórico (estratégias de rodízio, equilíbrio ou manter a base), mostra o motivo de cada escolha, permite "Trocar" por alternativas e "Gerar outra sugestão". Nada é gravado até o envio
 - **Gerar o mês** (`/repertorios/gerar-mes`): sugere as escalas de todas as datas de um culto no mês, em sequência (cada data considera as anteriores); marque as que quer enviar ou use "Revisar" para ajustar uma data no assistente
@@ -440,6 +441,7 @@ src/
   4. **Review**: automatic checklist (unavailable people, songs without a team, recently played songs…) and submission to the pastor's approval
 - When opened, the wizard offers **start from scratch**, **copy a previous schedule** (team, palette, times and, optionally, songs), **generate automatically** and **generate the whole month**
 - The draft is kept on the device; editing a schedule only notifies the people affected and keeps the answers of those who did not change
+- Song not in the library: **Nova música** opens "Adicionar música" (gospel catalog, manual entry, medley or spreadsheet) already searching for the typed term; when done, **Voltar à escala** resumes the wizard where it stopped, with the saved songs added to the end of the list
 - The classic form is kept as a fallback at `/repertorios/novo-classico` and `/repertorios/:id/editar-classico` ("Prefere o formulário clássico?" link)
 - **Automatic generation**: suggests songs and a team from the history (rotation, balance or keep-the-base strategies), shows the reason for each pick, allows "Trocar" (swap) with alternatives and "Gerar outra sugestão" (another suggestion). Nothing is saved until it is submitted
 - **Generate the month** (`/repertorios/gerar-mes`): suggests the schedules for every date of a service in the month, in sequence (each date takes the previous ones into account); tick the ones to submit or use "Revisar" to adjust a date in the wizard

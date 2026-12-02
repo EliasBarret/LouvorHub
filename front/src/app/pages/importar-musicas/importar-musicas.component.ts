@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { CatalogoService } from '../../services/catalogo.service';
 import { LinhaImportacao, RelatorioImportacao, StatusLinhaImportacao } from '../../models';
 import { mensagemDeErro } from '../biblioteca/biblioteca.util';
+import { EscalaEmAndamentoService } from '../nova-escala/escala-em-andamento.service';
 
 const TAMANHO_MAXIMO = 2 * 1024 * 1024;
 const POR_PAGINA = 100;
@@ -27,8 +28,11 @@ const ROTULO_STATUS: Record<StatusLinhaImportacao, { texto: string; classe: stri
 export class ImportarMusicasComponent {
   private readonly catalogo = inject(CatalogoService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly escalaEmAndamento = inject(EscalaEmAndamentoService);
 
   protected readonly rotuloStatus = ROTULO_STATUS;
+  /** Importação aberta a partir de uma escala (as músicas importadas não entram nela sozinhas). */
+  protected readonly escala = this.escalaEmAndamento.ler();
 
   protected readonly estado = signal<Estado>('escolher');
   protected readonly arquivo = signal<File | null>(null);
@@ -167,6 +171,10 @@ export class ImportarMusicasComponent {
 
   protected mostrarMais(): void {
     this.limite.update((n) => n + POR_PAGINA);
+  }
+
+  protected voltarParaEscala(): void {
+    if (this.escala) this.escalaEmAndamento.voltar(this.escala);
   }
 
   protected tamanho(arquivo: File): string {

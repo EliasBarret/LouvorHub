@@ -25,12 +25,22 @@
         (já existiam ou tinham erro).
       </p>
     }
+    @if (escala) {
+      <p class="ne-dica ne-mt">
+        As músicas importadas não entram sozinhas na escala <b>{{ escala.rotulo }}</b>: na volta, escolha as que quiser em
+        “Adicionar músicas”.
+      </p>
+    }
     <div class="ne-barra">
       <button type="button" class="ne-btn sec" (click)="recomecar()">Importar outra</button>
-      <a class="ne-btn pri cheio" routerLink="/musicas">
-        <span class="material-icons-outlined" aria-hidden="true">library_music</span>
-        Ver a biblioteca
-      </a>
+      @if (escala) {
+        <button type="button" class="ne-btn pri cheio" (click)="voltarParaEscala()">Voltar à escala</button>
+      } @else {
+        <a class="ne-btn pri cheio" routerLink="/musicas">
+          <span class="material-icons-outlined" aria-hidden="true">library_music</span>
+          Ver a biblioteca
+        </a>
+      }
     </div>
   } @else {
     <ol class="ne-card ne-lista" aria-label="Como importar">

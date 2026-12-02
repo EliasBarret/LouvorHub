@@ -23,6 +23,7 @@ import { MusicaService } from '../../services/musica.service';
 import { RepertorioService } from '../../services/repertorio.service';
 import { TiposCultoService } from '../../services/tipos-culto.service';
 import { compararFuncoes, funcoesDoMembroIgreja } from '../../utils/funcoes';
+import { EscalaEmAndamento } from './escala-em-andamento.service';
 import {
   DialogoAberto,
   EscalaExistente,
@@ -102,6 +103,8 @@ export class NovaEscalaStore {
   readonly erroEnvio = signal('');
   /** O rascunho foi recuperado do aparelho (aviso na tela). */
   readonly rascunhoRecuperado = signal(false);
+  /** Na volta da biblioteca: músicas que entraram na escala e quantas não deu para trazer. */
+  readonly voltaDaBiblioteca = signal<{ titulos: string[]; falhas: number } | null>(null);
   /** Geração automática em andamento e o último erro dela. */
   readonly gerando = signal(false);
   readonly erroGeracao = signal('');
@@ -201,8 +204,8 @@ export class NovaEscalaStore {
 
   // ─── Carga ─────────────────────────────────────────────────────────────────
 
-  /** Carrega o contexto (igrejas, cultos, membros) e abre uma escala nova, existente ou já gerada. */
-  iniciar(repertorioId?: number, rascunhoInicial?: RascunhoEscala): void {
+  /** Carrega o contexto (igrejas, cultos, membros) e abre uma escala nova, existente, já gerada ou retomada. */
+  iniciar(repertorioId?: number, rascunhoInicial?: RascunhoEscala, retomada?: EscalaEmAndamento): void {
     const usuario = this.auth.getUsuarioLogado();
     this.usuarioId = usuario?.id ?? 0;
     const igrejas$ =
@@ -217,16 +220,21 @@ export class NovaEscalaStore {
         map((r) => r.data),
         catchError(() => of([] as string[])),
       ),
-      escala: repertorioId
-        ? this.repertorioService.getRepertorioById(repertorioId).pipe(map((r) => r.data))
-        : of(null),
+      escala:
+        repertorioId && !retomada
+          ? this.repertorioService.getRepertorioById(repertorioId).pipe(map((r) => r.data))
+          : of(null),
     }).subscribe({
       next: ({ igrejas, tipos, instrumentos, escala }) => {
         this.igrejas.set(igrejas);
         this.todosTiposCulto.set(tipos);
         this.instrumentos.set(instrumentos);
 
-        if (escala) {
+        if (retomada) {
+          // Volta da biblioteca: a escala como estava ao sair, inclusive as alterações ainda não enviadas.
+          this._rascunho.set(retomada.rascunho);
+          this.etapa.set(detalhesCompletos(retomada.rascunho) ? 1 : 0);
+        } else if (escala) {
           this._rascunho.set(rascunhoDeRepertorio(escala, tipos));
         } else if (rascunhoInicial && igrejas.some((i) => i.id === rascunhoInicial.igrejaId)) {
           // Escala gerada em outra tela (ex.: "Gerar o mês"): abre direto na Revisão.
@@ -244,11 +252,33 @@ export class NovaEscalaStore {
         this.iniciado = true;
         this.carregando.set(false);
         this.carregarContextoDaIgreja();
+        if (retomada) this.trazerDaBiblioteca(retomada.musicaIds);
       },
       error: () => {
         this.erroCarga.set('Não foi possível carregar os dados. Tente novamente.');
         this.carregando.set(false);
       },
+    });
+  }
+
+  /** Acrescenta ao fim da lista as músicas separadas na biblioteca; as que já estão na escala ficam onde estão. */
+  private trazerDaBiblioteca(musicaIds: number[]): void {
+    if (musicaIds.length === 0) return;
+    forkJoin(
+      musicaIds.map((id) =>
+        this.musicaService.getMusicaById(id).pipe(
+          map((res) => res.data),
+          catchError(() => of(null)),
+        ),
+      ),
+    ).subscribe((musicas) => {
+      const titulos: string[] = [];
+      for (const musica of musicas) {
+        if (!musica || this.temMusica(musica.id)) continue;
+        this.alternarMusica(musica);
+        titulos.push(musica.titulo);
+      }
+      this.voltaDaBiblioteca.set({ titulos, falhas: musicas.filter((m) => !m).length });
     });
   }
 

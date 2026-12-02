@@ -1,4 +1,4 @@
-<app-ne-folha titulo="Adicionar músicas" (fechar)="!cadastrando() && store.fecharFolha()">
+<app-ne-folha titulo="Adicionar músicas" (fechar)="store.fecharFolha()">
   <div class="topo-fixo">
     <div class="ne-busca">
       <span class="material-icons-outlined" aria-hidden="true">search</span>
@@ -41,7 +41,12 @@
         <button type="button" class="ne-btn-link" (click)="tentarNovamente()">Tentar novamente</button>
       </div>
     } @else if (itens().length === 0) {
-      <p class="ne-vazio">{{ vazio() }}</p>
+      <div class="ne-vazio">
+        {{ vazio() }}
+        @if (buscando() || aba() === 'todas') {
+          <button type="button" class="ne-btn-link" (click)="cadastrarNaBiblioteca()">Cadastrar na biblioteca</button>
+        }
+      </div>
     } @else {
       <div class="ne-card ne-lista" [class.atualizando]="carregando()" [attr.aria-busy]="carregando()">
         @for (item of itens(); track item.musica.id) {
@@ -76,13 +81,13 @@
   </div>
 
   <div rodape>
-    <button type="button" class="ne-btn sec cheio" (click)="cadastrando.set(true)">Cadastrar música</button>
+    <button type="button" class="ne-btn sec" (click)="cadastrarNaBiblioteca()">
+      <span class="material-icons-outlined" aria-hidden="true">library_add</span>
+      Nova música
+    </button>
     <button type="button" class="ne-btn pri cheio" (click)="store.fecharFolha()">
       <span class="material-icons-outlined" aria-hidden="true">check</span>
       Concluir ({{ total() }})
     </button>
   </div>
 </app-ne-folha>
-@if (cadastrando()) {
-  <app-cadastro-rapido-musica [tituloInicial]="termo()" (cancelado)="cadastrando.set(false)" (cadastrada)="incluirCadastrada($event)" />
-}

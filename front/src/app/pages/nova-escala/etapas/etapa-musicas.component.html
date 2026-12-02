@@ -1,3 +1,18 @@
+@if (store.voltaDaBiblioteca(); as volta) {
+  @if (volta.titulos.length > 0) {
+    <div class="ne-ok-card volta" role="status">
+      <span class="material-icons-outlined" aria-hidden="true">library_add_check</span>
+      <span>{{ trazidas() }} {{ volta.titulos.length === 1 ? 'entrou' : 'entraram' }} na escala.</span>
+    </div>
+  }
+  @if (volta.falhas > 0) {
+    <div class="ne-aviso-linha" role="alert">
+      <span class="material-icons-outlined xs" aria-hidden="true">warning_amber</span>
+      Não deu para trazer {{ volta.falhas === 1 ? '1 música' : volta.falhas + ' músicas' }} da biblioteca. Busque em “Adicionar músicas”.
+    </div>
+  }
+}
+
 @if (total() === 0) {
   <div class="ne-vazio-grande">
     <span class="material-icons-outlined" aria-hidden="true">library_music</span>

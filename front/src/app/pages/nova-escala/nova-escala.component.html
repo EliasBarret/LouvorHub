@@ -177,7 +177,7 @@
       @case ('comecar') { <app-ne-comecar-folha /> }
       @case ('copiar') { <app-ne-copiar-folha /> }
       @case ('paleta') { <app-ne-paleta-folha /> }
-      @case ('musicas') { <app-ne-musicas-folha /> }
+      @case ('musicas') { <app-ne-musicas-folha (cadastrarNova)="cadastrarNaBiblioteca($event)" /> }
       @case ('equipeMusica') { <app-ne-equipe-musica-folha /> }
       @case ('pessoa') { <app-ne-pessoa-folha /> }
       @case ('gerar') { <app-ne-gerar-folha /> }

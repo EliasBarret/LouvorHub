@@ -1,5 +1,7 @@
 :host { display: block; }
 
+.volta { margin: 0 0 10px; overflow-wrap: anywhere; }
+
 .musica {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;

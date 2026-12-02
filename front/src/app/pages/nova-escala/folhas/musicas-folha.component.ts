@@ -1,10 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged, of } from 'rxjs';
 import { catchError, map, startWith, switchMap, tap } from 'rxjs/operators';
 import { Musica, TipoMusica } from '../../../models';
 import { MusicaService } from '../../../services/musica.service';
-import { CadastroRapidoMusicaComponent } from '../../cadastro-musica/cadastro-rapido-musica.component';
 import { SeloUso, emOrdemAlfabetica, recentes, selosDeUso, sugestoes } from '../etapas/uso-musica';
 import { hojeIso } from '../nova-escala.dominio';
 import { NovaEscalaStore } from '../nova-escala.store';
@@ -41,7 +40,7 @@ interface ItemMusica {
 /** Folha "Adicionar músicas": abas Sugestões, Recentes e Todas, com busca. */
 @Component({
   selector: 'app-ne-musicas-folha',
-  imports: [FolhaComponent, CadastroRapidoMusicaComponent],
+  imports: [FolhaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './musicas-folha.component.html',
   styleUrl: './musicas-folha.component.scss',
@@ -50,12 +49,14 @@ export class MusicasFolhaComponent {
   protected readonly store = inject(NovaEscalaStore);
   private readonly musicaService = inject(MusicaService);
 
+  /** Pede para cadastrar na biblioteca a música que não está na lista, levando o que foi buscado. */
+  readonly cadastrarNova = output<string>();
+
   protected readonly abas = ABAS;
   protected readonly aba = signal<Aba>('sugestoes');
   protected readonly termo = signal('');
   protected readonly carregando = signal(true);
   protected readonly erro = signal(false);
-  protected readonly cadastrando = signal(false);
 
   private readonly catalogo = signal<Musica[]>([]);
   /** Consulta cujo resultado está na tela (a lista não troca enquanto a próxima não chega). */
@@ -146,8 +147,7 @@ export class MusicasFolhaComponent {
     this.store.alternarMusica(musica);
   }
 
-  protected incluirCadastrada(musica: Musica): void {
-    this.store.alternarMusica(musica);
-    this.store.fecharFolha();
+  protected cadastrarNaBiblioteca(): void {
+    this.cadastrarNova.emit(this.termo().trim());
   }
 }

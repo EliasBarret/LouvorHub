@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { CatalogoService } from '../../services/catalogo.service';
@@ -8,6 +8,7 @@ import { AuthService } from '../../services/auth.service';
 import { FaixaExterna, Musica, ResultadoCatalogo } from '../../models';
 import { CapaMusicaComponent } from '../biblioteca/capa-musica.component';
 import { formatarDuracao, mensagemDeErro, tomDaMusica } from '../biblioteca/biblioteca.util';
+import { EscalaEmAndamentoService, vaiParaEscala } from '../nova-escala/escala-em-andamento.service';
 
 const MIN_LETRAS = 2;
 
@@ -17,7 +18,10 @@ type EstadoBusca =
   | { tipo: 'erro'; mensagem: string }
   | { tipo: 'pronto'; resultado: ResultadoCatalogo };
 
-/** Hub "Adicionar música": busca no catálogo gospel e atalhos para medley, cadastro manual e planilha. */
+/**
+ * Hub "Adicionar música": busca no catálogo gospel e atalhos para medley, cadastro manual e planilha.
+ * Aberto a partir de uma escala, o que for escolhido ou salvo aqui entra nela na volta.
+ */
 @Component({
   selector: 'app-adicionar-musica',
   imports: [RouterLink, CapaMusicaComponent],
@@ -27,10 +31,12 @@ type EstadoBusca =
 export class AdicionarMusicaComponent {
   private readonly catalogo = inject(CatalogoService);
   private readonly router = inject(Router);
+  private readonly escalaEmAndamento = inject(EscalaEmAndamentoService);
 
   protected readonly ehAdm = inject(AuthService).getUsuarioLogado()?.perfil === 'ADM';
   protected readonly formatarDuracao = formatarDuracao;
   protected readonly tomDaMusica = tomDaMusica;
+  protected readonly escala = signal(this.escalaEmAndamento.ler());
 
   protected readonly termo = signal('');
   protected readonly estado = signal<EstadoBusca>({ tipo: 'ocioso' });
@@ -89,6 +95,14 @@ export class AdicionarMusicaComponent {
         next: (res) => this.sugestoes.set(res.data),
         error: () => this.sugestoes.set([]),
       });
+
+    // Vindo da escala, já busca no catálogo o que a pessoa não achou na lista dela.
+    const buscado = inject(ActivatedRoute).snapshot.queryParamMap.get('q')?.trim();
+    if (buscado) {
+      this.termo.set(buscado);
+      if (buscado.length >= MIN_LETRAS) this.estado.set({ tipo: 'buscando' });
+      this.busca$.next(buscado);
+    }
   }
 
   protected digitar(evento: Event): void {
@@ -114,6 +128,10 @@ export class AdicionarMusicaComponent {
 
   protected escolher(faixa: FaixaExterna): void {
     if (faixa.jaNaBiblioteca && faixa.musicaId) {
+      if (this.escala()) {
+        this.separarParaEscala(faixa.musicaId);
+        return;
+      }
       this.router.navigate(['/musicas', faixa.musicaId, 'editar']);
       return;
     }
@@ -121,7 +139,26 @@ export class AdicionarMusicaComponent {
   }
 
   protected abrirMusica(musica: Musica): void {
+    if (this.escala()) {
+      this.separarParaEscala(musica.id);
+      return;
+    }
     this.router.navigate(['/musicas', musica.id, 'editar']);
+  }
+
+  protected naEscala(musicaId: number | null): boolean {
+    const escala = this.escala();
+    return !!escala && musicaId !== null && vaiParaEscala(escala, musicaId);
+  }
+
+  protected voltarParaEscala(): void {
+    const escala = this.escala();
+    if (escala) this.escalaEmAndamento.voltar(escala);
+  }
+
+  /** Música que já está na biblioteca: em vez de abrir a edição, entra na escala na volta. */
+  private separarParaEscala(musicaId: number): void {
+    this.escala.set(this.escalaEmAndamento.incluirMusica(musicaId));
   }
 
   protected cadastrarManual(): void {

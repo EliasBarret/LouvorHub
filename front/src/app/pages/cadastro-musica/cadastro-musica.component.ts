@@ -18,6 +18,7 @@ import {
 import { getNavigationReturnUrl, getPreviousNavigationUrl } from '../../utils/navigation-return';
 import { CapaMusicaComponent } from '../biblioteca/capa-musica.component';
 import { formatarDuracao, mensagemDeErro, musicaExistente, rotulosDosTipos, TONS_PADRAO } from '../biblioteca/biblioteca.util';
+import { EscalaEmAndamento, EscalaEmAndamentoService } from '../nova-escala/escala-em-andamento.service';
 import { MontadorMedleyComponent } from '../cadastro-medley/montador-medley.component';
 import {
   artistaSugerido,
@@ -99,12 +100,15 @@ export class CadastroMusicaComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly escalaEmAndamento = inject(EscalaEmAndamentoService);
 
   // Precisam ser lidos durante a navegação (no construtor).
   private readonly previousUrl = getPreviousNavigationUrl(this.router);
   private readonly returnUrl: string;
 
   protected readonly id: number | null;
+  /** Cadastro aberto a partir de uma escala: a música nova entra nela na volta. */
+  protected readonly escala: EscalaEmAndamento | null;
   protected readonly maxVersoes = MAX_VERSOES;
   protected readonly formatarDuracao = formatarDuracao;
   protected readonly rotulosDosTipos = rotulosDosTipos;
@@ -117,6 +121,8 @@ export class CadastroMusicaComponent {
   protected readonly avisoCatalogo = signal('');
   protected readonly salvando = signal(false);
   protected readonly salvo = signal(false);
+  /** Vindo da escala: a música foi salva (ou já existia) e entra na escala na volta. */
+  protected readonly separadaParaEscala = signal<'salva' | 'existente' | null>(null);
   protected readonly erroSalvar = signal('');
   protected readonly existenteId = signal<number | null>(null);
   protected readonly tentouSalvar = signal(false);
@@ -195,6 +201,7 @@ export class CadastroMusicaComponent {
     const rota = this.route.snapshot;
     const id = rota.paramMap.get('id');
     this.id = id ? Number(id) : null;
+    this.escala = this.id === null ? this.escalaEmAndamento.ler() : null;
     this.returnUrl = getNavigationReturnUrl(this.router, this.id ? '/musicas' : '/repertorios');
 
     this.musicaService
@@ -506,9 +513,14 @@ export class CadastroMusicaComponent {
     this.salvando.set(true);
     const pedido$ = novo ? this.musicaService.createMusica(form) : this.musicaService.updateMusica(this.id!, form);
     pedido$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: (res) => {
         this.salvando.set(false);
         this.salvo.set(true);
+        if (novo && this.escala) {
+          // Quem veio da escala escolhe quando voltar: pode cadastrar outras antes.
+          this.separarParaEscala(res.data.id, 'salva');
+          return;
+        }
         setTimeout(() => this.voltarDepoisDeSalvar(), 700);
       },
       error: (erro: unknown) => {
@@ -570,6 +582,23 @@ export class CadastroMusicaComponent {
   }
 
   // ─── Navegação ────────────────────────────────────────────────────────────
+
+  /** A música já estava na biblioteca: em vez de cadastrar de novo, usa a existente na escala. */
+  protected usarExistenteNaEscala(): void {
+    const id = this.existenteId();
+    if (id) this.separarParaEscala(id, 'existente');
+  }
+
+  protected voltarParaEscala(): void {
+    if (this.escala) this.escalaEmAndamento.voltar(this.escala);
+  }
+
+  private separarParaEscala(musicaId: number, como: 'salva' | 'existente'): void {
+    this.escalaEmAndamento.incluirMusica(musicaId);
+    this.erroSalvar.set('');
+    this.separadaParaEscala.set(como);
+    this.rolarParaOTopo();
+  }
 
   protected voltarDoCabecalho(): void {
     if (this.medley() && this.etapa() === 'partes' && this.id) {

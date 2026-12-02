@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -47,6 +48,17 @@ export class EtapaMusicasComponent {
   private readonly injector = inject(Injector);
 
   protected readonly total = computed(() => this.store.rascunho().musicas.length);
+
+  /** "A", "A e B", "A, B e C" */
+  protected readonly trazidas = computed(() => {
+    const titulos = this.store.voltaDaBiblioteca()?.titulos ?? [];
+    return titulos.length < 2 ? titulos.join('') : `${titulos.slice(0, -1).join(', ')} e ${titulos[titulos.length - 1]}`;
+  });
+
+  constructor() {
+    // O aviso da volta da biblioteca vale só até sair desta etapa.
+    inject(DestroyRef).onDestroy(() => this.store.voltaDaBiblioteca.set(null));
+  }
 
   protected readonly blocos = computed<BlocoDaLista[]>(() => {
     const rascunho = this.store.rascunho();

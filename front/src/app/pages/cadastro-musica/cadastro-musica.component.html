@@ -69,17 +69,27 @@
       </nav>
     }
 
+    @if (escala && !separadaParaEscala()) {
+      <div class="ne-banner info" role="note">
+        <span class="material-icons-outlined" aria-hidden="true">event_note</span>
+        <span>Ao salvar, {{ medley() ? 'o medley entra' : 'a música entra' }} na escala <b>{{ escala.rotulo }}</b>.</span>
+      </div>
+    }
     @if (avisoCatalogo()) {
       <div class="ne-banner neutro" role="status">
         <span class="material-icons-outlined" aria-hidden="true">cloud_off</span>
         <span>{{ avisoCatalogo() }}</span>
       </div>
     }
-    @if (existenteId() && !id) {
+    @if (existenteId() && !id && !separadaParaEscala()) {
       <div class="ne-banner info" role="status">
         <span class="material-icons-outlined" aria-hidden="true">library_music</span>
         <span>Esta música já está na biblioteca da igreja.</span>
-        <a class="ne-btn sec sm" [routerLink]="['/musicas', existenteId(), 'editar']">Abrir</a>
+        @if (escala) {
+          <button type="button" class="ne-btn sec sm" (click)="usarExistenteNaEscala()">Usar na escala</button>
+        } @else {
+          <a class="ne-btn sec sm" [routerLink]="['/musicas', existenteId(), 'editar']">Abrir</a>
+        }
       </div>
     }
     @if (erroSalvar()) {
@@ -87,7 +97,16 @@
         <span class="material-icons-outlined sm" aria-hidden="true">error_outline</span> {{ erroSalvar() }}
       </div>
     }
-    @if (salvo()) {
+    @if (separadaParaEscala(); as separada) {
+      <div class="ne-ok-card" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">check_circle</span>
+        @if (separada === 'salva') {
+          {{ medley() ? 'Medley salvo na biblioteca. Ele entra' : 'Música salva na biblioteca. Ela entra' }} na escala quando você voltar.
+        } @else {
+          A música da biblioteca entra na escala quando você voltar.
+        }
+      </div>
+    } @else if (salvo()) {
       <div class="ne-ok-card" role="status">
         <span class="material-icons-outlined" aria-hidden="true">check_circle</span>
         {{ medley() ? 'Medley salvo!' : 'Música salva!' }} Voltando…
@@ -352,7 +371,10 @@
     }
 
     <div class="ne-barra">
-      @if (medley() && etapa() === 'partes') {
+      @if (separadaParaEscala()) {
+        <a class="ne-btn sec" routerLink="/musicas/adicionar">Adicionar outra</a>
+        <button type="button" class="ne-btn pri cheio" (click)="voltarParaEscala()">Voltar à escala</button>
+      } @else if (medley() && etapa() === 'partes') {
         <button type="button" class="ne-btn pri cheio" [disabled]="!podeContinuar()" (click)="continuarMedley()">
           @if (podeContinuar()) {
             Continuar com {{ partes().length }} partes

@@ -2,6 +2,8 @@ import { Component, ElementRef, OnInit, ViewEncapsulation, computed, effect, inj
 import { ActivatedRoute, Router } from '@angular/router';
 import { EtapaNovaEscala, RascunhoEscala } from './nova-escala.models';
 import { NovaEscalaStore } from './nova-escala.store';
+import { rotuloDataCurta } from './nova-escala.dominio';
+import { EscalaEmAndamento, EscalaEmAndamentoService } from './escala-em-andamento.service';
 import { getNavigationReturnUrl } from '../../utils/navigation-return';
 import { EtapaDetalhesComponent } from './etapas/etapa-detalhes.component';
 import { EtapaMusicasComponent } from './etapas/etapa-musicas.component';
@@ -54,14 +56,17 @@ export class NovaEscalaComponent implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly returnUrl = getNavigationReturnUrl(this.router, '/repertorios');
+  private readonly escalaEmAndamento = inject(EscalaEmAndamentoService);
+  /** Escala gerada em outra tela (ex.: "Gerar o mês"), recebida na navegação. */
+  private readonly rascunhoRecebido: RascunhoEscala | undefined =
+    this.router.getCurrentNavigation()?.extras.state?.['rascunhoGerado'];
+  /** Volta da biblioteca: a escala guardada ao sair para cadastrar músicas. */
+  private readonly retomada = this.retomarDaBiblioteca();
+  private readonly returnUrl = this.retomada?.returnUrl ?? getNavigationReturnUrl(this.router, '/repertorios');
   protected readonly veioDoMes = this.returnUrl.startsWith('/repertorios/gerar-mes');
 
   protected readonly enviado = signal<EscalaEnviada | null>(null);
   protected readonly mensagemEtapa = signal('');
-  /** Escala gerada em outra tela (ex.: "Gerar o mês"), recebida na navegação. */
-  private readonly rascunhoRecebido: RascunhoEscala | undefined =
-    this.router.getCurrentNavigation()?.extras.state?.['rascunhoGerado'];
 
   protected readonly etapas = computed(() => {
     const r = this.store.rascunho();
@@ -75,7 +80,7 @@ export class NovaEscalaComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    this.store.iniciar(id ? Number(id) : undefined, this.rascunhoRecebido);
+    this.store.iniciar(id ? Number(id) : undefined, this.rascunhoRecebido, this.retomada ?? undefined);
     if (this.rascunhoRecebido) {
       // Ao recarregar a página, vale o rascunho salvo no aparelho, não o que veio na navegação.
       const { rascunhoGerado: _usado, ...restante } = history.state ?? {};
@@ -106,6 +111,12 @@ export class NovaEscalaComponent implements OnInit {
         }
         this.etapaVista = etapa;
       });
+    });
+
+    // A escala guardada só é esquecida depois de reaberta: se a carga falhar, a volta pelo hub continua possível.
+    effect(() => {
+      if (!this.retomada || this.store.carregando() || this.store.erroCarga()) return;
+      untracked(() => this.escalaEmAndamento.esquecer());
     });
   }
 
@@ -149,6 +160,25 @@ export class NovaEscalaComponent implements OnInit {
     this.router.navigate(id ? ['/repertorios', id, 'editar-classico'] : ['/repertorios/novo-classico'], {
       state: { returnUrl: this.returnUrl },
     });
+  }
+
+  /** Vai para "Adicionar música" da biblioteca; a escala fica guardada para continuar de onde parou na volta. */
+  protected cadastrarNaBiblioteca(termo: string): void {
+    const r = this.store.rascunho();
+    const rotulo = [r.nome.trim() || r.tipoCultoNome, r.dataCulto && rotuloDataCurta(r.dataCulto)].filter(Boolean).join(' · ');
+    this.escalaEmAndamento.guardar(r, rotulo, this.returnUrl);
+    this.router.navigate(['/musicas/adicionar'], termo ? { queryParams: { q: termo } } : {});
+  }
+
+  private retomarDaBiblioteca(): EscalaEmAndamento | null {
+    const id = this.route.snapshot.paramMap.get('id');
+    const retomada = this.escalaEmAndamento.retomar(id ? Number(id) : null);
+    if (retomada && this.rascunhoRecebido) {
+      // Uma escala recém-gerada em outra tela substitui a que tinha ficado guardada.
+      this.escalaEmAndamento.esquecer();
+      return null;
+    }
+    return retomada;
   }
 
   protected enviar(forcar = false): void {

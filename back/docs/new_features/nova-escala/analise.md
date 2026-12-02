@@ -127,7 +127,9 @@ Avisa quando já existe escala do mesmo culto na mesma data.
 - Cada música recebe um **momento** sugerido por `Musica.tipos`: `Abertura` → Abertura, `Adoracao` → Adorações, `Ofertorio` → Ofertório, `Solo` → Solo, `Apelo` → Apelo, `DistribuicaoElementos` → Distribuição dos Elementos. Sem tipo, herda o momento da música anterior. Os nomes são os de `BLOCOS_PREDEFINIDOS`.
 - **Blocos implícitos:** músicas seguidas com o mesmo momento viram um `BlocoRepertorio`. O que é gravado continua igual a hoje.
 - Seleção numa folha com as abas **Sugestões** (não tocadas há mais tempo), **Recentes** (últimas 4 semanas, com alerta de repetição) e **Todas**, além da busca.
-- Se a música não estiver na lista, **Cadastrar música** abre um cadastro rápido com o título buscado. **Salvar e adicionar** grava o título e o artista ou ministério na biblioteca e inclui a música na escala, sem sair da edição. No formulário clássico, ela entra no bloco escolhido.
+- **Música fora da biblioteca:** "Nova música" (ou "Cadastrar na biblioteca", quando a busca não acha nada) leva a `/musicas/adicionar` já buscando o termo digitado. Lá valem todas as formas de cadastro: catálogo Deezer, cadastro manual, medley e planilha. A escala fica guardada na sessão da aba (`EscalaEmAndamentoService`, válida por 3 h e por usuário), inclusive as alterações ainda não enviadas de uma escala existente.
+  - Cada música ou medley salvo entra na escala. Se já estava na biblioteca, "Usar na escala" aproveita a existente. Depois de salvar, a pessoa escolhe entre "Adicionar outra" e "Voltar à escala". As músicas importadas por planilha não entram sozinhas.
+  - "Voltar à escala" (aviso no topo do hub, seta de voltar e fim de cada fluxo) reabre o assistente na etapa Músicas, com as músicas novas no fim da lista. O "Fechar" continua indo para onde ia antes (ex.: "Gerar o mês").
 - Por música: momento, tom do culto (`tomOverride`), reordenar e remover.
 - A descrição do bloco (ex.: "Solo — Larissa") deixa de ser necessária, porque a equipe da música já mostra quem canta. A API continua aceitando o campo.
 

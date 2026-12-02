@@ -1,13 +1,37 @@
 <div class="ne-pagina">
   <header class="ne-cabecalho">
-    <a class="ne-icone-btn" routerLink="/musicas" aria-label="Voltar para a biblioteca">
-      <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
-    </a>
+    @if (escala()) {
+      <button type="button" class="ne-icone-btn" aria-label="Voltar à escala" (click)="voltarParaEscala()">
+        <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+      </button>
+    } @else {
+      <a class="ne-icone-btn" routerLink="/musicas" aria-label="Voltar para a biblioteca">
+        <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+      </a>
+    }
     <h1 class="ne-titulo">
       Adicionar música
       <span class="ne-subtitulo">Busque no catálogo gospel: músicas seculares não aparecem.</span>
     </h1>
   </header>
+
+  @if (escala(); as e) {
+    <div class="ne-banner info bm-escala">
+      <span class="material-icons-outlined" aria-hidden="true">event_note</span>
+      <span role="status">
+        <b>{{ e.rotulo }}</b><br />
+        @if (e.musicaIds.length > 0) {
+          {{ e.musicaIds.length === 1 ? '1 música vai entrar' : e.musicaIds.length + ' músicas vão entrar' }} na escala.
+        } @else {
+          As músicas que você salvar aqui entram na escala.
+        }
+      </span>
+      <button type="button" class="ne-btn sec sm" (click)="voltarParaEscala()">
+        <span class="material-icons-outlined" aria-hidden="true">undo</span>
+        Voltar à escala
+      </button>
+    </div>
+  }
 
   <div class="ne-busca">
     <span class="material-icons-outlined" aria-hidden="true">search</span>
@@ -90,12 +114,19 @@
                 <app-capa-musica [titulo]="musica.titulo" [url]="musica.capaUrl" [medley]="musica.formato === 'medley'" />
                 <span class="ne-linha-txt">
                   <b class="quebra">{{ musica.titulo }}</b>
-                  <small class="quebra">{{ musica.formato === 'medley' ? 'Medley · ' : '' }}{{ musica.artista }}</small>
+                  <small class="quebra">
+                    {{ musica.formato === 'medley' ? 'Medley · ' : '' }}{{ musica.artista }}
+                    @if (naEscala(musica.id)) {
+                      <span class="ne-badge ok">Na escala</span>
+                    }
+                  </small>
                 </span>
                 @if (tomDaMusica(musica); as tom) {
                   <span class="bm-tom">{{ tom }}</span>
                 }
-                <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+                <span class="material-icons-outlined" aria-hidden="true">
+                  {{ !escala() ? 'chevron_right' : naEscala(musica.id) ? 'check_circle' : 'add_circle_outline' }}
+                </span>
               </button>
             }
           </div>
@@ -115,13 +146,15 @@
                     <b class="quebra">{{ faixa.tituloCompleto || faixa.titulo }}</b>
                     <small class="quebra">
                       {{ faixa.artista }}@if (faixa.duracaoSeg) { · {{ formatarDuracao(faixa.duracaoSeg) }}}
-                      @if (faixa.jaNaBiblioteca) {
+                      @if (naEscala(faixa.musicaId)) {
+                        <span class="ne-badge ok">Na escala</span>
+                      } @else if (faixa.jaNaBiblioteca) {
                         <span class="ne-badge ok">Na biblioteca</span>
                       }
                     </small>
                   </span>
                   <span class="material-icons-outlined" aria-hidden="true">
-                    {{ faixa.jaNaBiblioteca ? 'chevron_right' : 'add_circle_outline' }}
+                    {{ naEscala(faixa.musicaId) ? 'check_circle' : faixa.jaNaBiblioteca && !escala() ? 'chevron_right' : 'add_circle_outline' }}
                   </span>
                 </button>
                 @if (ehAdm) {
@@ -171,6 +204,9 @@
             <app-capa-musica [titulo]="faixa.titulo" [url]="faixa.capaGrandeUrl || faixa.capaUrl" tamanho="c" />
             <b>{{ faixa.titulo }}</b>
             <small>{{ faixa.artista }}</small>
+            @if (naEscala(faixa.musicaId)) {
+              <span class="ne-badge ok">Na escala</span>
+            }
           </button>
         }
       </div>
