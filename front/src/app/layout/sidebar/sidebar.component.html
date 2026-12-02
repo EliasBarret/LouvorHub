@@ -35,7 +35,7 @@
             </button>
             @if (isGroupExpanded(item.label)) {
               <div class="nav-children">
-                @for (child of item.children; track child.route) {
+                @for (child of childrenVisiveis(item); track child.route) {
                   <a
                     class="nav-child"
                     [routerLink]="child.route"

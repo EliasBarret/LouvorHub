@@ -1,0 +1,161 @@
+<p class="sr-only" aria-live="polite">{{ anuncio() }}</p>
+
+<div class="ne-banner info">
+  <span class="material-icons-outlined" aria-hidden="true">info</span>
+  <span>O medley vira uma música da biblioteca: entra no repertório, na escala e na confirmação como qualquer outra.</span>
+</div>
+
+<h2 class="ne-secao">
+  Ordem das partes <span class="ne-muted">{{ partes().length }}</span>
+  <span class="ne-badge neutro">sem limite</span>
+</h2>
+
+@if (partes().length === 0) {
+  <div class="ne-card ne-vazio">
+    <b>Adicione 2 ou mais músicas abaixo.</b><br />
+    Não há limite de partes, e a mesma música pode voltar (ex.: retomar o refrão da primeira no final).
+  </div>
+} @else {
+  <ol class="ne-card ne-lista" aria-label="Partes do medley">
+    @for (parte of partes(); track parte.chave; let i = $index, primeira = $first, ultima = $last) {
+      <li class="ne-linha bm-parte">
+        <span class="ne-ordem" aria-hidden="true">{{ i + 1 }}</span>
+        <div class="ne-linha-txt">
+          <b class="quebra">{{ parte.titulo }}</b>
+          @if (parte.artista) {
+            <small class="quebra">{{ parte.artista }}</small>
+          }
+          <div class="bm-parte-controles">
+            @if (parte.versoes.length > 1) {
+              <select class="ne-mini-select" [attr.aria-label]="'Versão da parte ' + (i + 1)" (change)="definirVersao(i, $event)">
+                @for (versao of parte.versoes; track versao.id) {
+                  <option [value]="versao.id" [selected]="versao.id === versaoSelecionada(parte)">{{ versao.nome }}</option>
+                }
+              </select>
+            }
+            <select class="ne-mini-select" [attr.aria-label]="'Tom da parte ' + (i + 1)" (change)="definirTom(i, $event)">
+              <option value="" [selected]="!parte.tom">Tom {{ tomPadrao(parte) || '—' }}</option>
+              @for (tom of tons(); track tom) {
+                <option [value]="tom" [selected]="parte.tom === tom">{{ tom }}</option>
+              }
+            </select>
+            <select class="ne-mini-select" [attr.aria-label]="'Trecho da parte ' + (i + 1)" (change)="definirTrecho(i, $event)">
+              @for (trecho of trechos; track trecho) {
+                <option [value]="trecho" [selected]="parte.trecho === trecho">{{ trecho }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="bm-parte-acoes">
+          <button
+            type="button"
+            class="ne-icone-btn sm"
+            [disabled]="primeira"
+            [attr.aria-label]="'Subir a parte ' + (i + 1)"
+            (click)="mover(i, -1)"
+          >
+            <span class="material-icons-outlined sm" aria-hidden="true">arrow_upward</span>
+          </button>
+          <button
+            type="button"
+            class="ne-icone-btn sm"
+            [disabled]="ultima"
+            [attr.aria-label]="'Descer a parte ' + (i + 1)"
+            (click)="mover(i, 1)"
+          >
+            <span class="material-icons-outlined sm" aria-hidden="true">arrow_downward</span>
+          </button>
+          <button
+            type="button"
+            class="ne-icone-btn sm perigo"
+            [attr.aria-label]="'Remover a parte ' + (i + 1)"
+            (click)="remover(i)"
+          >
+            <span class="material-icons-outlined sm" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </li>
+    }
+  </ol>
+}
+
+@if (partes().length >= 2) {
+  <div class="ne-card pad">
+    <span class="bm-rotulo">Sequência de tons</span>
+    <div class="bm-sequencia" aria-label="Sequência de tons">
+      @for (tom of sequencia(); track $index; let primeira = $first) {
+        @if (!primeira) {
+          <span class="material-icons-outlined" aria-hidden="true">arrow_forward</span>
+        }
+        <span class="bm-tom">{{ tom }}</span>
+      }
+    </div>
+    @if (mudaDeTom()) {
+      <div class="ne-aviso-linha">
+        <span class="material-icons-outlined sm" aria-hidden="true">swap_vert</span>
+        Há mudança de tom entre as partes. Ela aparece no repertório.
+      </div>
+    }
+  </div>
+}
+
+<h2 class="ne-secao">Músicas da biblioteca</h2>
+<div class="ne-busca">
+  <span class="material-icons-outlined" aria-hidden="true">search</span>
+  <input
+    type="search"
+    placeholder="Filtrar a biblioteca"
+    aria-label="Filtrar músicas da biblioteca"
+    autocomplete="off"
+    [value]="filtro()"
+    (input)="digitarFiltro($event)"
+  />
+</div>
+<p class="ne-dica">Cada toque adiciona mais uma parte no fim da lista.</p>
+
+@if (carregando()) {
+  <p class="ne-vazio" role="status">Carregando a biblioteca…</p>
+} @else if (opcoes().length === 0) {
+  <p class="ne-vazio">{{ filtro() ? 'Nenhuma música com esse filtro.' : 'A biblioteca ainda não tem músicas.' }}</p>
+} @else {
+  <div class="ne-card ne-lista">
+    @for (item of opcoes(); track item.musica.id) {
+      <button
+        type="button"
+        class="ne-linha"
+        [attr.aria-label]="'Adicionar ' + item.musica.titulo + ' ao medley' + (item.vezes ? ' (já está ' + item.vezes + ' vez' + (item.vezes > 1 ? 'es' : '') + ')' : '')"
+        (click)="adicionar(item.musica)"
+      >
+        <app-capa-musica [titulo]="item.musica.titulo" [url]="item.musica.capaUrl" tamanho="p" />
+        <span class="ne-linha-txt">
+          <b class="quebra">{{ item.musica.titulo }}</b>
+          <small class="quebra">
+            {{ item.musica.artista }}
+            @if (item.vezes) {
+              <span class="ne-badge info">no medley {{ item.vezes }}×</span>
+            }
+          </small>
+        </span>
+        @if (item.tom) {
+          <span class="bm-tom">{{ item.tom }}</span>
+        }
+        <span class="ne-selo" [class.on]="item.vezes > 0" aria-hidden="true">
+          <span class="material-icons-outlined">add</span>
+        </span>
+      </button>
+    }
+  </div>
+}
+
+<button type="button" class="opcao" (click)="buscandoFora.set(true)">
+  <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">travel_explore</span></span>
+  <span class="ne-linha-txt">
+    <b>Não está na biblioteca?</b>
+    <small>Buscar no catálogo gospel e voltar para o medley</small>
+  </span>
+  <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+</button>
+
+@if (buscandoFora()) {
+  <app-busca-catalogo-folha (escolhida)="adicionarDeFora($event)" (fechar)="buscandoFora.set(false)" />
+}

@@ -7,11 +7,13 @@ import {
   Body,
   Param,
   ParseIntPipe,
+  ParseEnumPipe,
   Query,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { FormatoMusica } from '@prisma/client';
 import { MusicasService } from './musicas.service';
 import { CreateMusicaDto, UpdateMusicaDto } from './dto/create-musica.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -23,12 +25,13 @@ export class MusicasController {
   constructor(private musicasService: MusicasService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Listar todas as músicas' })
+  @ApiOperation({ summary: 'Listar todas as músicas (filtro opcional por formato: musica | medley)' })
   getAll(
     @Query('pagina', new ParseIntPipe({ optional: true })) pagina = 0,
     @Query('tamanhoPagina', new ParseIntPipe({ optional: true })) tamanhoPagina = 50,
+    @Query('formato', new ParseEnumPipe(FormatoMusica, { optional: true })) formato?: FormatoMusica,
   ) {
-    return this.musicasService.getAll(pagina, tamanhoPagina);
+    return this.musicasService.getAll(pagina, tamanhoPagina, formato);
   }
 
   @Get('buscar')

@@ -1,0 +1,149 @@
+<div class="ne-pagina">
+  <header class="ne-cabecalho">
+    <a class="ne-icone-btn" routerLink="/musicas" aria-label="Voltar para a biblioteca">
+      <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+    </a>
+    <h1 class="ne-titulo">
+      Curadoria do catálogo
+      <span class="ne-subtitulo">Quais artistas aparecem na busca gospel.</span>
+    </h1>
+  </header>
+
+  <div class="ne-banner info">
+    <span class="material-icons-outlined" aria-hidden="true">public</span>
+    <span>
+      A lista vale para todas as igrejas. O filtro automático já esconde as músicas seculares; aqui você corrige os
+      casos em que ele errar.
+    </span>
+  </div>
+
+  <div class="ne-abas" role="tablist" aria-label="Situação dos artistas">
+    @for (item of abas; track item.id) {
+      <button
+        type="button"
+        role="tab"
+        class="ne-aba"
+        aria-controls="bm-curadoria"
+        [class.on]="aba() === item.id"
+        [attr.aria-selected]="aba() === item.id"
+        (click)="escolherAba(item.id)"
+      >
+        {{ item.rotulo }}
+        @if (aba() === item.id && !carregando()) {
+          <span class="ne-muted">{{ artistas().length }}</span>
+        }
+      </button>
+    }
+  </div>
+
+  <p class="sr-only" aria-live="polite">{{ anuncio() }}</p>
+
+  <div id="bm-curadoria" role="tabpanel">
+    <p class="ne-dica">{{ abaAtual().dica }}</p>
+
+    @if (artistas().length > 8) {
+      <div class="ne-busca">
+        <span class="material-icons-outlined" aria-hidden="true">search</span>
+        <input
+          type="search"
+          placeholder="Filtrar por nome"
+          aria-label="Filtrar artistas"
+          autocomplete="off"
+          [value]="filtro()"
+          (input)="digitarFiltro($event)"
+        />
+      </div>
+    }
+
+    @if (erroAcao()) {
+      <div class="ne-aviso-linha erro" role="alert">
+        <span class="material-icons-outlined sm" aria-hidden="true">error_outline</span> {{ erroAcao() }}
+      </div>
+    }
+
+    @if (carregando()) {
+      <div class="ne-vazio-grande" role="status">
+        <span class="material-icons-outlined bm-girando">autorenew</span>
+        <span>Carregando…</span>
+      </div>
+    } @else if (erro()) {
+      <div class="ne-vazio-grande" role="alert">
+        <span class="material-icons-outlined">cloud_off</span>
+        <b>{{ erro() }}</b>
+        <button type="button" class="ne-btn sec" (click)="carregar()">Tentar novamente</button>
+      </div>
+    } @else if (visiveis().length === 0) {
+      <div class="ne-vazio-grande">
+        <span class="material-icons-outlined">{{ aba() === 'bloqueado' ? 'block' : 'verified_user' }}</span>
+        @if (filtro()) {
+          <b>Nenhum artista com “{{ filtro() }}”</b>
+        } @else if (aba() === 'revisar') {
+          <b>Nada para revisar</b>
+          <span>Os artistas aparecem aqui conforme as buscas encontram músicas deles.</span>
+        } @else if (aba() === 'confiavel') {
+          <b>Nenhum artista confiável ainda</b>
+        } @else {
+          <b>Nenhum artista bloqueado</b>
+          <span>Bloqueie pelo ícone ao lado de um resultado da busca ou na aba Revisar.</span>
+        }
+      </div>
+    } @else {
+      <div class="ne-card ne-lista">
+        @for (artista of visiveis(); track artista.id) {
+          <div class="ne-linha bm-parte">
+            <app-capa-musica [titulo]="artista.nome" tamanho="p" />
+            <div class="ne-linha-txt">
+              <b class="quebra">
+                {{ artista.nome }}
+                @if (artista.confiavelAutomatico) {
+                  <span class="ne-badge ok">pelo filtro</span>
+                }
+              </b>
+              <small>{{ resumo(artista) }}</small>
+              <div class="bm-versao-acoes">
+                @switch (aba()) {
+                  @case ('revisar') {
+                    <button type="button" class="ne-btn sec sm" [disabled]="salvando() !== null" (click)="definir(artista, 'confiavel')">
+                      <span class="material-icons-outlined sm" aria-hidden="true">verified</span>Confiar
+                    </button>
+                    <button type="button" class="ne-btn sec sm" [disabled]="salvando() !== null" (click)="definir(artista, 'bloqueado')">
+                      <span class="material-icons-outlined sm" aria-hidden="true">block</span>Bloquear
+                    </button>
+                  }
+                  @case ('confiavel') {
+                    @if (artista.confiavelAutomatico) {
+                      <button type="button" class="ne-btn sec sm" [disabled]="salvando() !== null" (click)="definir(artista, 'confiavel')">
+                        <span class="material-icons-outlined sm" aria-hidden="true">push_pin</span>Fixar como confiável
+                      </button>
+                    } @else {
+                      <button type="button" class="ne-btn sec sm" [disabled]="salvando() !== null" (click)="definir(artista, 'automatico')">
+                        <span class="material-icons-outlined sm" aria-hidden="true">auto_mode</span>Voltar ao automático
+                      </button>
+                    }
+                    <button type="button" class="ne-btn sec sm" [disabled]="salvando() !== null" (click)="definir(artista, 'bloqueado')">
+                      <span class="material-icons-outlined sm" aria-hidden="true">block</span>Bloquear
+                    </button>
+                  }
+                  @default {
+                    <button type="button" class="ne-btn sec sm" [disabled]="salvando() !== null" (click)="definir(artista, 'automatico')">
+                      <span class="material-icons-outlined sm" aria-hidden="true">lock_open</span>Desbloquear
+                    </button>
+                    <button type="button" class="ne-btn sec sm" [disabled]="salvando() !== null" (click)="definir(artista, 'confiavel')">
+                      <span class="material-icons-outlined sm" aria-hidden="true">verified</span>Confiar
+                    </button>
+                  }
+                }
+                @if (salvando() === artista.id) {
+                  <span class="material-icons-outlined sm bm-girando" role="status" aria-label="Salvando">autorenew</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+      @if (artistas().length >= 200) {
+        <p class="ne-dica ne-mt">Mostrando os 200 mais recentes.</p>
+      }
+    }
+  </div>
+</div>

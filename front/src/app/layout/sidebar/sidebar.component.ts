@@ -12,6 +12,7 @@ interface NavChild {
   label: string;
   icon: string;
   route: string;
+  perfisPermitidos?: Perfil[];
 }
 
 interface NavItem {
@@ -45,8 +46,11 @@ export class SidebarComponent implements OnInit {
       icon: 'library_music',
       perfisPermitidos: perfisMusica,
       children: [
-        { label: 'Cadastrar Nova Música', icon: 'add_circle_outline', route: '/musicas/nova' },
-        { label: 'Editar Música',         icon: 'edit_note',          route: '/musicas' },
+        { label: 'Biblioteca',          icon: 'library_music',      route: '/musicas' },
+        { label: 'Adicionar música',    icon: 'add_circle_outline', route: '/musicas/adicionar' },
+        { label: 'Criar medley',        icon: 'merge_type',         route: '/musicas/medley/novo' },
+        { label: 'Importar planilha',   icon: 'upload_file',        route: '/musicas/importar' },
+        { label: 'Curadoria do catálogo', icon: 'verified_user',    route: '/musicas/curadoria', perfisPermitidos: ['ADM'] },
       ],
     },
     { label: 'Igrejas',      icon: 'church',             route: '/igrejas',      perfisPermitidos: ['ADM'] },
@@ -71,10 +75,16 @@ export class SidebarComponent implements OnInit {
 
   get navItems(): NavItem[] {
     return this.allNavItems.filter(item =>
-      !(item.somenteNavegador && this.pwaInstall.emModoApp()) &&
-      (!item.perfisPermitidos ||
-      (this.usuario?.perfil && item.perfisPermitidos.includes(this.usuario.perfil)))
+      !(item.somenteNavegador && this.pwaInstall.emModoApp()) && this.permitido(item.perfisPermitidos)
     );
+  }
+
+  childrenVisiveis(item: NavItem): NavChild[] {
+    return (item.children ?? []).filter(child => this.permitido(child.perfisPermitidos));
+  }
+
+  private permitido(perfis?: Perfil[]): boolean {
+    return !perfis || (!!this.usuario?.perfil && perfis.includes(this.usuario.perfil));
   }
 
   toggleGroup(label: string): void {

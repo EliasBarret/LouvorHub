@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
-import { musicasComEquipeDiferente, plural, resumoPaleta, rotuloDataLonga } from '../nova-escala.dominio';
+import { musicasComEquipeDiferente, plural, resumoPaleta, rotuloDataLonga, versaoEmUso } from '../nova-escala.dominio';
 import { opcoesParaMembro, opcoesParaMusica } from '../nova-escala.geracao';
 import { AlertaRevisao, EtapaNovaEscala, NivelAlerta } from '../nova-escala.models';
 import { NovaEscalaStore } from '../nova-escala.store';
@@ -86,7 +86,14 @@ export class EtapaRevisaoComponent {
         musicaId: musica.musicaId,
         numero: ++numero,
         titulo: musica.titulo,
-        detalhe: [musica.artista, musica.tom ? `Tom ${musica.tom}` : ''].filter(Boolean).join(' · '),
+        detalhe: [
+          musica.artista,
+          musica.versaoId ? versaoEmUso(musica)?.nome : '',
+          musica.tom ? `Tom ${musica.tom}` : '',
+          musica.sequenciaTons?.length ? musica.sequenciaTons.join(' → ') : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
         motivo: automatica ? (rascunho.motivos.musicas[musica.musicaId] ?? []).slice(0, 2).join(' · ') : '',
         podeTrocar: automatica && opcoesParaMusica(rascunho, musica.musicaId).length > 0,
       })),

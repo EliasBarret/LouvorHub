@@ -156,6 +156,159 @@ export interface Musica {
   observacoes: string;
   ultimoUso: string | null;
   criadoEm: string;
+  formato?: FormatoMusica;
+  origem?: OrigemMusica;
+  capaUrl?: string | null;
+  externoId?: string | null;
+  isrc?: string | null;
+  duracaoSeg?: number | null;
+  versoes?: MusicaVersao[];
+  partes?: MedleyParte[];
+  /** Só nos medleys: tom de cada parte, na ordem ('?' quando não se sabe). */
+  sequenciaTons?: string[];
+}
+
+export type FormatoMusica = 'musica' | 'medley';
+export type OrigemMusica = 'manual' | 'deezer' | 'importacao';
+
+export interface ReferenciaMusica {
+  descricao: string;
+  url: string;
+}
+
+/** O que os repertórios trazem de cada versão. */
+export interface MusicaVersaoResumo {
+  id: number;
+  nome: string;
+  principal: boolean;
+  tom: string;
+  tomFeminino: string;
+}
+
+/** Arranjo da música (Original, Acústico, tom da cantora…). Os campos antigos de `Musica` espelham a principal. */
+export interface MusicaVersao extends MusicaVersaoResumo {
+  musicaId: number;
+  bpm: number;
+  duracaoSeg: number | null;
+  tipos: TipoMusica[];
+  linkYoutube: string;
+  linkSpotify: string;
+  linkCifra: string;
+  referencias: ReferenciaMusica[];
+  observacoes: string;
+  ordem: number;
+}
+
+export interface MedleyParte {
+  musicaId: number;
+  ordem: number;
+  titulo: string;
+  /** Tom escolhido para a parte; vazio usa o da versão ou da música. */
+  tom: string | null;
+  trecho: string | null;
+  versaoNome: string | null;
+  tomEfetivo: string | null;
+  id?: number;
+  versaoId?: number | null;
+  artista?: string;
+  capaUrl?: string | null;
+}
+
+export interface VersaoMusicaForm {
+  id?: number;
+  nome: string;
+  principal: boolean;
+  tom: string;
+  tomFeminino: string;
+  bpm?: number;
+  duracaoSeg?: number;
+  tipos: TipoMusica[];
+  linkYoutube: string;
+  linkSpotify: string;
+  linkCifra: string;
+  referencias: ReferenciaMusica[];
+  observacoes: string;
+}
+
+export interface MedleyParteForm {
+  musicaId: number;
+  versaoId?: number;
+  tom?: string;
+  trecho?: string;
+}
+
+// ─── Catálogo gospel (Deezer filtrado no back) ───────────────────────────────
+
+export interface FaixaExterna {
+  externoId: string;
+  titulo: string;
+  tituloCompleto: string;
+  /** Ex.: "Ao Vivo" quando o título vem como "Bondade de Deus (Ao Vivo)". */
+  versaoSugerida: string | null;
+  artista: string;
+  artistaId: string;
+  album: string;
+  capaUrl: string | null;
+  capaGrandeUrl: string | null;
+  duracaoSeg: number;
+  previewUrl: string | null;
+  link: string;
+  jaNaBiblioteca: boolean;
+  musicaId: number | null;
+}
+
+export interface SugestaoBpm {
+  bpm?: number;
+  tom?: string;
+  fonte: 'GetSongBPM' | 'Deezer';
+  link: string;
+}
+
+export interface FaixaDetalhe extends FaixaExterna {
+  isrc: string | null;
+  sugestoes: SugestaoBpm | null;
+}
+
+export interface ResultadoCatalogo {
+  biblioteca: Musica[];
+  externas: FaixaExterna[];
+  /** Resultados escondidos por não serem do meio gospel. */
+  ocultas: number;
+  fonte: string;
+  indisponivel: boolean;
+}
+
+export type StatusArtistaCatalogo = 'automatico' | 'confiavel' | 'bloqueado';
+export type FiltroCuradoria = 'revisar' | 'confiavel' | 'bloqueado';
+
+export interface ArtistaCatalogo {
+  id: number;
+  externoId: string;
+  nome: string;
+  status: StatusArtistaCatalogo;
+  albunsGospel: number;
+  albunsOutros: number;
+  atualizadoEm: string;
+  confiavelAutomatico: boolean;
+}
+
+export type StatusLinhaImportacao = 'ok' | 'duplicada' | 'erro';
+
+export interface LinhaImportacao {
+  linha: number;
+  status: StatusLinhaImportacao;
+  titulo: string;
+  artista: string;
+  versao: string;
+  formato: FormatoMusica;
+  mensagem?: string;
+  musicaId?: number;
+}
+
+export interface RelatorioImportacao {
+  simulacao: boolean;
+  resumo: { linhas: number; musicas: number; medleys: number; versoes: number; duplicadas: number; erros: number };
+  linhas: LinhaImportacao[];
 }
 
 export interface MusicaHistoricoItem {
@@ -178,14 +331,25 @@ export interface UsoMusica {
 export interface MusicaForm {
   titulo: string;
   artista: string;
-  tom: string;
-  tomFeminino: string;
-  bpm: number | null;
-  tags: string[];
-  tipos: TipoMusica[];
-  linkYoutube: string;
-  linkSpotify: string;
   observacoes: string;
+  /** Campos antigos (versão principal); com `versoes` preenchido não precisam vir. */
+  tom?: string;
+  tomFeminino?: string;
+  bpm?: number | null;
+  tags?: string[];
+  tipos?: TipoMusica[];
+  linkYoutube?: string;
+  linkSpotify?: string;
+  formato?: FormatoMusica;
+  origem?: OrigemMusica;
+  externoId?: string;
+  /** null remove a capa (na edição). */
+  capaUrl?: string | null;
+  isrc?: string;
+  duracaoSeg?: number;
+  versoes?: VersaoMusicaForm[];
+  /** Medley: partes na ordem (2 ou mais, a mesma música pode repetir). */
+  partes?: MedleyParteForm[];
 }
 
 export type StatusRepertorio =
@@ -282,8 +446,14 @@ export interface MusicoEscaladoItem extends CantorescaladoItem {
 }
 
 /** Uma música dentro de um repertório, com cantores e músicos escalados. */
-export interface MusicaRepertorio extends Musica {
+export interface MusicaRepertorio extends Omit<Musica, 'versoes'> {
   tomOverride: string | null;
+  versoes?: MusicaVersaoResumo[];
+  /** Versão escolhida para este culto (vazio = principal). */
+  versaoId?: number | null;
+  versao?: Omit<MusicaVersaoResumo, 'principal'> | null;
+  /** Tom do culto > tom da versão escolhida > tom da música. */
+  tomEfetivo?: string;
   cantores: CantorescaladoItem[];
   musicos: MusicoEscaladoItem[];
 }
@@ -291,6 +461,7 @@ export interface MusicaRepertorio extends Musica {
 /** Item de música para envio no formulário de criação/edição de repertório. */
 export interface MusicaRepertorioItem {
   musicaId: number;
+  versaoId?: number;
   tomOverride?: string;
   cantores?: number[];
   musicos?: { usuarioId: number; instrumento: string }[];

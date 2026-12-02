@@ -4,6 +4,7 @@ import {
   alternarMembro,
   brParaIso,
   calcularAlertas,
+  comVersao,
   ContextoAlertas,
   datasDoMes,
   equipeUniao,
@@ -205,6 +206,28 @@ describe('nova-escala.dominio · payload da API', () => {
     expect(form.paletaCores).toEqual([]);
     expect(primeira.musicos).toEqual([{ usuarioId: 2, instrumento: 'Violão' }]);
     expect(segunda).toEqual(jasmine.objectContaining({ cantores: [3], musicos: [] }));
+  });
+
+  it('troca a versão: o tom acompanha a versão, salvo se foi mudado à mão, e só envia versaoId fora da principal', () => {
+    const versoes = [
+      { id: 7, nome: 'Original', principal: true, tom: 'G' },
+      { id: 8, nome: 'Tom da Ana', principal: false, tom: 'A' },
+    ] as Musica['versoes'];
+    const base = novaMusicaDoRascunho(musica(1, { versoes }), []);
+    const naVersao = comVersao(base, 8);
+    const mudadoAMao = comVersao({ ...base, tom: 'C' }, 8);
+    const voltou = comVersao(naVersao, 7);
+
+    expect(naVersao).toEqual(jasmine.objectContaining({ versaoId: 8, tom: 'A', tomPadrao: 'A' }));
+    expect(mudadoAMao).toEqual(jasmine.objectContaining({ versaoId: 8, tom: 'C', tomPadrao: 'A' }));
+    expect(voltou).toEqual(jasmine.objectContaining({ versaoId: null, tom: 'G', tomPadrao: 'G' }));
+
+    const [semMudanca, comTom, principal] = paraRepertorioForm(
+      rascunhoBase({ musicas: [naVersao, { ...mudadoAMao, musicaId: 2 }, { ...voltou, musicaId: 3 }] }),
+    ).blocos![0].musicas;
+    expect(semMudanca).toEqual(jasmine.objectContaining({ versaoId: 8, tomOverride: undefined }));
+    expect(comTom).toEqual(jasmine.objectContaining({ versaoId: 8, tomOverride: 'C' }));
+    expect(principal.versaoId).toBeUndefined();
   });
 });
 

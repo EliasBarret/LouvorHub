@@ -1,272 +1,416 @@
-<div class="cadastro-page">
-  <!-- Header -->
-  <div class="page-header">
-    <button class="back-btn" (click)="onCancel()">
-      <span class="material-icons-outlined">arrow_back</span>
+<div class="ne-pagina">
+  <header class="ne-cabecalho">
+    <button type="button" class="ne-icone-btn" aria-label="Voltar" (click)="voltarDoCabecalho()">
+      <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
     </button>
-    <div>
-      <h1 class="page-title">{{ modoEdicao ? 'Editar Música' : 'Nova Música' }}</h1>
-      <p class="page-subtitle">{{ modoEdicao ? 'Atualize as informações da música.' : 'Adicione uma música ao banco do ministério.' }}</p>
-    </div>
-  </div>
-
-  <!-- Success Banner -->
-  @if (submitSuccess) {
-    <div class="alert alert-success">
-      <span class="material-icons-outlined">check_circle</span>
-      {{ modoEdicao ? 'Música atualizada com sucesso! Redirecionando…' : 'Música cadastrada com sucesso! Redirecionando…' }}
-    </div>
-  }
-
-  @if (isLoading) {
-    <div class="loading-state">
-      <span class="material-icons-outlined spinning">autorenew</span>
-      Carregando dados da música…
-    </div>
-  }
-
-  <!-- Error Banner -->
-  @if (submitError) {
-    <div class="alert alert-error">
-      <span class="material-icons-outlined">error_outline</span>
-      {{ submitError }}
-    </div>
-  }
-
-  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate [class.hidden]="isLoading">
-    <div class="form-card">
-      <h2 class="section-title">
-        <span class="material-icons-outlined section-icon">music_note</span>
-        Informações da Música
-      </h2>
-
-      <div class="form-row">
-        <!-- Título -->
-        <div class="form-group col-2">
-          <label class="form-label" for="titulo">
-            Título <span class="required">*</span>
-          </label>
-          <input
-            id="titulo"
-            type="text"
-            class="form-control"
-            [class.error]="f['titulo'].invalid && f['titulo'].touched"
-            formControlName="titulo"
-            placeholder="Ex: Deus de Promessas"
-            autocomplete="off"
-          />
-          @if (f['titulo'].invalid && f['titulo'].touched) {
-            <span class="field-error">Título obrigatório (mínimo 2 caracteres).</span>
-          }
-        </div>
-
-        <!-- Artista -->
-        <div class="form-group col-2">
-          <label class="form-label" for="artista">
-            Artista / Banda <span class="required">*</span>
-          </label>
-          <input
-            id="artista"
-            type="text"
-            class="form-control"
-            [class.error]="f['artista'].invalid && f['artista'].touched"
-            formControlName="artista"
-            placeholder="Ex: Toque no Altar"
-            autocomplete="off"
-          />
-          @if (f['artista'].invalid && f['artista'].touched) {
-            <span class="field-error">Artista obrigatório (mínimo 2 caracteres).</span>
-          }
-        </div>
-      </div>
-
-      <div class="form-row">
-        <!-- Tom Feminino -->
-        <div class="form-group col-3">
-          <label class="form-label" for="tomFeminino">
-            Tom Feminino <span class="required">*</span>
-          </label>
-          <select
-            id="tomFeminino"
-            class="form-control"
-            [class.error]="f['tomFeminino'].invalid && f['tomFeminino'].touched"
-            formControlName="tomFeminino"
-          >
-            <option value="">Selecione o tom</option>
-            @for (ton of tons; track ton) {
-              <option [value]="ton">{{ ton }}</option>
-            }
-          </select>
-          @if (f['tomFeminino'].invalid && f['tomFeminino'].touched) {
-            <span class="field-error">Tom feminino obrigatório.</span>
-          }
-        </div>
-
-        <!-- Tom Masculino -->
-        <div class="form-group col-3">
-          <label class="form-label" for="tom">
-            Tom Masculino
-          </label>
-          <select
-            id="tom"
-            class="form-control"
-            formControlName="tom"
-          >
-            <option value="">Selecione o tom</option>
-            @for (ton of tons; track ton) {
-              <option [value]="ton">{{ ton }}</option>
-            }
-          </select>
-        </div>
-
-        <!-- BPM -->
-        <div class="form-group col-3">
-          <label class="form-label" for="bpm">BPM</label>
-          <input
-            id="bpm"
-            type="number"
-            class="form-control"
-            [class.error]="f['bpm'].invalid && f['bpm'].touched"
-            formControlName="bpm"
-            placeholder="Ex: 72"
-            min="20"
-            max="300"
-          />
-          @if (f['bpm'].invalid && f['bpm'].touched) {
-            <span class="field-error">BPM deve estar entre 20 e 300.</span>
-          }
-        </div>
-      </div>
-
-      <!-- Tipos de Música -->
-      <div class="form-group">
-        <label class="form-label">
-          <span class="material-icons-outlined" style="font-size:16px">category</span>
-          Tipos da Música
-        </label>
-        <div class="tipos-grid">
-          @for (tipo of tiposMusica; track tipo.valor) {
-            <button
-              type="button"
-              class="tipo-btn"
-              [class.selected]="isTipoSelected(tipo.valor)"
-              (click)="toggleTipo(tipo.valor)"
-            >
-              @if (isTipoSelected(tipo.valor)) {
-                <span class="material-icons-outlined tipo-check">check_box</span>
-              } @else {
-                <span class="material-icons-outlined tipo-check">check_box_outline_blank</span>
-              }
-              {{ tipo.label }}
-            </button>
-          }
-        </div>
-      </div>
-    </div>
-
-    <!-- Links Section -->
-    <div class="form-card">
-      <h2 class="section-title">
-        <span class="material-icons-outlined section-icon">link</span>
-        Links e Referências
-      </h2>
-
-      <div class="form-row">
-        <div class="form-group col-2">
-          <label class="form-label" for="linkYoutube">
-            <span class="material-icons-outlined link-icon yt">smart_display</span>
-            YouTube
-          </label>
-          <input
-            id="linkYoutube"
-            type="url"
-            class="form-control"
-            formControlName="linkYoutube"
-            placeholder="https://youtu.be/..."
-          />
-        </div>
-
-        <div class="form-group col-2">
-          <label class="form-label" for="linkSpotify">
-            <span class="material-icons-outlined link-icon sp">headphones</span>
-            Spotify
-          </label>
-          <input
-            id="linkSpotify"
-            type="url"
-            class="form-control"
-            formControlName="linkSpotify"
-            placeholder="https://open.spotify.com/track/..."
-          />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="observacoes">Observações</label>
-        <textarea
-          id="observacoes"
-          class="form-control textarea"
-          formControlName="observacoes"
-          placeholder="Ex: Capo 2 no violão, tocar na versão ao vivo…"
-          rows="3"
-        ></textarea>
-      </div>
-    </div>
-
-    <!-- Actions -->
-    <div class="form-actions">
-      <button type="button" class="btn-ghost" (click)="onCancel()">Cancelar</button>
-      <button type="submit" class="btn-primary" [disabled]="isSubmitting">
-        @if (isSubmitting) {
-          <span class="material-icons-outlined spinning">autorenew</span>
-          Salvando…
+    <h1 class="ne-titulo">
+      {{ tituloPagina() }}
+      <span class="ne-subtitulo">
+        @if (medley() && etapa() === 'partes') {
+          Junte quantas músicas quiser, na ordem em que são cantadas.
+        } @else if (medley()) {
+          Confira o nome e quem canta. O medley entra no repertório como uma música.
         } @else {
-          <span class="material-icons-outlined">save</span>
-          {{ modoEdicao ? 'Salvar Alterações' : 'Salvar Música' }}
+          Confira os dados e as versões antes de salvar.
         }
+      </span>
+    </h1>
+    @if (id && !carregando() && !erroCarga()) {
+      <button type="button" class="ne-icone-btn perigo" aria-label="Excluir da biblioteca" title="Excluir da biblioteca" (click)="pedirExclusao()">
+        <span class="material-icons-outlined" aria-hidden="true">delete_outline</span>
       </button>
+    }
+  </header>
+
+  @if (carregando()) {
+    <div class="ne-vazio-grande" role="status">
+      <span class="material-icons-outlined bm-girando">autorenew</span>
+      <span>{{ id ? 'Carregando a música…' : 'Buscando os dados da faixa…' }}</span>
     </div>
-  </form>
+  } @else if (erroCarga()) {
+    <div class="ne-vazio-grande" role="alert">
+      <span class="material-icons-outlined">cloud_off</span>
+      <b>{{ erroCarga() }}</b>
+      <div class="ne-chips">
+        <button type="button" class="ne-btn sec" (click)="recarregar()">Tentar novamente</button>
+        <a class="ne-btn sec" routerLink="/musicas">Ir para a biblioteca</a>
+      </div>
+    </div>
+  } @else {
+    @if (medley()) {
+      <nav class="ne-etapas bm-etapas2" role="tablist" aria-label="Etapas do medley">
+        <button
+          type="button"
+          role="tab"
+          class="ne-etapa"
+          [class.on]="etapa() === 'partes'"
+          [class.ok]="podeContinuar()"
+          [attr.aria-selected]="etapa() === 'partes'"
+          (click)="editarPartes()"
+        >
+          <span class="ne-etapa-topo">
+            <span class="material-icons-outlined" aria-hidden="true">{{ podeContinuar() ? 'check_circle' : 'queue_music' }}</span>
+            <b>{{ partes().length }}</b>
+          </span>
+          <span>Partes</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="ne-etapa"
+          [class.on]="etapa() === 'dados'"
+          [attr.aria-selected]="etapa() === 'dados'"
+          [attr.aria-disabled]="!podeContinuar()"
+          (click)="continuarMedley()"
+        >
+          <span class="ne-etapa-topo"><span class="material-icons-outlined" aria-hidden="true">edit_note</span></span>
+          <span>Nome e versões</span>
+        </button>
+      </nav>
+    }
 
-  <!-- Histórico de Uso (somente no modo de edição) -->
-  @if (modoEdicao) {
-    <div class="form-card historico-card">
-      <h2 class="section-title">
-        <span class="material-icons-outlined section-icon">history</span>
-        Histórico de Uso
-      </h2>
+    @if (avisoCatalogo()) {
+      <div class="ne-banner neutro" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">cloud_off</span>
+        <span>{{ avisoCatalogo() }}</span>
+      </div>
+    }
+    @if (existenteId() && !id) {
+      <div class="ne-banner info" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">library_music</span>
+        <span>Esta música já está na biblioteca da igreja.</span>
+        <a class="ne-btn sec sm" [routerLink]="['/musicas', existenteId(), 'editar']">Abrir</a>
+      </div>
+    }
+    @if (erroSalvar()) {
+      <div class="ne-aviso-linha erro" role="alert">
+        <span class="material-icons-outlined sm" aria-hidden="true">error_outline</span> {{ erroSalvar() }}
+      </div>
+    }
+    @if (salvo()) {
+      <div class="ne-ok-card" role="status">
+        <span class="material-icons-outlined" aria-hidden="true">check_circle</span>
+        {{ medley() ? 'Medley salvo!' : 'Música salva!' }} Voltando…
+      </div>
+    }
 
-      @if (historicoLoading) {
-        <div class="historico-loading">
-          <span class="material-icons-outlined spinning">autorenew</span>
-          Carregando histórico…
+    @if (medley() && etapa() === 'partes') {
+      <app-montador-medley [(partes)]="partes" [(biblioteca)]="biblioteca" [carregando]="bibliotecaCarregando()" [tons]="tons()" />
+    } @else {
+      <!-- Capa, origem e campos principais -->
+      <section class="ne-card pad bm-capa-topo">
+        <app-capa-musica [titulo]="titulo() || artista()" [url]="capaUrl()" [medley]="medley()" tamanho="g" />
+        <div class="bm-capa-info">
+          <span class="ne-badge" [class]="seloOrigem().classe">{{ seloOrigem().texto }}</span>
+          <b class="quebra">{{ titulo() || 'Sem título' }}</b>
+          <small class="quebra">{{ artista() || '—' }}</small>
+          @if (capaUrl() && !medley()) {
+            <button type="button" class="ne-btn-link" (click)="removerCapa()">Remover capa</button>
+          }
         </div>
-      } @else if (historico.length === 0) {
-        <div class="historico-empty">
-          <span class="material-icons-outlined">event_busy</span>
-          <p>Esta música ainda não foi usada em nenhum repertório.</p>
+      </section>
+
+      <section class="ne-card pad">
+        <label class="ne-campo primeira">
+          <span>{{ medley() ? 'Nome do medley' : 'Título' }} <span class="ne-obrig">*</span></span>
+          <input
+            class="ne-input"
+            maxlength="200"
+            autocomplete="off"
+            [placeholder]="medley() ? 'Ex.: Bondade de Deus + Jeová Jireh' : 'Ex.: Bondade de Deus'"
+            [value]="titulo()"
+            [attr.aria-invalid]="tentouSalvar() && !!erroTitulo()"
+            (input)="editarTitulo($event)"
+          />
+        </label>
+        @if (medley() && tituloAlternativo(); as sugerido) {
+          <button type="button" class="ne-chip sm ne-mt" (click)="usarTituloSugerido()">
+            <span class="material-icons-outlined xs" aria-hidden="true">auto_awesome</span>
+            <span class="quebra">Usar “{{ sugerido }}”</span>
+          </button>
+        }
+        @if (tentouSalvar() && erroTitulo()) {
+          <div class="ne-aviso-linha erro" role="alert">{{ erroTitulo() }}</div>
+        }
+
+        <label class="ne-campo">
+          <span>{{ medley() ? 'Intérprete / ministério' : 'Artista / ministério' }} <span class="ne-obrig">*</span></span>
+          <input
+            class="ne-input"
+            maxlength="200"
+            autocomplete="off"
+            [placeholder]="medley() ? 'Ex.: Ana, Ministério Louvor' : 'Ex.: Fernandinho'"
+            [value]="artista()"
+            [attr.aria-invalid]="tentouSalvar() && !!erroArtista()"
+            (input)="artista.set(texto($event))"
+          />
+        </label>
+        @if (tentouSalvar() && erroArtista()) {
+          <div class="ne-aviso-linha erro" role="alert">{{ erroArtista() }}</div>
+        }
+
+        <label class="ne-campo">
+          <span>Observações</span>
+          <textarea
+            class="ne-input area"
+            maxlength="2000"
+            placeholder="Ex.: ministrar com o coral, pausa antes do refrão"
+            [value]="observacoes()"
+            (input)="observacoes.set(texto($event))"
+          ></textarea>
+        </label>
+      </section>
+
+      <!-- Medley: resumo das partes -->
+      @if (medley()) {
+        <div class="ne-secao ne-secao-linha">
+          <span>Partes <span class="ne-muted">{{ partes().length }}</span></span>
+          <button type="button" class="ne-btn-link" (click)="editarPartes()">
+            <span class="material-icons-outlined sm" aria-hidden="true">edit</span>Editar partes
+          </button>
         </div>
-      } @else {
-        <p class="historico-hint">Últimos {{ historico.length }} uso(s) em repertórios:</p>
-        <ul class="historico-list">
-          @for (item of historico; track item.repertorioId) {
-            <li class="historico-item">
-              <div class="historico-item-icon">
-                <span class="material-icons-outlined">event</span>
-              </div>
-              <div class="historico-item-info">
-                <span class="historico-item-nome">{{ item.nome }}</span>
-                <span class="historico-item-meta">
-                  {{ item.dataCulto | date:'dd/MM/yyyy' }}
-                  @if (item.tipoCulto) {
-                    &bull; {{ item.tipoCulto }}
-                  }
-                </span>
-              </div>
+        @if (tentouSalvar() && erroPartes()) {
+          <div class="ne-aviso-linha erro" role="alert">{{ erroPartes() }}</div>
+        }
+        <ol class="ne-card ne-lista" aria-label="Partes do medley">
+          @for (parte of partes(); track parte.chave; let i = $index) {
+            <li class="ne-linha">
+              <span class="ne-ordem" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="ne-linha-txt">
+                <b class="quebra">{{ parte.titulo }}</b>
+                <small class="quebra">
+                  {{ parte.trecho }}@if (versaoDaParte(parte); as versao) { · {{ versao }}}
+                </small>
+              </span>
+              <span class="bm-tom" [attr.aria-label]="'Tom ' + (tomDaParte(parte) || 'não informado')">{{ tomDaParte(parte) || '?' }}</span>
             </li>
           }
-        </ul>
+        </ol>
+        @if (partes().length > 1) {
+          <div class="ne-card pad">
+            <span class="bm-rotulo">Sequência de tons</span>
+            <div class="bm-sequencia">
+              @for (tom of sequencia(); track $index; let primeira = $first) {
+                @if (!primeira) {
+                  <span class="material-icons-outlined" aria-hidden="true">arrow_forward</span>
+                }
+                <span class="bm-tom">{{ tom }}</span>
+              }
+            </div>
+          </div>
+        }
       }
+
+      <!-- Versões -->
+      <div class="ne-secao ne-secao-linha">
+        <span>Versões <span class="ne-muted">{{ versoes().length }}</span></span>
+        @if (versoes().length < maxVersoes) {
+          <button type="button" class="ne-btn-link" (click)="novaVersao()">
+            <span class="material-icons-outlined sm" aria-hidden="true">add</span>Nova versão
+          </button>
+        }
+      </div>
+      <p class="ne-dica">
+        @if (medley()) {
+          Opcional: tom e links do medley inteiro. Sem tom, vale o da 1ª parte.
+        } @else {
+          Original, acústico, ao vivo, no tom da cantora… A principal é a que entra por padrão no repertório.
+        }
+      </p>
+
+      @if (sugestao(); as s) {
+        <div class="ne-banner info">
+          <span class="material-icons-outlined" aria-hidden="true">tips_and_updates</span>
+          <span>
+            <b>Sugestão do {{ s.fonte }}</b> <span class="ne-badge aviso">confira</span><br />
+            @if (s.bpm) {
+              BPM {{ s.bpm }}
+            }
+            @if (s.bpm && s.tom) {
+              ·
+            }
+            @if (s.tom) {
+              Tom {{ s.tom }} (gravação original)
+            }
+          </span>
+          <button type="button" class="ne-btn sec sm" (click)="editarVersaoPrincipal()">Conferir</button>
+        </div>
+      }
+
+      <div class="ne-card">
+        @for (v of versoes(); track v.chave; let i = $index) {
+          <article class="bm-versao" [attr.aria-label]="'Versão ' + v.nome">
+            <div class="bm-versao-topo">
+              <b class="quebra">{{ v.nome }}</b>
+              @if (v.principal) {
+                <span class="ne-badge ok">Principal</span>
+              }
+            </div>
+            <dl class="bm-kv">
+              <dt>Tom</dt>
+              <dd>
+                @if (v.tom || v.tomFeminino) {
+                  @if (v.tom) {
+                    {{ v.tom }} <span class="ne-muted">masc.</span>
+                  }
+                  @if (v.tom && v.tomFeminino) {
+                    ·
+                  }
+                  @if (v.tomFeminino) {
+                    {{ v.tomFeminino }} <span class="ne-muted">fem.</span>
+                  }
+                } @else {
+                  <span class="ne-muted">não informado</span>
+                }
+              </dd>
+              @if (v.bpm) {
+                <dt>BPM</dt>
+                <dd>{{ v.bpm }}</dd>
+              }
+              @if (v.duracaoSeg) {
+                <dt>Duração</dt>
+                <dd>{{ formatarDuracao(v.duracaoSeg) }}</dd>
+              }
+              @if (v.tipos.length) {
+                <dt>Momentos</dt>
+                <dd>{{ rotulosDosTipos(v.tipos) }}</dd>
+              }
+            </dl>
+            <div class="bm-links">
+              @if (v.linkYoutube) {
+                <a [href]="v.linkYoutube" target="_blank" rel="noopener" aria-label="Abrir no YouTube" title="YouTube">
+                  <span class="material-icons-outlined" aria-hidden="true">smart_display</span>
+                </a>
+              } @else {
+                <span class="off" title="Sem link do YouTube"><span class="material-icons-outlined" aria-hidden="true">smart_display</span></span>
+              }
+              @if (v.linkSpotify) {
+                <a [href]="v.linkSpotify" target="_blank" rel="noopener" aria-label="Abrir no Spotify" title="Spotify">
+                  <span class="material-icons-outlined" aria-hidden="true">headphones</span>
+                </a>
+              } @else {
+                <span class="off" title="Sem link do Spotify"><span class="material-icons-outlined" aria-hidden="true">headphones</span></span>
+              }
+              @if (v.linkCifra) {
+                <a [href]="v.linkCifra" target="_blank" rel="noopener" aria-label="Abrir a cifra" title="Cifra">
+                  <span class="material-icons-outlined" aria-hidden="true">queue_music</span>
+                </a>
+              } @else {
+                <span class="off" title="Sem link da cifra"><span class="material-icons-outlined" aria-hidden="true">queue_music</span></span>
+              }
+              @for (ref of v.referencias; track $index) {
+                <a [href]="ref.url" target="_blank" rel="noopener" [attr.aria-label]="ref.descricao || 'Referência'" [title]="ref.descricao || ref.url">
+                  <span class="material-icons-outlined" aria-hidden="true">link</span>
+                </a>
+              }
+            </div>
+            <div class="bm-versao-acoes">
+              <button type="button" class="ne-btn sec sm" (click)="editarVersao(i)">
+                <span class="material-icons-outlined sm" aria-hidden="true">edit</span>Editar
+              </button>
+              @if (versoes().length < maxVersoes) {
+                <button type="button" class="ne-btn sec sm" (click)="clonarVersao(i)">
+                  <span class="material-icons-outlined sm" aria-hidden="true">content_copy</span>Clonar
+                </button>
+              }
+              @if (!v.principal) {
+                <button type="button" class="ne-btn sec sm" (click)="tornarPrincipal(i)">
+                  <span class="material-icons-outlined sm" aria-hidden="true">star_outline</span>Tornar principal
+                </button>
+              }
+              @if (versoes().length > 1) {
+                <button type="button" class="ne-icone-btn sm perigo" [attr.aria-label]="'Remover a versão ' + v.nome" (click)="pedirRemocaoVersao(i)">
+                  <span class="material-icons-outlined sm" aria-hidden="true">delete_outline</span>
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      <!-- Histórico (edição) -->
+      @if (id) {
+        <h2 class="ne-secao">Histórico de uso</h2>
+        @if (!historicoCarregado()) {
+          <p class="ne-vazio" role="status">Carregando…</p>
+        } @else if (historico().length === 0) {
+          <p class="ne-vazio">Ainda não foi usada em nenhum repertório.</p>
+        } @else {
+          <div class="ne-card ne-lista">
+            @for (uso of historico(); track uso.repertorioId) {
+              <div class="ne-linha">
+                <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">event</span></span>
+                <span class="ne-linha-txt">
+                  <b class="quebra">{{ uso.nome }}</b>
+                  <small>{{ uso.dataCulto | date: 'dd/MM/yyyy' }}@if (uso.tipoCulto) { · {{ uso.tipoCulto }}}</small>
+                </span>
+              </div>
+            }
+          </div>
+        }
+      }
+    }
+
+    <div class="ne-barra">
+      @if (medley() && etapa() === 'partes') {
+        <button type="button" class="ne-btn pri cheio" [disabled]="!podeContinuar()" (click)="continuarMedley()">
+          @if (podeContinuar()) {
+            Continuar com {{ partes().length }} partes
+            <span class="material-icons-outlined" aria-hidden="true">arrow_forward</span>
+          } @else {
+            Adicione {{ partes().length === 0 ? '2 músicas' : 'mais 1 música' }}
+          }
+        </button>
+      } @else {
+        @if (medley() && !id) {
+          <button type="button" class="ne-btn sec" aria-label="Voltar para as partes" (click)="editarPartes()">
+            <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+          </button>
+        }
+        <button type="button" class="ne-btn pri cheio" [disabled]="salvando() || salvo()" (click)="salvar()">
+          <span class="material-icons-outlined" aria-hidden="true">{{ salvo() ? 'check_circle' : 'save' }}</span>
+          {{ salvando() ? 'Salvando…' : salvo() ? 'Salvo' : medley() ? 'Salvar medley' : 'Salvar na biblioteca' }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (edicao(); as e) {
+    <app-versao-folha
+      [versao]="e.versao"
+      [titulo]="e.titulo"
+      [tons]="tons()"
+      [nomesUsados]="nomesUsados()"
+      [sugestao]="e.versao.principal ? sugestao() : null"
+      (salvar)="aoSalvarVersao($event)"
+      (fechar)="edicao.set(null)"
+    />
+  }
+
+  @if (dialogo(); as d) {
+    <div class="ne-folha-fundo" style="align-items: center" (click)="dialogo.set(null)">
+      <div class="ne-dialogo" role="alertdialog" aria-modal="true" aria-labelledby="bm-dialogo-titulo" (click)="$event.stopPropagation()">
+        @if (d.tipo === 'excluir') {
+          <h2 id="bm-dialogo-titulo">Excluir “{{ titulo() }}”?</h2>
+          <p>
+            Sai da biblioteca da igreja com todas as versões. Não dá para excluir se ela fizer parte de um medley
+            ou estiver em repertórios.
+          </p>
+          <div class="ne-dialogo-acoes">
+            <button type="button" class="ne-btn perigo" [disabled]="excluindo()" (click)="excluir()">
+              {{ excluindo() ? 'Excluindo…' : 'Excluir' }}
+            </button>
+            <button type="button" class="ne-btn sec" (click)="dialogo.set(null)">Cancelar</button>
+          </div>
+        } @else {
+          <h2 id="bm-dialogo-titulo">Remover a versão “{{ d.nome }}”?</h2>
+          <p>Repertórios e medleys que usavam esta versão passam a usar o tom da versão principal. Vale ao salvar.</p>
+          <div class="ne-dialogo-acoes">
+            <button type="button" class="ne-btn perigo" (click)="removerVersao(d.indice)">Remover versão</button>
+            <button type="button" class="ne-btn sec" (click)="dialogo.set(null)">Cancelar</button>
+          </div>
+        }
+      </div>
     </div>
   }
 </div>

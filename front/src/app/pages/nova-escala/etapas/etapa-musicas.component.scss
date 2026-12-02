@@ -28,6 +28,12 @@
 .ne-btn.pri:focus-visible { outline-offset: 2px; }
 .ne-badge { max-width: 100%; }
 
+.sequencia { margin-top: 2px; }
+.versoes { gap: 6px; margin-top: 8px; }
+.versoes .ne-chip { min-height: 36px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; gap: 6px; }
+.versoes .ne-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tom-versao { font-weight: 800; opacity: 0.75; }
+
 @media (min-width: 640px) {
   .musica {
     grid-template-columns: 22px minmax(0, 1fr) auto 36px;

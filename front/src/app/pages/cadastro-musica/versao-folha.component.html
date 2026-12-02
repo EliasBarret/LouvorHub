@@ -1,0 +1,165 @@
+<app-ne-folha [titulo]="titulo()" (fechar)="fechar.emit()">
+  <label class="ne-campo primeira">
+    <span>Nome da versão <span class="ne-obrig">*</span></span>
+    <input
+      class="ne-input"
+      maxlength="60"
+      placeholder="Ex.: Acústico, Ao vivo, Tom da Ana"
+      [value]="nome()"
+      [attr.aria-invalid]="tentouSalvar() && !!erroNome()"
+      (input)="nome.set(texto($event))"
+    />
+  </label>
+  <div class="ne-chips ne-mt" aria-label="Nomes comuns">
+    @for (sugestao of nomesRapidos; track sugestao) {
+      <button type="button" class="ne-chip sm" [class.on]="nome() === sugestao" (click)="nome.set(sugestao)">{{ sugestao }}</button>
+    }
+  </div>
+  @if (tentouSalvar() && erroNome()) {
+    <div class="ne-aviso-linha erro" role="alert">{{ erroNome() }}</div>
+  }
+
+  @if (sugestao(); as s) {
+    <div class="ne-banner info ne-mt">
+      <span class="material-icons-outlined" aria-hidden="true">tips_and_updates</span>
+      <span>
+        <b>Sugestão do {{ s.fonte }}</b> <span class="ne-badge aviso">confira</span><br />
+        @if (s.bpm) {
+          BPM {{ s.bpm }}
+        }
+        @if (s.bpm && s.tom) {
+          ·
+        }
+        @if (s.tom) {
+          Tom {{ s.tom }} (gravação original)
+        }
+        <br />
+        <a [href]="s.link" target="_blank" rel="noopener">Ver a fonte</a>
+      </span>
+      <button type="button" class="ne-btn sec sm" (click)="usarSugestao()">Usar</button>
+    </div>
+  }
+
+  <div class="ne-grid2">
+    <label class="ne-campo">
+      <span>Tom masculino</span>
+      <select class="ne-input" (change)="tom.set(texto($event))">
+        <option value="" [selected]="!tom()">—</option>
+        @for (t of tons(); track t) {
+          <option [value]="t" [selected]="tom() === t">{{ t }}</option>
+        }
+      </select>
+    </label>
+    <label class="ne-campo">
+      <span>Tom feminino</span>
+      <select class="ne-input" (change)="tomFeminino.set(texto($event))">
+        <option value="" [selected]="!tomFeminino()">—</option>
+        @for (t of tons(); track t) {
+          <option [value]="t" [selected]="tomFeminino() === t">{{ t }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="ne-grid2">
+    <label class="ne-campo">
+      <span>BPM</span>
+      <input class="ne-input" inputmode="numeric" placeholder="Ex.: 72" [value]="bpm()" (input)="bpm.set(texto($event))" />
+    </label>
+    <label class="ne-campo">
+      <span>Duração</span>
+      <input class="ne-input" inputmode="numeric" placeholder="Ex.: 4:05" [value]="duracao()" (input)="duracao.set(texto($event))" />
+    </label>
+  </div>
+  @if (tentouSalvar() && (erroBpm() || erroDuracao())) {
+    <div class="ne-aviso-linha erro" role="alert">{{ erroBpm() || erroDuracao() }}</div>
+  }
+
+  <span class="ne-secao">Momentos do culto</span>
+  <div class="ne-chips">
+    @for (tipo of tipos; track tipo.valor) {
+      <button
+        type="button"
+        class="ne-chip sm"
+        [class.on]="tiposMarcados().includes(tipo.valor)"
+        [attr.aria-pressed]="tiposMarcados().includes(tipo.valor)"
+        (click)="alternarTipo(tipo.valor)"
+      >
+        {{ tipo.rotulo }}
+      </button>
+    }
+  </div>
+
+  <span class="ne-secao">Links</span>
+  <label class="ne-campo primeira">
+    <span>YouTube</span>
+    <input class="ne-input" type="url" inputmode="url" placeholder="https://youtu.be/…" [value]="linkYoutube()" (input)="linkYoutube.set(texto($event))" />
+  </label>
+  <label class="ne-campo">
+    <span>Spotify</span>
+    <input class="ne-input" type="url" inputmode="url" placeholder="https://open.spotify.com/…" [value]="linkSpotify()" (input)="linkSpotify.set(texto($event))" />
+  </label>
+  <label class="ne-campo">
+    <span>Cifra</span>
+    <input class="ne-input" type="url" inputmode="url" placeholder="https://www.cifraclub.com.br/…" [value]="linkCifra()" (input)="linkCifra.set(texto($event))" />
+  </label>
+
+  <div class="ne-secao ne-secao-linha">
+    <span>Outras referências</span>
+    @if (referencias().length < maxReferencias) {
+      <button type="button" class="ne-btn-link" (click)="adicionarReferencia()">
+        <span class="material-icons-outlined sm" aria-hidden="true">add</span>Adicionar
+      </button>
+    }
+  </div>
+  @for (ref of referencias(); track $index; let i = $index) {
+    <div class="ne-card pad bm-referencia">
+      <div class="bm-referencia-campos">
+        <input
+          class="ne-input"
+          maxlength="120"
+          placeholder="Descrição (ex.: Ao vivo no culto)"
+          [attr.aria-label]="'Descrição da referência ' + (i + 1)"
+          [value]="ref.descricao"
+          (input)="editarReferencia(i, 'descricao', $event)"
+        />
+        <input
+          class="ne-input"
+          type="url"
+          inputmode="url"
+          placeholder="https://…"
+          [attr.aria-label]="'Link da referência ' + (i + 1)"
+          [value]="ref.url"
+          (input)="editarReferencia(i, 'url', $event)"
+        />
+      </div>
+      <button type="button" class="ne-icone-btn sm perigo" [attr.aria-label]="'Remover a referência ' + (i + 1)" (click)="removerReferencia(i)">
+        <span class="material-icons-outlined sm" aria-hidden="true">delete_outline</span>
+      </button>
+    </div>
+  } @empty {
+    <p class="ne-dica">Vídeo de ensaio, playback, outra gravação…</p>
+  }
+  @if (tentouSalvar() && erroReferencias()) {
+    <div class="ne-aviso-linha erro" role="alert">{{ erroReferencias() }}</div>
+  }
+
+  <label class="ne-campo">
+    <span>Observações da versão</span>
+    <textarea
+      class="ne-input area"
+      maxlength="1000"
+      placeholder="Ex.: capo 2 no violão, entrar direto no refrão"
+      [value]="observacoes()"
+      (input)="observacoes.set(texto($event))"
+    ></textarea>
+  </label>
+
+  <div rodape>
+    <button type="button" class="ne-btn sec" (click)="fechar.emit()">Cancelar</button>
+    <button type="button" class="ne-btn pri cheio" (click)="confirmar()">
+      <span class="material-icons-outlined" aria-hidden="true">check</span>
+      Salvar versão
+    </button>
+  </div>
+</app-ne-folha>

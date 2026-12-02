@@ -61,6 +61,9 @@ APP_URL="http://localhost:4200"
 VAPID_PUBLIC_KEY="..."
 VAPID_PRIVATE_KEY="..."
 VAPID_SUBJECT="mailto:contato@suaigreja.com.br"
+
+# Sugestão de BPM/tom no cadastro (opcional; chave grátis em https://getsongbpm.com/api)
+GETSONGBPM_API_KEY=""
 ```
 
 No Railway, configure essas variáveis no serviço do backend, usando a URL pública do frontend em `APP_URL`. Para `SMTP_PASS`, gere uma senha de app na conta Google com a verificação em duas etapas ativada; não use a senha normal da conta. A rede deve permitir conexões SMTP de saída para o Gmail (porta 587).
@@ -98,7 +101,7 @@ npx prisma migrate deploy
 npx prisma migrate dev --name init
 ```
 
-> ⚠️ **Banco de produção:** as migrações até `20260420_*` foram aplicadas manualmente pelo SQL Editor do Supabase. Em 30/11/2026 elas foram registradas como aplicadas (`prisma migrate resolve --applied`), e desde então novas migrações entram com `npx prisma migrate deploy`. **Nunca rode `prisma db push` nem `prisma migrate dev` contra produção:** o banco tem diferenças em relação ao `schema.prisma` (colunas `timestamptz`, regras das chaves estrangeiras e uma tabela `teste`) que seriam alteradas ou apagadas. Use `npx prisma migrate status` para conferir. A pasta `20260418_add_musicas` é um script de carga de músicas, não uma migração de estrutura, e não é executada.
+> ⚠️ **Banco de produção:** as migrações até `20260420_*` foram aplicadas manualmente pelo SQL Editor do Supabase. Em 30/11/2026 elas foram registradas como aplicadas (`prisma migrate resolve --applied`), e desde então novas migrações entram com `npx prisma migrate deploy`. **Nunca rode `prisma db push` nem `prisma migrate dev` contra produção:** o banco tem diferenças em relação ao `schema.prisma` (colunas `timestamptz`, regras das chaves estrangeiras, uma tabela `teste` e `musicas.link_spotify` aceitando NULL) que seriam alteradas ou apagadas. Use `npx prisma migrate status` para conferir. Migrações que copiam dados de colunas antigas devem usar `COALESCE`. Se uma migração falhar no meio, o `migrate deploy` **não desfaz** os comandos que já rodaram: confira no banco o que foi aplicado antes de usar `prisma migrate resolve` (`--applied` depois de completar o restante à mão, ou `--rolled-back` depois de desfazer). A pasta `20260418_add_musicas` é um script de carga de músicas, não uma migração de estrutura, e não é executada.
 
 > **Nova escala (migrações `20261203_*` a `20261206_*`):** só acrescentam colunas e tabelas (paleta de cores, pedido de confirmação de presença, dias da semana dos cultos, presença por escalação, indisponibilidades e preferências de geração). Escalas que já existem entram com `pedir_confirmacao = false` e escalações existentes com `status_presenca = 'confirmado'`, então ninguém recebe cobrança retroativa. Como as migrações antigas não recriam um banco vazio, para ter um banco **local** de testes (nunca remoto) **defina `DATABASE_URL` no próprio terminal** apontando para o Postgres local (o `.env` do back aponta para produção e o dotenv não sobrescreve variáveis já definidas), crie o schema com `npx prisma db push` (ou aplique, com `npx prisma db execute --file`, o SQL de `npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`) e marque todas as migrações como aplicadas (`npx prisma migrate resolve --applied <nome>`). Para exercitar o SQL das migrações novas, crie o banco com o `schema.prisma` anterior a elas, marque só as antigas como aplicadas e rode `npx prisma migrate deploy`.
 
@@ -205,7 +208,7 @@ Na Gestão de Usuários, o filtro **Somente usuários com ausências registradas
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
-| GET | `/` | Listar músicas (paginado) |
+| GET | `/` | Listar músicas (paginado; `?formato=musica\|medley`) |
 | GET | `/buscar?q=...` | Pesquisar por título, artista ou tom |
 | GET | `/tags` | Listar tags disponíveis |
 | GET | `/tons` | Listar tons disponíveis |
@@ -213,11 +216,22 @@ Na Gestão de Usuários, o filtro **Somente usuários com ausências registradas
 | GET | `/uso?igrejaId=&meses=&excluirRepertorioId=` | Quando e quantas vezes cada música foi tocada (`ultimaVez`, `proximaVez`, `vezesNoPeriodo`), calculado dos repertórios |
 | GET | `/:id` | Buscar música por ID |
 | GET | `/:id/historico` | Histórico de uso (últimas 10 ocorrências) |
-| POST | `/` | Criar música |
-| PUT | `/:id` | Atualizar música |
-| DELETE | `/:id` | Remover música |
+| POST | `/` | Criar música ou medley (409 com `data.musicaId` se a faixa do Deezer já estiver na biblioteca) |
+| PUT | `/:id` | Atualizar música (o formato não muda depois de criado) |
+| DELETE | `/:id` | Remover música (409 se fizer parte de um medley) |
+| GET | `/catalogo/buscar?q=` | Busca na biblioteca e no Deezer com filtro anti-secular (20/min) |
+| GET | `/catalogo/sugestoes` | Ranking gospel do Deezer que ainda não está na biblioteca |
+| GET | `/catalogo/faixa/:id` | Dados de uma faixa do Deezer para pré-preencher o cadastro (com sugestão de BPM/tom) |
+| GET/PUT | `/catalogo/artistas[/:id]` | Curadoria (ADM): listar (`?status=bloqueado\|confiavel\|revisar`) e mudar o status de artistas |
+| POST | `/catalogo/artistas/bloquear` | Curadoria (ADM): bloquear o artista de um resultado de busca |
+| GET | `/importar/modelo` | Baixar o modelo `.xlsx` de importação |
+| POST | `/importar?simular=true\|false` | Importar planilha (`multipart`, campo `arquivo`, até 2 MB / 2.000 linhas); simula por padrão |
 
-**Campos da música**: `titulo`, `artista`, `tom`, `tomFeminino`, `bpm`, `tipos` (array de `TipoMusica`), `linkYoutube`, `linkSpotify`, `observacoes`, `tagIds`
+As rotas de catálogo e importação são de ADM, Pastor e Ministro. O filtro anti-secular é "fail closed": uma faixa
+do Deezer só aparece com evidência de que é gospel (álbum "Música Religiosa", artista confiável ou gênero religioso no
+iTunes); erro, timeout ou falta de dados ocultam a faixa. Detalhes em `docs/new_features/biblioteca-musicas/`.
+
+**Campos da música**: `titulo`, `artista`, `formato` (`musica`/`medley`), `origem` (`manual`/`deezer`/`importacao`), `externoId`, `capaUrl`, `isrc`, `duracaoSeg`, `observacoes`, `tagIds`, `versoes` (nome, principal, tom, tomFeminino, bpm, tipos, links, referências) e, no medley, `partes` (mínimo 2, sem máximo; `musicaId`, `versaoId`, `tom`, `trecho`). Sem `versoes`, os campos antigos (`tom`, `tomFeminino`, `bpm`, `tipos`, `linkYoutube`, `linkSpotify`) viram a versão "Original".
 
 **Enum `TipoMusica`**: `Adoracao`, `Solo`, `Ofertorio`, `Abertura`, `DistribuicaoElementos`, `Apelo`
 
@@ -429,12 +443,16 @@ Authorization: Bearer <token>
 | `usuarios` | Usuários do sistema |
 | `igrejas` | Igrejas cadastradas |
 | `membros_igrejas` | Relação usuário ↔ igreja com perfil |
-| `musicas` | Catálogo de músicas |
+| `musicas` | Catálogo de músicas e medleys |
+| `musicas_versoes` | Versões de cada música (Original, Acústico, tom da cantora…) |
+| `medleys_partes` | Partes de cada medley, na ordem (sem limite) |
+| `artistas_catalogo` | Reputação/curadoria dos artistas do Deezer |
+| `catalogo_cache` | Cache das consultas ao Deezer, iTunes e GetSongBPM |
 | `tags` | Tags de categorização |
 | `musicas_tags` | Relação música ↔ tag |
 | `repertorios` | Repertórios de culto |
 | `blocos_repertorio` | Blocos de músicas dentro do repertório |
-| `repertorios_musicas` | Relação repertório ↔ música com tom override e ordem |
+| `repertorios_musicas` | Relação repertório ↔ música com versão, tom override e ordem |
 | `aprovacoes_repertorios` | Histórico de aprovações |
 | `escalacoes_musicos` | Músicos escalados por repertório (com a resposta de presença) |
 | `musicas_escaladas` | Músicas por escalação (com instrumento) |
@@ -526,6 +544,9 @@ APP_URL="http://localhost:4200"
 VAPID_PUBLIC_KEY="..."
 VAPID_PRIVATE_KEY="..."
 VAPID_SUBJECT="mailto:contact@yourchurch.org"
+
+# BPM/key suggestion when adding a song (optional; free key at https://getsongbpm.com/api)
+GETSONGBPM_API_KEY=""
 ```
 
 On Railway, configure these variables in the backend service, setting `APP_URL` to the public frontend URL. Generate a Google app password with two-step verification enabled for `SMTP_PASS`; do not use the account password. The network must allow outbound SMTP connections to Gmail on port 587.
@@ -555,7 +576,7 @@ npx prisma migrate deploy
 npx prisma migrate dev --name init
 ```
 
-> ⚠️ **Production database:** migrations up to `20260420_*` were applied manually through the Supabase SQL Editor. On 2026-11-30 they were recorded as applied (`prisma migrate resolve --applied`), and new migrations are applied with `npx prisma migrate deploy` from then on. **Never run `prisma db push` or `prisma migrate dev` against production:** the database differs from `schema.prisma` (`timestamptz` columns, foreign key rules and a `teste` table), and those commands would alter or drop them. Use `npx prisma migrate status` to check. The `20260418_add_musicas` folder is a song seed script, not a schema migration, and is not executed.
+> ⚠️ **Production database:** migrations up to `20260420_*` were applied manually through the Supabase SQL Editor. On 2026-11-30 they were recorded as applied (`prisma migrate resolve --applied`), and new migrations are applied with `npx prisma migrate deploy` from then on. **Never run `prisma db push` or `prisma migrate dev` against production:** the database differs from `schema.prisma` (`timestamptz` columns, foreign key rules, a `teste` table and a nullable `musicas.link_spotify`), and those commands would alter or drop them. Use `npx prisma migrate status` to check. Migrations that copy data from old columns must use `COALESCE`. If a migration fails halfway, `migrate deploy` **does not undo** the statements that already ran: check what was applied before using `prisma migrate resolve` (`--applied` after finishing the rest by hand, or `--rolled-back` after undoing it). The `20260418_add_musicas` folder is a song seed script, not a schema migration, and is not executed.
 
 > **New schedule flow (migrations `20261203_*` to `20261206_*`):** they only add columns and tables (color palette, presence confirmation request, service weekdays, presence per scheduled person, unavailabilities and generation preferences). Existing repertoires get `pedir_confirmacao = false` and existing escalations get `status_presenca = 'confirmado'`, so nobody receives retroactive requests. Because the old migrations cannot rebuild an empty database, to get a **local** test database (never a remote one) **set `DATABASE_URL` in your own terminal** to the local Postgres (the back `.env` points to production and dotenv does not override variables that are already set), create the schema with `npx prisma db push` (or apply, with `npx prisma db execute --file`, the SQL from `npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`) and mark every migration as applied (`npx prisma migrate resolve --applied <name>`). To exercise the SQL of the new migrations, create the database with the `schema.prisma` from before them, mark only the old ones as applied and run `npx prisma migrate deploy`.
 
@@ -662,7 +683,7 @@ In User Management, the absence filter includes past, ongoing, and future absenc
 
 | Method | Route | Description |
 |--------|-------|-------------|
-| GET | `/` | List songs (paginated) |
+| GET | `/` | List songs (paginated; `?formato=musica\|medley`) |
 | GET | `/buscar?q=...` | Search by title, artist or key |
 | GET | `/tags` | List available tags |
 | GET | `/tons` | List available musical keys |
@@ -670,11 +691,22 @@ In User Management, the absence filter includes past, ongoing, and future absenc
 | GET | `/uso?igrejaId=&meses=&excluirRepertorioId=` | When and how many times each song was played (`ultimaVez`, `proximaVez`, `vezesNoPeriodo`), computed from the repertoires |
 | GET | `/:id` | Get song by ID |
 | GET | `/:id/historico` | Usage history (last 10 occurrences) |
-| POST | `/` | Create song |
-| PUT | `/:id` | Update song |
-| DELETE | `/:id` | Delete song |
+| POST | `/` | Create song or medley (409 with `data.musicaId` if the Deezer track is already in the library) |
+| PUT | `/:id` | Update song (the format can't change after creation) |
+| DELETE | `/:id` | Delete song (409 if it is part of a medley) |
+| GET | `/catalogo/buscar?q=` | Search the library and Deezer with the anti-secular filter (20/min) |
+| GET | `/catalogo/sugestoes` | Deezer gospel chart tracks not yet in the library |
+| GET | `/catalogo/faixa/:id` | Deezer track data to pre-fill the form (with BPM/key suggestion) |
+| GET/PUT | `/catalogo/artistas[/:id]` | Curation (ADM): list (`?status=bloqueado\|confiavel\|revisar`) and change artist status |
+| POST | `/catalogo/artistas/bloquear` | Curation (ADM): block the artist of a search result |
+| GET | `/importar/modelo` | Download the `.xlsx` import template |
+| POST | `/importar?simular=true\|false` | Import a spreadsheet (`multipart`, field `arquivo`, up to 2 MB / 2,000 rows); simulates by default |
 
-**Song fields**: `titulo`, `artista`, `tom`, `tomFeminino`, `bpm`, `tipos` (`TipoMusica[]`), `linkYoutube`, `linkSpotify`, `observacoes`, `tagIds`
+Catalog and import routes are for ADM, Pastor and Ministro. The anti-secular filter fails closed: a Deezer track is
+only shown with evidence that it is gospel ("Música Religiosa" album, trusted artist or a religious genre on iTunes);
+errors, timeouts or missing data hide the track. Details in `docs/new_features/biblioteca-musicas/`.
+
+**Song fields**: `titulo`, `artista`, `formato` (`musica`/`medley`), `origem` (`manual`/`deezer`/`importacao`), `externoId`, `capaUrl`, `isrc`, `duracaoSeg`, `observacoes`, `tagIds`, `versoes` (name, principal, key, female key, bpm, types, links, references) and, for medleys, `partes` (at least 2, no maximum; `musicaId`, `versaoId`, `tom`, `trecho`). Without `versoes`, the legacy fields (`tom`, `tomFeminino`, `bpm`, `tipos`, `linkYoutube`, `linkSpotify`) become the "Original" version.
 
 **`TipoMusica` enum**: `Adoracao`, `Solo`, `Ofertorio`, `Abertura`, `DistribuicaoElementos`, `Apelo`
 
@@ -803,12 +835,16 @@ Team strategies: `equilibrada` (who played least in the period), `rodizio` (long
 | `usuarios` | System users |
 | `igrejas` | Registered churches |
 | `membros_igrejas` | User ↔ church relation with role |
-| `musicas` | Song catalog |
+| `musicas` | Song and medley catalog |
+| `musicas_versoes` | Versions of each song (Original, Acoustic, singer's key…) |
+| `medleys_partes` | Parts of each medley, in order (no limit) |
+| `artistas_catalogo` | Reputation/curation of Deezer artists |
+| `catalogo_cache` | Cache of Deezer, iTunes and GetSongBPM lookups |
 | `tags` | Categorization tags |
 | `musicas_tags` | Song ↔ tag relation |
 | `repertorios` | Worship service repertoires |
 | `blocos_repertorio` | Song blocks within a repertoire |
-| `repertorios_musicas` | Repertoire ↔ song with key override and order |
+| `repertorios_musicas` | Repertoire ↔ song with version, key override and order |
 | `aprovacoes_repertorios` | Approval history |
 | `escalacoes_musicos` | Musicians scheduled per repertoire (with the presence answer) |
 | `musicas_escaladas` | Songs per escalation (with instrument) |

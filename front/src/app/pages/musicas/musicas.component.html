@@ -1,131 +1,165 @@
-<div class="musicas-page">
-  <!-- Header -->
-  <div class="page-header">
-    <div>
-      <h1 class="page-title">Músicas</h1>
-      <p class="page-subtitle">Selecione uma música para editar.</p>
-    </div>
-    <button class="btn-primary" (click)="novaMusica()">
-      <span class="material-icons-outlined">add</span>
-      Nova Música
-    </button>
-  </div>
+<div class="ne-pagina">
+  <header class="ne-cabecalho">
+    <h1 class="ne-titulo">
+      Músicas
+      <span class="ne-subtitulo">Biblioteca da igreja: toque numa música para ver versões e editar.</span>
+    </h1>
+    @if (ehAdm) {
+      <a class="ne-icone-btn" routerLink="/musicas/curadoria" aria-label="Curadoria do catálogo" title="Curadoria do catálogo">
+        <span class="material-icons-outlined" aria-hidden="true">verified_user</span>
+      </a>
+    }
+    <a class="ne-btn pri sm bm-so-desktop" routerLink="/musicas/adicionar">
+      <span class="material-icons-outlined" aria-hidden="true">add</span>
+      Adicionar
+    </a>
+  </header>
 
-  <!-- Busca -->
-  <div class="search-bar">
-    <span class="material-icons-outlined search-icon">search</span>
+  <div class="ne-busca">
+    <span class="material-icons-outlined" aria-hidden="true">search</span>
     <input
-      type="text"
-      class="search-input"
-      placeholder="Buscar por título ou artista…"
-      [(ngModel)]="busca"
-      (ngModelChange)="onBusca()"
+      type="search"
+      placeholder="Buscar por título ou artista"
+      aria-label="Buscar na biblioteca"
       autocomplete="off"
+      enterkeyhint="search"
+      [value]="termo()"
+      (input)="digitar($event)"
     />
-    @if (busca) {
-      <button class="clear-btn" (click)="busca = ''; onBusca()">
-        <span class="material-icons-outlined">close</span>
-      </button>
-    }
   </div>
 
-  <!-- Loading -->
-  @if (isLoading) {
-    <div class="loading-state">
-      <span class="material-icons-outlined spinning">autorenew</span>
-      Carregando músicas…
-    </div>
-  }
-
-  <!-- Lista agrupada por letra -->
-  @if (!isLoading) {
-    @if (grupos.length === 0) {
-      <div class="empty-state">
-        <span class="material-icons-outlined empty-icon">library_music</span>
-        <p>Nenhuma música encontrada.</p>
-      </div>
-    } @else {
-      <div class="musicas-list">
-        @for (grupo of grupos; track grupo.letra) {
-          <div class="letra-group">
-            <div class="letra-header">{{ grupo.letra }}</div>
-            @for (musica of grupo.musicas; track musica.id) {
-              <div class="musica-row">
-                <button class="musica-body" (click)="editarMusica(musica.id)">
-                  <div class="musica-info">
-                    <span class="musica-titulo">{{ musica.titulo }}</span>
-                    <span class="musica-artista">{{ musica.artista }}</span>
-                  </div>
-                  <div class="musica-meta">
-                    @if (musica.tomFeminino) {
-                      <span class="meta-chip">{{ musica.tomFeminino }}</span>
-                    }
-                    @if (musica.bpm) {
-                      <span class="meta-chip">{{ musica.bpm }} BPM</span>
-                    }
-                  </div>
-                  <span class="material-icons-outlined edit-icon">chevron_right</span>
-                </button>
-                <button
-                  class="historico-btn"
-                  title="Ver histórico de uso"
-                  (click)="abrirHistorico($event, musica)"
-                >
-                  <span class="material-icons-outlined">history</span>
-                </button>
-              </div>
-            }
-          </div>
-        }
-      </div>
-    }
-  }
-
-  <!-- Painel de Histórico -->
-  @if (historicoMusica) {
-    <div class="historico-overlay" (click)="fecharHistorico()"></div>
-    <div class="historico-panel">
-      <div class="historico-panel-header">
-        <div>
-          <h2 class="historico-panel-title">Histórico de Uso</h2>
-          <p class="historico-panel-subtitle">{{ historicoMusica.titulo }}</p>
-        </div>
-        <button class="historico-close-btn" (click)="fecharHistorico()">
-          <span class="material-icons-outlined">close</span>
+  @if (!buscando()) {
+    <div class="ne-abas" role="tablist" aria-label="Biblioteca">
+      @for (item of abas(); track item.id) {
+        <button
+          type="button"
+          role="tab"
+          class="ne-aba"
+          aria-controls="bm-lista"
+          [class.on]="aba() === item.id"
+          [attr.aria-selected]="aba() === item.id"
+          (click)="escolherAba(item.id)"
+        >
+          {{ item.rotulo }} <span class="ne-muted">{{ item.total }}</span>
         </button>
-      </div>
-
-      @if (historicoLoading) {
-        <div class="historico-loading">
-          <span class="material-icons-outlined spinning">autorenew</span>
-          Carregando…
-        </div>
-      } @else if (historico.length === 0) {
-        <div class="historico-empty">
-          <span class="material-icons-outlined">event_busy</span>
-          <p>Esta música ainda não foi usada em nenhum repertório.</p>
-        </div>
-      } @else {
-        <p class="historico-hint">Últimos {{ historico.length }} uso(s) em repertórios:</p>
-        <ul class="historico-list">
-          @for (item of historico; track item.repertorioId) {
-            <li class="historico-item">
-              <div class="historico-item-icon">
-                <span class="material-icons-outlined">event</span>
-              </div>
-              <div class="historico-item-info">
-                <span class="historico-item-nome">{{ item.nome }}</span>
-                <span class="historico-item-meta">
-                  {{ item.dataCulto | date:'dd/MM/yyyy' }}
-                  @if (item.tipoCulto) {
-                    &bull; {{ item.tipoCulto }}
-                  }
-                </span>
-              </div>
-            </li>
-          }
-        </ul>
       }
     </div>
+  }
+
+  <div id="bm-lista" [attr.role]="buscando() ? null : 'tabpanel'">
+    @if (carregando()) {
+      <div class="ne-vazio-grande" role="status">
+        <span class="material-icons-outlined bm-girando">autorenew</span>
+        <span>Carregando a biblioteca…</span>
+      </div>
+    } @else if (erro()) {
+      <div class="ne-vazio-grande" role="alert">
+        <span class="material-icons-outlined">cloud_off</span>
+        <b>Não foi possível carregar as músicas</b>
+        <button type="button" class="ne-btn sec" (click)="carregar()">Tentar novamente</button>
+      </div>
+    } @else if (listaArtistas().length > 0) {
+      <div class="ne-card ne-lista">
+        @for (item of listaArtistas(); track item.nome) {
+          <button type="button" class="ne-linha" (click)="artista.set(item.nome)">
+            <app-capa-musica [titulo]="item.nome" tamanho="p" />
+            <span class="ne-linha-txt"><b class="quebra">{{ item.nome }}</b></span>
+            <span class="ne-badge neutro">{{ item.total }} {{ item.total === 1 ? 'música' : 'músicas' }}</span>
+            <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+        }
+      </div>
+    } @else {
+      @if (artista(); as nome) {
+        <button type="button" class="ne-link-mais" (click)="artista.set(null)">
+          <span class="material-icons-outlined sm" aria-hidden="true">arrow_back</span>
+          Todos os artistas · <b class="quebra">{{ nome }}</b>
+        </button>
+      }
+
+      @if (linhas().length === 0) {
+        @if (buscando()) {
+          <div class="ne-vazio-grande">
+            <span class="material-icons-outlined">search_off</span>
+            <b>Nada na biblioteca com “{{ termo() }}”</b>
+            <span>Procure no catálogo gospel ou cadastre manualmente.</span>
+            <a class="ne-btn pri" routerLink="/musicas/adicionar">Adicionar música</a>
+          </div>
+        } @else if (aba() === 'medleys') {
+          <div class="ne-vazio-grande">
+            <span class="material-icons-outlined">merge_type</span>
+            <b>Nenhum medley ainda</b>
+            <span>Junte quantas músicas quiser (2, 5, 10…), como “Bondade de Deus + Jeová Jireh”.</span>
+            <a class="ne-btn pri" routerLink="/musicas/medley/novo">Criar medley</a>
+          </div>
+        } @else {
+          <div class="ne-vazio-grande">
+            <span class="material-icons-outlined">library_music</span>
+            <b>A biblioteca está vazia</b>
+            <span>Busque no catálogo gospel, cadastre à mão ou importe uma planilha.</span>
+            <a class="ne-btn pri" routerLink="/musicas/adicionar">Adicionar música</a>
+          </div>
+        }
+      } @else {
+        <div class="ne-card ne-lista">
+          @for (item of linhas(); track item.musica.id) {
+            <div class="ne-linha bm-linha">
+              <button type="button" class="bm-linha-corpo" (click)="abrir(item.musica)">
+                <app-capa-musica
+                  [titulo]="item.musica.titulo"
+                  [url]="item.musica.capaUrl"
+                  [medley]="item.musica.formato === 'medley'"
+                />
+                <span class="ne-linha-txt">
+                  <b class="quebra">{{ item.musica.titulo }}</b>
+                  <small class="quebra">{{ item.detalhe }}</small>
+                </span>
+                @if (item.tom) {
+                  <span class="bm-tom" [attr.aria-label]="'Tom ' + item.tom">{{ item.tom }}</span>
+                }
+              </button>
+              <button
+                type="button"
+                class="ne-icone-btn sm"
+                aria-label="Histórico de uso"
+                title="Histórico de uso"
+                (click)="abrirHistorico(item.musica)"
+              >
+                <span class="material-icons-outlined sm" aria-hidden="true">history</span>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <div class="bm-folga-fab" aria-hidden="true"></div>
+  <a class="bm-fab" routerLink="/musicas/adicionar">
+    <span class="material-icons-outlined" aria-hidden="true">add</span>
+    Adicionar
+  </a>
+
+  @if (historicoDe(); as musica) {
+    <app-ne-folha titulo="Histórico de uso" (fechar)="fecharHistorico()">
+      <p class="ne-dica quebra">{{ musica.titulo }}</p>
+      @if (historicoCarregando()) {
+        <p class="ne-vazio" role="status">Carregando…</p>
+      } @else if (historico().length === 0) {
+        <p class="ne-vazio">Esta música ainda não foi usada em nenhum repertório.</p>
+      } @else {
+        <div class="ne-card ne-lista">
+          @for (uso of historico(); track uso.repertorioId) {
+            <div class="ne-linha">
+              <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">event</span></span>
+              <span class="ne-linha-txt">
+                <b class="quebra">{{ uso.nome }}</b>
+                <small>{{ uso.dataCulto | date: 'dd/MM/yyyy' }}@if (uso.tipoCulto) { · {{ uso.tipoCulto }}}</small>
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </app-ne-folha>
   }
 </div>

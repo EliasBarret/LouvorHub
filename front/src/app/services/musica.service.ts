@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, tap, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { Musica, MusicaForm, MusicaHistoricoItem, Tag, UsoMusica, ApiResponse, PageResponse } from '../models';
+import { FormatoMusica, Musica, MusicaForm, MusicaHistoricoItem, Tag, UsoMusica, ApiResponse, PageResponse } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class MusicaService {
@@ -14,10 +14,10 @@ export class MusicaService {
 
   // ─── Músicas ─────────────────────────────────────────────────────────────
 
-  getMusicas(pagina = 0, tamanhoPagina = 50): Observable<ApiResponse<PageResponse<Musica>>> {
-    return this.http.get<ApiResponse<PageResponse<Musica>>>(
-      `${this.api}?pagina=${pagina}&tamanhoPagina=${tamanhoPagina}`,
-    );
+  getMusicas(pagina = 0, tamanhoPagina = 50, formato?: FormatoMusica): Observable<ApiResponse<PageResponse<Musica>>> {
+    let params = new HttpParams().set('pagina', pagina).set('tamanhoPagina', tamanhoPagina);
+    if (formato) params = params.set('formato', formato);
+    return this.http.get<ApiResponse<PageResponse<Musica>>>(this.api, { params });
   }
 
   buscarMusicas(q: string): Observable<ApiResponse<Musica[]>> {
@@ -30,8 +30,9 @@ export class MusicaService {
   }
 
   createMusica(form: MusicaForm): Observable<ApiResponse<Musica>> {
-    const tagIds = this.resolveTagIds(form.tags);
-    const payload = { ...form, tagIds };
+    // O back rejeita campos desconhecidos: as tags vão como ids.
+    const { tags, ...rest } = form;
+    const payload = { ...rest, tagIds: this.resolveTagIds(tags ?? []) };
     return this.http.post<ApiResponse<Musica>>(this.api, payload);
   }
 

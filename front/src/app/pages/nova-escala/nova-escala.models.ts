@@ -59,6 +59,14 @@ export interface MembroEscalado {
   funcao: string;
 }
 
+/** Versão da música que pode ser escolhida para o culto. */
+export interface VersaoDoRascunho {
+  id: number;
+  nome: string;
+  principal: boolean;
+  tom: string;
+}
+
 export interface MusicaDoRascunho {
   musicaId: number;
   titulo: string;
@@ -67,8 +75,14 @@ export interface MusicaDoRascunho {
   momento: string;
   /** Tom usado neste culto. */
   tom: string;
-  /** Tom padrão da música, para saber se houve mudança. */
+  /** Tom padrão da música (ou da versão escolhida), para saber se houve mudança. */
   tomPadrao: string;
+  /** Versão escolhida para o culto; vazio segue a principal. */
+  versaoId?: number | null;
+  /** Só preenchido quando a música tem mais de uma versão. */
+  versoes?: VersaoDoRascunho[];
+  /** Só nos medleys: tom de cada parte, na ordem. */
+  sequenciaTons?: string[];
   /** Descrição do bloco (ex.: "Larissa" no Solo), preservada ao editar escalas antigas. */
   blocoDescricao?: string;
 }

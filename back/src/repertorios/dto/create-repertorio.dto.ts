@@ -48,6 +48,11 @@ export class MusicaRepertorioDto {
   @IsString()
   tomOverride?: string;
 
+  @ApiPropertyOptional({ example: 3, description: 'Versão da música (ex.: Acústico); sem ela vale a versão principal' })
+  @IsOptional()
+  @IsInt()
+  versaoId?: number;
+
   @ApiPropertyOptional({ type: [Number], description: 'IDs dos cantores escalados para esta música' })
   @IsOptional()
   @IsArray()

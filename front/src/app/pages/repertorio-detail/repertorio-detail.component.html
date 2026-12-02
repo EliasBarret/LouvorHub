@@ -177,6 +177,18 @@
                     <div class="music-info">
                       <span class="music-name">{{ musica.titulo }}</span>
                       <span class="music-artist">{{ musica.artista }}</span>
+                      @if (musica.versao) {
+                        <span class="music-versao">
+                          <span class="material-icons-outlined" aria-hidden="true">layers</span>{{ musica.versao.nome }}
+                        </span>
+                      }
+                      @if (musica.partes?.length) {
+                        <span class="music-medley" aria-label="Partes do medley">
+                          @for (parte of musica.partes; track $index) {
+                            <span>{{ parte.titulo }}@if (parte.tom) { <b>{{ parte.tom }}</b>}</span>
+                          }
+                        </span>
+                      }
                       @if (musica.cantores.length > 0 || musica.musicos.length > 0) {
                         <div class="music-musicians">
                           @for (c of musica.cantores; track c.id) {
@@ -189,9 +201,9 @@
                       }
                     </div>
                     <div class="music-meta">
-                      <span class="meta-tom">Tom: {{ (musica.tomOverride ?? musica.tom) }}</span>
-                      @if (musica.tomOverride && musica.tomOverride !== musica.tom) {
-                        <span class="meta-tom-original" title="Tom original da música">(original: {{ musica.tomFeminino | tomDisplay: musica.tom }})</span>
+                      <span class="meta-tom">Tom: {{ musica.tomEfetivo || musica.tomOverride || musica.tom }}</span>
+                      @if (musica.tomOverride && musica.tomOverride !== (musica.versao?.tom || musica.tom)) {
+                        <span class="meta-tom-original" title="Tom original da música">(original: {{ musica.versao ? (musica.versao.tomFeminino | tomDisplay: musica.versao.tom) : (musica.tomFeminino | tomDisplay: musica.tom) }})</span>
                       }
                     </div>
                     <div class="music-tags">
@@ -254,6 +266,18 @@
               <div class="music-info">
                 <span class="music-name">{{ musica.titulo }}</span>
                 <span class="music-artist">{{ musica.artista }}</span>
+                @if (musica.versao) {
+                  <span class="music-versao">
+                    <span class="material-icons-outlined" aria-hidden="true">layers</span>{{ musica.versao.nome }}
+                  </span>
+                }
+                @if (musica.partes?.length) {
+                  <span class="music-medley" aria-label="Partes do medley">
+                    @for (parte of musica.partes; track $index) {
+                      <span>{{ parte.titulo }}@if (parte.tom) { <b>{{ parte.tom }}</b>}</span>
+                    }
+                  </span>
+                }
                 @if (musica.cantores.length > 0 || musica.musicos.length > 0) {
                   <div class="music-musicians">
                     @for (c of musica.cantores; track c.id) {
@@ -266,7 +290,7 @@
                 }
               </div>
               <div class="music-meta">
-                <span class="meta-tom">Tom: {{ musica.tomFeminino | tomDisplay: musica.tom }}</span>
+                <span class="meta-tom">Tom: {{ musica.versao ? (musica.versao.tomFeminino | tomDisplay: musica.versao.tom) : (musica.tomFeminino | tomDisplay: musica.tom) }}</span>
                 <span class="meta-bpm">{{ musica.bpm }} BPM</span>
               </div>
               <div class="music-tags">

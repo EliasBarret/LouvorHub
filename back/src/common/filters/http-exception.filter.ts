@@ -27,8 +27,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? (exception.getResponse() as any)?.message ?? exception.message
         : 'Erro interno do servidor';
 
+    // Ex.: 409 "já está na biblioteca" informa o id da música existente.
+    const corpo =
+      exception instanceof HttpException ? exception.getResponse() : null;
+    const data: unknown =
+      corpo && typeof corpo === 'object' && 'data' in corpo
+        ? (corpo.data ?? null)
+        : null;
+
     const errorResponse = {
-      data: null,
+      data,
       sucesso: false,
       mensagem: Array.isArray(message) ? message.join('; ') : message,
       timestamp: new Date().toISOString(),

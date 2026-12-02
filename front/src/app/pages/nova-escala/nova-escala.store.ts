@@ -38,6 +38,7 @@ import {
   alternarMembro,
   brParaIso,
   calcularAlertas,
+  comVersao,
   detalhesCompletos,
   diaDaSemana,
   equipeDaMusica,
@@ -432,6 +433,12 @@ export class NovaEscalaStore {
 
   definirTom(musicaId: number, tom: string): void {
     this.atualizarMusica(musicaId, { tom: tom.trim() });
+  }
+
+  definirVersao(musicaId: number, versaoId: number): void {
+    this.atualizar({
+      musicas: this._rascunho().musicas.map((m) => (m.musicaId === musicaId ? comVersao(m, versaoId) : m)),
+    });
   }
 
   private atualizarMusica(musicaId: number, mudanca: Partial<RascunhoEscala['musicas'][number]>): void {

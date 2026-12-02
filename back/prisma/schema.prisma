@@ -119,10 +119,22 @@ enum TipoMusica {
   Apelo
 }
 
+enum FormatoMusica {
+  musica
+  medley
+}
+
+enum OrigemMusica {
+  manual
+  deezer
+  importacao
+}
+
 model Musica {
   id          Int      @id @default(autoincrement())
   titulo      String
   artista     String   @default("")
+  // tom, tomFeminino, bpm, tipos e links espelham a versão principal (telas antigas leem daqui).
   tom         String   @default("")
   tomFeminino String   @default("") @map("tom_feminino")
   bpm         Int      @default(0)
@@ -130,6 +142,12 @@ model Musica {
   linkYoutube String   @default("") @map("link_youtube")
   linkSpotify String   @default("") @map("link_spotify")
   observacoes String   @default("")
+  formato     FormatoMusica @default(musica)
+  origem      OrigemMusica  @default(manual)
+  capaUrl     String?  @map("capa_url")
+  externoId   String?  @map("externo_id")
+  isrc        String?
+  duracaoSeg  Int?     @map("duracao_seg")
   ultimoUso   DateTime? @map("ultimo_uso")
   criadoEm   DateTime @default(now()) @map("criado_em")
   criadoPor  Usuario  @relation(fields: [criadoPorId], references: [id])
@@ -139,8 +157,57 @@ model Musica {
   repertorios RepertorioMusica[]
   musicasEscaladas MusicaEscalada[]
   confirmacoes ConfirmacaoMusica[]
+  versoes     MusicaVersao[]
+  partes      MedleyParte[] @relation("MedleyPartes")
+  usadaEmMedleys MedleyParte[] @relation("ParteMusica")
 
+  @@unique([origem, externoId])
   @@map("musicas")
+}
+
+/// Cada música tem exatamente uma versão principal (garantido no MusicasService).
+model MusicaVersao {
+  id          Int      @id @default(autoincrement())
+  musica      Musica   @relation(fields: [musicaId], references: [id], onDelete: Cascade)
+  musicaId    Int      @map("musica_id")
+  nome        String
+  principal   Boolean  @default(false)
+  tom         String   @default("")
+  tomFeminino String   @default("") @map("tom_feminino")
+  bpm         Int      @default(0)
+  duracaoSeg  Int?     @map("duracao_seg")
+  tipos       TipoMusica[] @default([])
+  linkYoutube String   @default("") @map("link_youtube")
+  linkSpotify String   @default("") @map("link_spotify")
+  linkCifra   String   @default("") @map("link_cifra")
+  referencias Json?    // [{ descricao, url }]
+  observacoes String   @default("")
+  ordem       Int      @default(0)
+  criadoEm   DateTime @default(now()) @map("criado_em")
+
+  partesMedley MedleyParte[]
+  repertorios  RepertorioMusica[]
+
+  @@index([musicaId])
+  @@map("musicas_versoes")
+}
+
+/// Sem limite de partes; a mesma música pode repetir (por isso a chave é a ordem).
+model MedleyParte {
+  id        Int     @id @default(autoincrement())
+  medley    Musica  @relation("MedleyPartes", fields: [medleyId], references: [id], onDelete: Cascade)
+  medleyId  Int     @map("medley_id")
+  musica    Musica  @relation("ParteMusica", fields: [musicaId], references: [id], onDelete: Restrict)
+  musicaId  Int     @map("musica_id")
+  versao    MusicaVersao? @relation(fields: [versaoId], references: [id], onDelete: SetNull)
+  versaoId  Int?    @map("versao_id")
+  ordem     Int
+  tom       String?
+  trecho    String?
+
+  @@unique([medleyId, ordem])
+  @@index([musicaId])
+  @@map("medleys_partes")
 }
 
 model MusicaTag {
@@ -211,6 +278,8 @@ model RepertorioMusica {
   blocoId      Int?       @map("bloco_id")
   ordem        Int        @default(0)
   tomOverride  String?    @map("tom_override") // tom específico para este culto
+  versao       MusicaVersao? @relation(fields: [versaoId], references: [id], onDelete: SetNull)
+  versaoId     Int?       @map("versao_id") // tom efetivo: tomOverride > versão > música
 
   @@id([repertorioId, musicaId])
   @@map("repertorios_musicas")
@@ -366,4 +435,38 @@ model InscricaoPush {
 
   @@index([usuarioId])
   @@map("inscricoes_push")
+}
+
+// ─── Catálogo gospel externo (Deezer/iTunes) ─────────────────────────────────
+
+enum StatusArtistaCatalogo {
+  automatico
+  confiavel
+  bloqueado
+}
+
+// Reputação do artista no filtro anti-secular; bloqueado/confiável é decisão do ADM.
+model ArtistaCatalogo {
+  id              Int      @id @default(autoincrement())
+  provedor        String   @default("deezer")
+  externoId       String   @map("externo_id")
+  nome            String
+  status          StatusArtistaCatalogo @default(automatico)
+  albunsGospel    Int      @default(0) @map("albuns_gospel")
+  albunsOutros    Int      @default(0) @map("albuns_outros")
+  atualizadoPorId Int?     @map("atualizado_por_id")
+  atualizadoEm    DateTime @default(now()) @updatedAt @map("atualizado_em")
+
+  @@unique([provedor, externoId])
+  @@map("artistas_catalogo")
+}
+
+// Gênero de álbuns, checagens do iTunes e ranking gospel (sobrevive ao sleep do Render).
+model CatalogoCache {
+  chave    String   @id
+  valor    Json
+  expiraEm DateTime @map("expira_em")
+
+  @@index([expiraEm])
+  @@map("catalogo_cache")
 }

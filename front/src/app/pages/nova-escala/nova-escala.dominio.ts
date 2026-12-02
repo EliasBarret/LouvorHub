@@ -19,6 +19,7 @@ import {
   MOMENTO_PADRAO,
   MusicaDoRascunho,
   RascunhoEscala,
+  VersaoDoRascunho,
 } from './nova-escala.models';
 
 // ─── Datas (AAAA-MM-DD, sempre no calendário local) ───────────────────────────
@@ -139,6 +140,14 @@ export function momentoSugerido(tipos: TipoMusica[] | undefined, existentes: Mus
   return existentes.length ? existentes[existentes.length - 1].momento : MOMENTO_PADRAO;
 }
 
+/** Só guarda as versões quando há escolha a fazer (2 ou mais). */
+export function versoesDoRascunho(
+  versoes: { id: number; nome: string; principal: boolean; tom: string }[] | undefined,
+): VersaoDoRascunho[] | undefined {
+  if (!versoes || versoes.length < 2) return undefined;
+  return versoes.map(({ id, nome, principal, tom }) => ({ id, nome, principal, tom }));
+}
+
 export function novaMusicaDoRascunho(musica: Musica, existentes: MusicaDoRascunho[]): MusicaDoRascunho {
   return {
     musicaId: musica.id,
@@ -147,7 +156,33 @@ export function novaMusicaDoRascunho(musica: Musica, existentes: MusicaDoRascunh
     momento: momentoSugerido(musica.tipos, existentes),
     tom: musica.tom,
     tomPadrao: musica.tom,
+    versaoId: null,
+    versoes: versoesDoRascunho(musica.versoes),
+    sequenciaTons: musica.formato === 'medley' ? musica.sequenciaTons : undefined,
   };
+}
+
+/**
+ * Troca a versão usada no culto. O tom acompanha a versão, a não ser que já tenha sido mudado à mão.
+ * Escolher a principal grava `null` (segue a principal mesmo se ela mudar depois).
+ */
+export function comVersao(musica: MusicaDoRascunho, versaoId: number): MusicaDoRascunho {
+  const versao = musica.versoes?.find((v) => v.id === versaoId);
+  if (!versao) return musica;
+  const tomPadrao = versao.tom || musica.tomPadrao;
+  const tomMudado = !!musica.tom && musica.tom !== musica.tomPadrao;
+  return {
+    ...musica,
+    versaoId: versao.principal ? null : versao.id,
+    tomPadrao,
+    tom: tomMudado ? musica.tom : tomPadrao,
+  };
+}
+
+/** Versão em uso: a escolhida ou, sem escolha, a principal. */
+export function versaoEmUso(musica: MusicaDoRascunho): VersaoDoRascunho | undefined {
+  const versoes = musica.versoes ?? [];
+  return versoes.find((v) => v.id === musica.versaoId) ?? versoes.find((v) => v.principal);
 }
 
 export interface BlocoDoRascunho {
@@ -284,6 +319,7 @@ export function paraRepertorioForm(r: RascunhoEscala): RepertorioForm {
         const equipe = equipeDaMusica(r, musica.musicaId);
         return {
           musicaId: musica.musicaId,
+          ...(musica.versaoId ? { versaoId: musica.versaoId } : {}),
           tomOverride: musica.tom && musica.tom !== musica.tomPadrao ? musica.tom : undefined,
           cantores: equipe.filter((m) => m.funcao === VOCAL).map((m) => m.usuarioId),
           musicos: equipe
@@ -303,13 +339,18 @@ export function rascunhoDeRepertorio(rep: Repertorio, tipos: TipoCulto[]): Rascu
   const musicas: MusicaDoRascunho[] = [];
   const equipePorMusica: Record<number, MembroEscalado[]> = {};
   const registrar = (mr: NonNullable<Repertorio['musicas']>[number], momento: string, descricao?: string) => {
+    // O padrão é o tom da versão escolhida (ou da música); o tom do culto só difere se foi mudado.
+    const tomPadrao = mr.versao?.tom || mr.tom;
     musicas.push({
       musicaId: mr.id,
       titulo: mr.titulo,
       artista: mr.artista,
       momento,
-      tom: mr.tomOverride ?? mr.tom,
-      tomPadrao: mr.tom,
+      tom: mr.tomOverride ?? tomPadrao,
+      tomPadrao,
+      versaoId: mr.versaoId ?? null,
+      versoes: versoesDoRascunho(mr.versoes),
+      sequenciaTons: mr.formato === 'medley' ? mr.partes?.map((p) => p.tom || '?') : undefined,
       blocoDescricao: descricao || undefined,
     });
     equipePorMusica[mr.id] = [

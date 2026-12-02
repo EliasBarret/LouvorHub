@@ -175,6 +175,9 @@ export function trocarMusicaSugerida(
             artista: alternativa.artista,
             tom: alternativa.tom,
             tomPadrao: alternativa.tom,
+            versaoId: null,
+            versoes: undefined,
+            sequenciaTons: undefined,
           }
         : m,
     ),

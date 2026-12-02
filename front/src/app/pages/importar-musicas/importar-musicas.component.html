@@ -1,0 +1,186 @@
+<div class="ne-pagina">
+  <header class="ne-cabecalho">
+    <a class="ne-icone-btn" routerLink="/musicas/adicionar" aria-label="Voltar">
+      <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+    </a>
+    <h1 class="ne-titulo">
+      Importar planilha
+      <span class="ne-subtitulo">Traga de uma vez a lista de músicas que a igreja já usa.</span>
+    </h1>
+  </header>
+
+  @if (estado() === 'concluido' && resumo(); as r) {
+    <div class="ne-ok-card" role="status">
+      <span class="material-icons-outlined" aria-hidden="true">task_alt</span>
+      Pronto! {{ aCriar() }} {{ aCriar() === 1 ? 'item entrou' : 'itens entraram' }} na biblioteca.
+    </div>
+    <div class="bm-resumo">
+      <div class="ok"><b>{{ r.musicas }}</b><small>{{ r.musicas === 1 ? 'música' : 'músicas' }}</small></div>
+      <div class="ok"><b>{{ r.medleys }}</b><small>{{ r.medleys === 1 ? 'medley' : 'medleys' }}</small></div>
+      <div class="ok"><b>{{ r.versoes }}</b><small>{{ r.versoes === 1 ? 'versão' : 'versões' }}</small></div>
+    </div>
+    @if (r.duplicadas || r.erros) {
+      <p class="ne-dica ne-mt">
+        {{ r.duplicadas + r.erros }} {{ r.duplicadas + r.erros === 1 ? 'linha foi pulada' : 'linhas foram puladas' }}
+        (já existiam ou tinham erro).
+      </p>
+    }
+    <div class="ne-barra">
+      <button type="button" class="ne-btn sec" (click)="recomecar()">Importar outra</button>
+      <a class="ne-btn pri cheio" routerLink="/musicas">
+        <span class="material-icons-outlined" aria-hidden="true">library_music</span>
+        Ver a biblioteca
+      </a>
+    </div>
+  } @else {
+    <ol class="ne-card ne-lista" aria-label="Como importar">
+      <li class="ne-linha bm-parte">
+        <span class="ne-ordem" aria-hidden="true">1</span>
+        <div class="ne-linha-txt">
+          <b>Baixe o modelo</b>
+          <small>Planilha com as colunas certas e exemplos de música, versão e medley.</small>
+          <div>
+            <button type="button" class="ne-btn sec sm ne-mt" [disabled]="baixandoModelo()" (click)="baixarModelo()">
+              <span class="material-icons-outlined sm" [class.bm-girando]="baixandoModelo()" aria-hidden="true">
+                {{ baixandoModelo() ? 'autorenew' : 'download' }}
+              </span>
+              Baixar modelo (.xlsx)
+            </button>
+          </div>
+          @if (erroModelo()) {
+            <div class="ne-aviso-linha erro" role="alert">{{ erroModelo() }}</div>
+          }
+        </div>
+      </li>
+      <li class="ne-linha bm-parte">
+        <span class="ne-ordem" aria-hidden="true">2</span>
+        <div class="ne-linha-txt">
+          <b>Preencha uma linha por versão</b>
+          <small>Outra versão (acústico, tom da cantora…)? Repita título e artista em outra linha.</small>
+          <small>
+            Medley: Formato <b>medley</b> e, em “Partes do medley”, os títulos na ordem separados por <b>;</b>,
+            quantos quiser.
+          </small>
+        </div>
+      </li>
+      <li class="ne-linha bm-parte">
+        <span class="ne-ordem" aria-hidden="true">3</span>
+        <div class="ne-linha-txt">
+          <b>Envie e confira</b>
+          <small>Antes de gravar mostramos o que vai entrar. Até 2.000 linhas e 2 MB.</small>
+        </div>
+      </li>
+    </ol>
+
+    <label class="opcao" [class.on]="!!arquivo()">
+      <span class="ne-linha-icone">
+        <span class="material-icons-outlined" aria-hidden="true">{{ arquivo() ? 'description' : 'upload_file' }}</span>
+      </span>
+      @if (arquivo(); as a) {
+        <span class="ne-linha-txt">
+          <b class="quebra">{{ a.name }}</b>
+          <small>{{ tamanho(a) }} · toque para trocar</small>
+        </span>
+      } @else {
+        <span class="ne-linha-txt">
+          <b>Escolher planilha (.xlsx)</b>
+          <small>Do celular, do Drive ou do computador</small>
+        </span>
+      }
+      <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+      <input
+        type="file"
+        class="sr-only"
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        [disabled]="estado() === 'simulando' || estado() === 'importando'"
+        (change)="escolherArquivo($event)"
+      />
+    </label>
+
+    @if (erro()) {
+      <div class="ne-aviso-linha erro" role="alert">
+        <span class="material-icons-outlined sm" aria-hidden="true">error_outline</span> {{ erro() }}
+      </div>
+    }
+
+    @if (estado() === 'simulando') {
+      <div class="ne-vazio-grande" role="status">
+        <span class="material-icons-outlined bm-girando">autorenew</span>
+        <span>Conferindo a planilha…</span>
+      </div>
+    }
+
+    @if ((estado() === 'revisar' || estado() === 'importando') && resumo(); as r) {
+      <h2 class="ne-secao">Resultado da conferência <span class="ne-muted">{{ r.linhas }} linhas</span></h2>
+      <div class="bm-resumo" role="status">
+        <div class="ok"><b>{{ prontas() }}</b><small>prontas</small></div>
+        <div class="aviso"><b>{{ r.duplicadas }}</b><small>já existem</small></div>
+        <div class="perigo"><b>{{ r.erros }}</b><small>com erro</small></div>
+      </div>
+
+      @if (aCriar() > 0) {
+        <p class="ne-dica ne-mt">
+          Vão entrar <b>{{ r.musicas }}</b> {{ r.musicas === 1 ? 'música' : 'músicas' }}
+          @if (r.medleys) {
+            e <b>{{ r.medleys }}</b> {{ r.medleys === 1 ? 'medley' : 'medleys' }}
+          }
+          ({{ r.versoes }} {{ r.versoes === 1 ? 'versão' : 'versões' }}).
+          @if (r.duplicadas || r.erros) {
+            As linhas que já existem ou têm erro são puladas.
+          }
+        </p>
+      } @else {
+        <div class="ne-aviso-linha" role="status">
+          <span class="material-icons-outlined sm" aria-hidden="true">info</span>
+          Nada novo para importar. Corrija a planilha e envie de novo.
+        </div>
+      }
+
+      @if (filtros().length > 2) {
+        <div class="ne-chips ne-mt" role="group" aria-label="Filtrar linhas">
+          @for (f of filtros(); track f.id) {
+            <button type="button" class="ne-chip sm" [class.on]="filtro() === f.id" [attr.aria-pressed]="filtro() === f.id" (click)="escolherFiltro(f.id)">
+              {{ f.rotulo }} <span class="ne-muted">{{ f.total }}</span>
+            </button>
+          }
+        </div>
+      }
+
+      <div class="ne-card ne-lista">
+        @for (l of linhasVisiveis(); track l.linha) {
+          <div class="ne-linha bm-parte">
+            <span class="ne-linha-txt">
+              <b class="quebra">
+                {{ l.titulo || '(sem título)' }}
+                @if (l.formato === 'medley') {
+                  <span class="ne-badge info">medley</span>
+                }
+              </b>
+              <small class="quebra">Linha {{ l.linha }} · {{ l.artista || 'sem artista' }} · {{ l.versao }}</small>
+              @if (l.mensagem) {
+                <small class="quebra bm-mensagem" [class]="l.status">{{ l.mensagem }}</small>
+              }
+            </span>
+            <span class="ne-badge" [class]="rotuloStatus[l.status].classe">{{ rotuloStatus[l.status].texto }}</span>
+          </div>
+        }
+      </div>
+      @if (restantes() > 0) {
+        <button type="button" class="ne-link-mais" (click)="mostrarMais()">Mostrar mais ({{ restantes() }})</button>
+      }
+
+      <div class="ne-barra">
+        <button type="button" class="ne-btn pri cheio" [disabled]="aCriar() === 0 || estado() === 'importando'" (click)="confirmar()">
+          <span class="material-icons-outlined" [class.bm-girando]="estado() === 'importando'" aria-hidden="true">
+            {{ estado() === 'importando' ? 'autorenew' : 'playlist_add_check' }}
+          </span>
+          @if (estado() === 'importando') {
+            Importando…
+          } @else {
+            Importar {{ aCriar() }} {{ aCriar() === 1 ? 'item' : 'itens' }}
+          }
+        </button>
+      </div>
+    }
+  }
+</div>

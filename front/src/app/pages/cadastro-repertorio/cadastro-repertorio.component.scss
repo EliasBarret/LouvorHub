@@ -1186,6 +1186,25 @@ select.form-control {
   }
 }
 
+// Versão usada no culto (só quando a música tem mais de uma)
+.versao-select {
+  width: auto;
+  max-width: 140px;
+  min-height: 30px;
+  padding: 2px 6px;
+  text-align: left;
+  border: 1.5px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-white);
+  flex-shrink: 1;
+  text-overflow: ellipsis;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+}
+
 // ─── Adicionar bloco ──────────────────────────────────────────────────────────
 
 .add-bloco-section {

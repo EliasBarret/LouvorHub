@@ -233,6 +233,20 @@
                     <span class="selected-title">{{ bm.musica.titulo }}</span>
                     <span class="selected-meta">{{ bm.musica.artista }}</span>
                   </div>
+                  @if ((bm.versoes?.length ?? 0) > 1) {
+                    <select
+                      class="tom-override-input versao-select"
+                      title="Versão usada neste culto"
+                      [attr.aria-label]="'Versão de ' + bm.musica.titulo"
+                      [ngModel]="versaoEmUso(bm)?.id"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="trocarVersao(bm, $event)"
+                    >
+                      @for (versao of bm.versoes; track versao.id) {
+                        <option [ngValue]="versao.id">{{ versao.nome }}{{ versao.tom ? ' · ' + versao.tom : '' }}</option>
+                      }
+                    </select>
+                  }
                   <!-- Tom override -->
                   <div class="tom-override-wrapper" title="Tom usado neste culto">
                     <span class="material-icons-outlined tom-icon">music_note</span>

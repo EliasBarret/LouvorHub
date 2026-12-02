@@ -7,8 +7,6 @@ import { RepertoriosComponent } from './pages/repertorios/repertorios.component'
 import { RepertorioDetailComponent } from './pages/repertorio-detail/repertorio-detail.component';
 import { NotificacoesComponent } from './pages/notificacoes/notificacoes.component';
 import { MeuPerfilComponent } from './pages/meu-perfil/meu-perfil.component';
-import { CadastroMusicaComponent } from './pages/cadastro-musica/cadastro-musica.component';
-import { MusicasComponent } from './pages/musicas/musicas.component';
 import { StatusConfirmacoesComponent } from './pages/status-confirmacoes/status-confirmacoes.component';
 import { AprovacoesComponent } from './pages/aprovacoes/aprovacoes.component';
 import { GestaoIgrejasComponent } from './pages/gestao-igrejas/gestao-igrejas.component';
@@ -60,9 +58,42 @@ export const routes: Routes = [
       },
       { path: 'repertorios/:id', component: RepertorioDetailComponent },
       { path: 'repertorios/:id/confirmacoes', component: StatusConfirmacoesComponent },
-      { path: 'musicas', component: MusicasComponent, canActivate: [musicaAdminGuard] },
-      { path: 'musicas/nova', component: CadastroMusicaComponent, canActivate: [musicaAdminGuard] },
-      { path: 'musicas/:id/editar', component: CadastroMusicaComponent, canActivate: [musicaAdminGuard] },
+      {
+        // Biblioteca de músicas: a casca carrega o estilo compartilhado (ne-*/bm-*) das telas filhas.
+        path: 'musicas',
+        loadComponent: () => import('./pages/biblioteca/biblioteca.component').then((m) => m.BibliotecaComponent),
+        canActivate: [musicaAdminGuard],
+        children: [
+          { path: '', loadComponent: () => import('./pages/musicas/musicas.component').then((m) => m.MusicasComponent) },
+          {
+            path: 'adicionar',
+            loadComponent: () => import('./pages/adicionar-musica/adicionar-musica.component').then((m) => m.AdicionarMusicaComponent),
+          },
+          {
+            path: 'nova',
+            loadComponent: () => import('./pages/cadastro-musica/cadastro-musica.component').then((m) => m.CadastroMusicaComponent),
+          },
+          {
+            path: 'medley/novo',
+            loadComponent: () => import('./pages/cadastro-musica/cadastro-musica.component').then((m) => m.CadastroMusicaComponent),
+            data: { formato: 'medley' },
+          },
+          {
+            path: 'importar',
+            loadComponent: () => import('./pages/importar-musicas/importar-musicas.component').then((m) => m.ImportarMusicasComponent),
+          },
+          {
+            path: 'curadoria',
+            loadComponent: () => import('./pages/curadoria-artistas/curadoria-artistas.component').then((m) => m.CuradoriaArtistasComponent),
+            canActivate: [adminGuard],
+          },
+          // Abre o editor de música ou de medley conforme o formato salvo.
+          {
+            path: ':id/editar',
+            loadComponent: () => import('./pages/cadastro-musica/cadastro-musica.component').then((m) => m.CadastroMusicaComponent),
+          },
+        ],
+      },
       { path: 'notificacoes', component: NotificacoesComponent },
       { path: 'aprovacoes', component: AprovacoesComponent, canActivate: [pastorAdminGuard] },
       { path: 'igrejas', component: GestaoIgrejasComponent, canActivate: [adminGuard] },

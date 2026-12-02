@@ -1,0 +1,228 @@
+<div class="ne-pagina">
+  <header class="ne-cabecalho">
+    <a class="ne-icone-btn" routerLink="/musicas" aria-label="Voltar para a biblioteca">
+      <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+    </a>
+    <h1 class="ne-titulo">
+      Adicionar música
+      <span class="ne-subtitulo">Busque no catálogo gospel: músicas seculares não aparecem.</span>
+    </h1>
+  </header>
+
+  <div class="ne-busca">
+    <span class="material-icons-outlined" aria-hidden="true">search</span>
+    <input
+      type="search"
+      placeholder="Título, artista ou ministério"
+      aria-label="Buscar música no catálogo gospel"
+      autocomplete="off"
+      enterkeyhint="search"
+      [value]="termo()"
+      (input)="digitar($event)"
+    />
+    @if (termo()) {
+      <button type="button" class="ne-icone-btn sm" aria-label="Limpar busca" (click)="limpar()">
+        <span class="material-icons-outlined sm" aria-hidden="true">close</span>
+      </button>
+    }
+  </div>
+  <p class="bm-fonte ne-mt">
+    <span class="material-icons-outlined" aria-hidden="true">verified</span>
+    Catálogo Deezer · somente músicas gospel
+  </p>
+
+  @if (avisoBloqueio()) {
+    <div class="ne-banner neutro" role="status">
+      <span class="material-icons-outlined" aria-hidden="true">block</span>
+      <span>{{ avisoBloqueio() }}</span>
+    </div>
+  }
+
+  @if (termoCurto()) {
+    <p class="ne-dica">Digite pelo menos 2 letras para buscar.</p>
+  }
+
+  @if (comBusca()) {
+    <div aria-live="polite">
+      @switch (estado().tipo) {
+        @case ('buscando') {
+          <div class="ne-vazio-grande" role="status">
+            <span class="material-icons-outlined bm-girando">autorenew</span>
+            <span>Buscando no catálogo gospel…</span>
+          </div>
+        }
+        @case ('erro') {
+          <div class="ne-vazio-grande" role="alert">
+            <span class="material-icons-outlined">cloud_off</span>
+            <b>{{ mensagemErro() }}</b>
+            <button type="button" class="ne-btn sec" (click)="tentarNovamente()">Tentar novamente</button>
+          </div>
+        }
+      }
+
+      @if (resultado(); as r) {
+        @if (r.indisponivel) {
+          <div class="ne-banner info" role="status">
+            <span class="material-icons-outlined" aria-hidden="true">cloud_off</span>
+            <span>O catálogo está fora do ar agora. A busca abaixo mostra só a sua biblioteca, e você pode cadastrar manualmente.</span>
+          </div>
+        }
+
+        @if (nadaEncontrado()) {
+          <div class="ne-vazio-grande">
+            <span class="material-icons-outlined">music_off</span>
+            <b>Nenhuma música gospel encontrada</b>
+            <span>
+              @if (r.ocultas > 0) {
+                {{ r.ocultas === 1 ? '1 resultado ficou de fora' : r.ocultas + ' resultados ficaram de fora' }} por não ser do meio gospel.
+              } @else {
+                Tente outro título ou o nome do ministério.
+              }
+            </span>
+          </div>
+        }
+
+        @if (r.biblioteca.length > 0) {
+          <h2 class="ne-secao">Na sua biblioteca <span class="ne-muted">{{ r.biblioteca.length }}</span></h2>
+          <div class="ne-card ne-lista">
+            @for (musica of r.biblioteca; track musica.id) {
+              <button type="button" class="ne-linha" (click)="abrirMusica(musica)">
+                <app-capa-musica [titulo]="musica.titulo" [url]="musica.capaUrl" [medley]="musica.formato === 'medley'" />
+                <span class="ne-linha-txt">
+                  <b class="quebra">{{ musica.titulo }}</b>
+                  <small class="quebra">{{ musica.formato === 'medley' ? 'Medley · ' : '' }}{{ musica.artista }}</small>
+                </span>
+                @if (tomDaMusica(musica); as tom) {
+                  <span class="bm-tom">{{ tom }}</span>
+                }
+                <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (r.externas.length > 0) {
+          <h2 class="ne-secao">
+            Catálogo gospel <span class="ne-muted">{{ r.externas.length }}</span>
+            <span class="ne-badge ok"><span class="material-icons-outlined xs" aria-hidden="true">verified</span>filtrado</span>
+          </h2>
+          <div class="ne-card ne-lista">
+            @for (faixa of r.externas; track faixa.externoId) {
+              <div class="ne-linha bm-linha">
+                <button type="button" class="bm-linha-corpo" (click)="escolher(faixa)">
+                  <app-capa-musica [titulo]="faixa.titulo" [url]="faixa.capaUrl" />
+                  <span class="ne-linha-txt">
+                    <b class="quebra">{{ faixa.tituloCompleto || faixa.titulo }}</b>
+                    <small class="quebra">
+                      {{ faixa.artista }}@if (faixa.duracaoSeg) { · {{ formatarDuracao(faixa.duracaoSeg) }}}
+                      @if (faixa.jaNaBiblioteca) {
+                        <span class="ne-badge ok">Na biblioteca</span>
+                      }
+                    </small>
+                  </span>
+                  <span class="material-icons-outlined" aria-hidden="true">
+                    {{ faixa.jaNaBiblioteca ? 'chevron_right' : 'add_circle_outline' }}
+                  </span>
+                </button>
+                @if (ehAdm) {
+                  <button
+                    type="button"
+                    class="ne-icone-btn sm"
+                    [attr.aria-label]="'Bloquear o artista ' + faixa.artista"
+                    title="Bloquear artista (não é do meio gospel)"
+                    (click)="pedirBloqueio(faixa, $event)"
+                  >
+                    <span class="material-icons-outlined sm" aria-hidden="true">block</span>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (r.ocultas > 0 && !nadaEncontrado()) {
+          <div class="ne-banner neutro ne-mt">
+            <span class="material-icons-outlined" aria-hidden="true">filter_alt</span>
+            <span>
+              {{ r.ocultas === 1 ? '1 resultado oculto' : r.ocultas + ' resultados ocultos' }} por não ser do meio gospel.
+            </span>
+          </div>
+        }
+
+        <button type="button" class="opcao" (click)="cadastrarManual()">
+          <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">edit_note</span></span>
+          <span class="ne-linha-txt">
+            <b>Não encontrou?</b>
+            <small class="quebra">Cadastre “{{ termo().trim() }}” manualmente</small>
+          </span>
+          <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      }
+    </div>
+  } @else {
+    @if (sugestoes() === null) {
+      <h2 class="ne-secao">Em alta no gospel</h2>
+      <p class="ne-vazio" role="status">Carregando sugestões…</p>
+    } @else if (sugestoes()!.length > 0) {
+      <h2 class="ne-secao">Em alta no gospel <span class="ne-badge info">ranking Deezer</span></h2>
+      <div class="bm-carrossel" role="list">
+        @for (faixa of sugestoes(); track faixa.externoId) {
+          <button type="button" class="bm-sugestao" role="listitem" (click)="escolher(faixa)">
+            <app-capa-musica [titulo]="faixa.titulo" [url]="faixa.capaGrandeUrl || faixa.capaUrl" tamanho="c" />
+            <b>{{ faixa.titulo }}</b>
+            <small>{{ faixa.artista }}</small>
+          </button>
+        }
+      </div>
+    }
+
+    <h2 class="ne-secao">Outras formas</h2>
+    <a class="opcao" routerLink="/musicas/medley/novo">
+      <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">merge_type</span></span>
+      <span class="ne-linha-txt">
+        <b>Criar medley</b>
+        <small>Junte 2 ou mais músicas da biblioteca, sem limite</small>
+      </span>
+      <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+    </a>
+    <button type="button" class="opcao" (click)="cadastrarManual()">
+      <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">edit_note</span></span>
+      <span class="ne-linha-txt">
+        <b>Cadastrar manualmente</b>
+        <small>Música autoral, local ou fora do catálogo</small>
+      </span>
+      <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+    </button>
+    <a class="opcao" routerLink="/musicas/importar">
+      <span class="ne-linha-icone"><span class="material-icons-outlined" aria-hidden="true">upload_file</span></span>
+      <span class="ne-linha-txt">
+        <b>Importar planilha</b>
+        <small>Várias músicas de uma vez (.xlsx)</small>
+      </span>
+      <span class="material-icons-outlined" aria-hidden="true">chevron_right</span>
+    </a>
+  }
+
+  <p class="bm-atribuicao">
+    Dados de músicas: <a href="https://www.deezer.com" target="_blank" rel="noopener">Deezer</a> · BPM e tom sugeridos:
+    <a href="https://getsongbpm.com" target="_blank" rel="noopener">GetSongBPM</a>
+  </p>
+
+  @if (bloquear(); as faixa) {
+    <div class="ne-folha-fundo" style="align-items: center" (click)="bloquear.set(null)">
+      <div class="ne-dialogo" role="alertdialog" aria-modal="true" aria-labelledby="bm-bloquear-titulo" (click)="$event.stopPropagation()">
+        <h2 id="bm-bloquear-titulo">Bloquear {{ faixa.artista }}?</h2>
+        <p>
+          O artista some da busca e das sugestões para todas as igrejas. Use quando ele não for do meio gospel.
+          Dá para desfazer na Curadoria do catálogo.
+        </p>
+        <div class="ne-dialogo-acoes">
+          <button type="button" class="ne-btn perigo" [disabled]="bloqueando()" (click)="confirmarBloqueio()">
+            {{ bloqueando() ? 'Bloqueando…' : 'Bloquear artista' }}
+          </button>
+          <button type="button" class="ne-btn sec" (click)="bloquear.set(null)">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

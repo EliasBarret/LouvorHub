@@ -9,7 +9,7 @@ import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { MockApiService } from '../../services/mock-api.service';
 import { IgrejaService } from '../../services/igreja.service';
 import { TiposCultoService } from '../../services/tipos-culto.service';
-import { Musica, Tag, Igreja, MembroIgreja, Repertorio, TipoCulto } from '../../models';
+import { Musica, MusicaVersaoResumo, Tag, Igreja, MembroIgreja, Repertorio, TipoCulto } from '../../models';
 import { getNavigationReturnUrl } from '../../utils/navigation-return';
 
 export const BLOCOS_PREDEFINIDOS = [
@@ -44,6 +44,9 @@ interface MusicaAssignment {
 export interface BlocoMusicaItem {
   musica: Musica;
   tomOverride: string;
+  /** Versão escolhida para o culto; vazio segue a principal. */
+  versaoId?: number | null;
+  versoes?: MusicaVersaoResumo[];
   assignment: MusicaAssignment;
 }
 
@@ -187,8 +190,10 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
         const bloco = this.criarBlocoVazio(b.nome);
         bloco.descricao = b.descricao ?? '';
         bloco.musicas = b.musicas.map(mr => ({
-          musica: mr,
-          tomOverride: mr.tomOverride ?? mr.tom,
+          musica: { ...mr, versoes: undefined },
+          tomOverride: mr.tomOverride ?? (mr.versao?.tom || mr.tom),
+          versaoId: mr.versaoId,
+          versoes: mr.versoes,
           assignment: {
             cantores: mr.cantores.map(c => this.toMembro(c, rep.igrejaId)),
             musicos: mr.musicos.map(mu => ({ membro: this.toMembro(mu, rep.igrejaId), instrumento: mu.instrumento })),
@@ -202,8 +207,10 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
     } else if (rep.musicas?.length) {
       const bloco = this.criarBlocoVazio('Músicas');
       bloco.musicas = rep.musicas.map(mr => ({
-        musica: mr,
-        tomOverride: mr.tomOverride ?? mr.tom,
+        musica: { ...mr, versoes: undefined },
+        tomOverride: mr.tomOverride ?? (mr.versao?.tom || mr.tom),
+        versaoId: mr.versaoId,
+        versoes: mr.versoes,
         assignment: {
           cantores: mr.cantores.map(c => this.toMembro(c, rep.igrejaId)),
           musicos: mr.musicos.map(mu => ({ membro: this.toMembro(mu, rep.igrejaId), instrumento: mu.instrumento })),
@@ -312,6 +319,25 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
     bloco.showBuscaPanel = bloco.buscaMusica.length > 0;
   }
 
+  /** Tom da versão escolhida (ou da música); o tom do culto só é gravado se for diferente dele. */
+  tomBase(bm: BlocoMusicaItem): string {
+    return this.versaoEmUso(bm)?.tom || bm.musica.tom;
+  }
+
+  versaoEmUso(bm: BlocoMusicaItem): MusicaVersaoResumo | undefined {
+    const versoes = bm.versoes ?? [];
+    return versoes.find(v => v.id === bm.versaoId) ?? versoes.find(v => v.principal);
+  }
+
+  /** O tom acompanha a versão, a não ser que já tenha sido mudado à mão. */
+  trocarVersao(bm: BlocoMusicaItem, versaoId: number): void {
+    const versao = bm.versoes?.find(v => v.id === Number(versaoId));
+    if (!versao) return;
+    const tomMudado = !!bm.tomOverride && bm.tomOverride !== this.tomBase(bm);
+    bm.versaoId = versao.principal ? null : versao.id;
+    if (!tomMudado) bm.tomOverride = this.tomBase(bm);
+  }
+
   adicionarMusicaAoBloco(bloco: Bloco, musica: Musica): void {
     if (bloco.musicas.some(bm => bm.musica.id === musica.id)) return;
     bloco.musicas = [
@@ -319,6 +345,8 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
       {
         musica,
         tomOverride: musica.tom,
+        versaoId: null,
+        versoes: musica.versoes,
         assignment: {
           cantores: [], musicos: [], searchCantor: '', searchMusico: '',
           instrumentoInput: '', showAssignment: false,
@@ -438,7 +466,8 @@ export class CadastroRepertorioComponent implements OnInit, OnDestroy {
         descricao: b.descricao || undefined,
         musicas: b.musicas.map(bm => ({
           musicaId: bm.musica.id,
-          tomOverride: bm.tomOverride !== bm.musica.tom ? bm.tomOverride : undefined,
+          ...(bm.versaoId ? { versaoId: bm.versaoId } : {}),
+          tomOverride: bm.tomOverride !== this.tomBase(bm) ? bm.tomOverride : undefined,
           cantores: bm.assignment.cantores.map(c => c.usuarioId),
           musicos: bm.assignment.musicos.map(mf => ({ usuarioId: mf.membro.usuarioId, instrumento: mf.instrumento })),
         })),

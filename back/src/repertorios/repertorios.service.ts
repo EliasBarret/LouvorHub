@@ -23,6 +23,34 @@ import {
 
 type Cliente = Prisma.TransactionClient;
 
+const INCLUDE_MUSICA_REPERTORIO = {
+  versao: { select: { id: true, nome: true, tom: true, tomFeminino: true } },
+  musica: {
+    include: {
+      tags: { include: { tag: true } },
+      versoes: {
+        select: { id: true, nome: true, principal: true, tom: true, tomFeminino: true },
+        orderBy: [{ ordem: 'asc' as const }, { id: 'asc' as const }],
+      },
+      partes: {
+        orderBy: { ordem: 'asc' as const },
+        select: {
+          musicaId: true,
+          ordem: true,
+          tom: true,
+          trecho: true,
+          musica: { select: { titulo: true, tom: true } },
+          versao: { select: { nome: true, tom: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.RepertorioMusicaInclude;
+
+type MusicaDoRepertorio = Prisma.RepertorioMusicaGetPayload<{
+  include: typeof INCLUDE_MUSICA_REPERTORIO;
+}>;
+
 @Injectable()
 export class RepertoriosService {
   constructor(
@@ -36,11 +64,11 @@ export class RepertoriosService {
       include: {
         musicas: {
           orderBy: { ordem: 'asc' as const },
-          include: { musica: { include: { tags: { include: { tag: true } } } } },
+          include: INCLUDE_MUSICA_REPERTORIO,
         },
       },
     },
-    musicas: { include: { musica: { include: { tags: { include: { tag: true } } } } }, orderBy: { ordem: 'asc' as const } },
+    musicas: { include: INCLUDE_MUSICA_REPERTORIO, orderBy: { ordem: 'asc' as const } },
     aprovacao: { include: { pastor: { select: { id: true, nome: true, email: true } } } },
     criador: { select: { id: true, nome: true, email: true } },
     igreja: true,
@@ -119,6 +147,7 @@ export class RepertoriosService {
   async create(dto: CreateRepertorioDto, userId: number) {
     const todasMusicas = this.resolverMusicas(dto);
     await this.validarSemSonoplastasNasMusicas(todasMusicas);
+    await this.validarVersoes(todasMusicas);
 
     const pedirConfirmacao = dto.pedirConfirmacao ?? true;
     const rep = await this.prisma.repertorio.create({
@@ -171,6 +200,7 @@ export class RepertoriosService {
   async update(id: number, dto: UpdateRepertorioDto) {
     const todasMusicas = this.resolverMusicas(dto);
     await this.validarSemSonoplastasNasMusicas(todasMusicas);
+    await this.validarVersoes(todasMusicas);
 
     const antes = await this.prisma.repertorio.findUnique({
       where: { id },
@@ -181,7 +211,7 @@ export class RepertoriosService {
         localCulto: true,
         igrejaId: true,
         pedirConfirmacao: true,
-        musicas: { select: { musicaId: true, tomOverride: true } },
+        musicas: { select: { musicaId: true, tomOverride: true, versaoId: true } },
         escalacoes: {
           select: {
             usuarioId: true,
@@ -382,6 +412,7 @@ export class RepertoriosService {
               blocoId: bloco.id,
               ordem: musicaIdx,
               tomOverride: m.tomOverride,
+              versaoId: m.versaoId ?? null,
             },
           });
         }
@@ -391,7 +422,13 @@ export class RepertoriosService {
       for (let i = 0; i < dto.musicas.length; i++) {
         const m = dto.musicas[i];
         await db.repertorioMusica.create({
-          data: { repertorioId, musicaId: m.musicaId, ordem: i, tomOverride: m.tomOverride },
+          data: {
+            repertorioId,
+            musicaId: m.musicaId,
+            ordem: i,
+            tomOverride: m.tomOverride,
+            versaoId: m.versaoId ?? null,
+          },
         });
       }
     }
@@ -565,19 +602,35 @@ export class RepertoriosService {
     };
   }
 
-  /** Músicas que continuam no repertório mas mudaram de tom. */
+  /** Músicas que continuam no repertório mas mudaram de tom ou de versão. */
   private musicasComTomAlterado(
-    antes: { musicaId: number; tomOverride: string | null }[],
+    antes: { musicaId: number; tomOverride: string | null; versaoId?: number | null }[],
     depois: MusicaRepertorioDto[],
   ): number[] {
-    const tomAntes = new Map(antes.map((musica) => [musica.musicaId, musica.tomOverride?.trim() || null]));
+    const chave = (tomOverride?: string | null, versaoId?: number | null) =>
+      `${tomOverride?.trim() || ''}|${versaoId ?? ''}`;
+    const tomAntes = new Map(antes.map((musica) => [musica.musicaId, chave(musica.tomOverride, musica.versaoId)]));
     return depois
       .filter(
         (musica) =>
           tomAntes.has(musica.musicaId) &&
-          tomAntes.get(musica.musicaId) !== (musica.tomOverride?.trim() || null),
+          tomAntes.get(musica.musicaId) !== chave(musica.tomOverride, musica.versaoId),
       )
       .map((musica) => musica.musicaId);
+  }
+
+  /** A versão escolhida precisa ser da própria música. */
+  private async validarVersoes(musicas: MusicaRepertorioDto[]) {
+    const comVersao = musicas.filter((musica) => musica.versaoId);
+    if (comVersao.length === 0) return;
+    const versoes = await this.prisma.musicaVersao.findMany({
+      where: { id: { in: comVersao.map((musica) => musica.versaoId!) } },
+      select: { id: true, musicaId: true },
+    });
+    const donoDaVersao = new Map(versoes.map((versao) => [versao.id, versao.musicaId]));
+    if (comVersao.some((musica) => donoDaVersao.get(musica.versaoId!) !== musica.musicaId)) {
+      throw new BadRequestException('A versão escolhida não pertence à música.');
+    }
   }
 
   private usuariosDasMusicas(musicas: MusicaRepertorioDto[], musicaIds: number[]): number[] {
@@ -701,7 +754,7 @@ export class RepertoriosService {
   private format(rep: any) {
     const escalacoes = rep.escalacoes ?? [];
 
-    const formatMusica = (rm: any) => {
+    const formatMusica = (rm: MusicaDoRepertorio) => {
       const musicaId = rm.musicaId;
       const cantores: any[] = [];
       const musicos: any[] = [];
@@ -715,10 +768,28 @@ export class RepertoriosService {
           }
         }
       }
+      const partes = (rm.musica?.partes ?? []).map((parte) => ({
+        musicaId: parte.musicaId,
+        ordem: parte.ordem,
+        titulo: parte.musica?.titulo ?? '',
+        trecho: parte.trecho ?? null,
+        versaoNome: parte.versao?.nome ?? null,
+        tom: parte.tom || parte.versao?.tom || parte.musica?.tom || null,
+      }));
       return {
         ...rm.musica,
-        tags: rm.musica?.tags?.map((mt: any) => mt.tag?.nome) ?? [],
+        tags: rm.musica?.tags?.map((mt) => mt.tag?.nome) ?? [],
+        partes,
         tomOverride: rm.tomOverride ?? null,
+        versaoId: rm.versaoId ?? null,
+        versao: rm.versao ?? null,
+        // Prioridade: tom do culto > tom da versão escolhida > tom da música > (medley) tom da 1ª parte.
+        tomEfetivo:
+          rm.tomOverride ||
+          rm.versao?.tom ||
+          rm.musica?.tom ||
+          partes[0]?.tom ||
+          '',
         cantores,
         musicos,
       };

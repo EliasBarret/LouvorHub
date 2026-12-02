@@ -7,8 +7,8 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { hojeIso } from '../nova-escala.dominio';
-import { MOMENTOS, MusicaDoRascunho } from '../nova-escala.models';
+import { hojeIso, versaoEmUso } from '../nova-escala.dominio';
+import { MOMENTOS, MusicaDoRascunho, VersaoDoRascunho } from '../nova-escala.models';
 import { NovaEscalaStore } from '../nova-escala.store';
 import { SeloUso, selosDeUso } from './uso-musica';
 
@@ -21,6 +21,8 @@ interface ItemMusica {
   ordem: number;
   ultima: boolean;
   selos: SeloUso[];
+  /** Versão em uso (só quando a música tem mais de uma). */
+  versao?: VersaoDoRascunho;
   /** Momentos da lista, mais o da música quando é personalizado (escalas antigas). */
   momentos: readonly string[];
 }
@@ -66,6 +68,7 @@ export class EtapaMusicasComponent {
           ultima: atual === ultimo,
           // Sem histórico nenhum carregado não dá para afirmar que a música nunca foi tocada.
           selos: uso.size > 0 ? selosDeUso(uso.get(musica.musicaId), dataEscala) : [],
+          versao: versaoEmUso(musica),
           momentos: MOMENTOS_DA_LISTA.includes(musica.momento) ? MOMENTOS_DA_LISTA : [...MOMENTOS_DA_LISTA, musica.momento],
         };
       }),
@@ -94,6 +97,10 @@ export class EtapaMusicasComponent {
 
   protected alterarTom(item: ItemMusica, evento: Event): void {
     this.store.definirTom(item.musica.musicaId, (evento.target as HTMLInputElement).value);
+  }
+
+  protected alterarVersao(item: ItemMusica, versaoId: number): void {
+    this.store.definirVersao(item.musica.musicaId, versaoId);
   }
 
   private controle(musicaId: number, nome: 'subir' | 'descer' | 'momento'): string {

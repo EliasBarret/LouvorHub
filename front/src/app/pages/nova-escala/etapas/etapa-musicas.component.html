@@ -31,6 +31,31 @@
                 <span [class]="'ne-badge ' + selo.tom">{{ selo.texto }}</span>
               }
             </small>
+            @if (item.musica.sequenciaTons?.length) {
+              <small class="sequencia">
+                <span class="ne-badge">Medley</span>
+                <span>{{ item.musica.sequenciaTons!.join(' → ') }}</span>
+              </small>
+            }
+            @if (item.musica.versoes; as versoes) {
+              <div class="ne-chips versoes" role="radiogroup" [attr.aria-label]="'Versão de ' + item.musica.titulo">
+                @for (versao of versoes; track versao.id) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="ne-chip sm"
+                    [class.on]="versao.id === item.versao?.id"
+                    [attr.aria-checked]="versao.id === item.versao?.id"
+                    (click)="alterarVersao(item, versao.id)"
+                  >
+                    {{ versao.nome }}
+                    @if (versao.tom) {
+                      <span class="tom-versao">{{ versao.tom }}</span>
+                    }
+                  </button>
+                }
+              </div>
+            }
           </div>
           <button
             type="button"
@@ -61,7 +86,7 @@
                 autocomplete="off"
                 spellcheck="false"
                 [value]="item.musica.tom"
-                [placeholder]="item.musica.tomPadrao"
+                [placeholder]="item.musica.tomPadrao || item.musica.sequenciaTons?.[0] || ''"
                 [attr.aria-label]="'Tom de ' + item.musica.titulo"
                 (input)="alterarTom(item, $event)"
               />

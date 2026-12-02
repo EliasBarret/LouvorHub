@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 import { IgrejasModule } from './igrejas/igrejas.module';
 import { MusicasModule } from './musicas/musicas.module';
+import { CatalogoModule } from './catalogo/catalogo.module';
 import { RepertoriosModule } from './repertorios/repertorios.module';
 import { EscalacoesModule } from './escalacoes/escalacoes.module';
 import { IndisponibilidadesModule } from './indisponibilidades/indisponibilidades.module';
@@ -38,6 +39,7 @@ import { AppService } from './app.service';
     UsuariosModule,
     IgrejasModule,
     MusicasModule,
+    CatalogoModule,
     RepertoriosModule,
     EscalacoesModule,
     IndisponibilidadesModule,
