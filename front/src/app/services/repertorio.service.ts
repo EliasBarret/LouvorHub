@@ -57,8 +57,8 @@ export class RepertorioService {
       .pipe(map(res => ({ ...res, data: formatRepertorio(res.data) })));
   }
 
-  deleteRepertorio(id: number): Observable<ApiResponse<void>> {
-    return this.http.delete<ApiResponse<void>>(`${this.api}/${id}`);
+  deleteRepertorio(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.api}/${id}`);
   }
 
   publicarRepertorio(id: number): Observable<ApiResponse<Repertorio>> {

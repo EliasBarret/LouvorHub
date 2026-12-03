@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -312,9 +313,19 @@ export class RepertoriosService {
     return this.getById(id);
   }
 
-  async remove(id: number) {
-    await this.getById(id);
-    await this.prisma.repertorio.delete({ where: { id } });
+  async remove(id: number, usuario: { id: number; perfil: PerfilMembro }) {
+    const where: Prisma.RepertorioWhereInput = { id };
+    if (usuario.perfil !== PerfilMembro.ADM) {
+      if (usuario.perfil !== PerfilMembro.Ministro && usuario.perfil !== PerfilMembro.Pastor) {
+        throw new ForbiddenException('Apenas Administrador, Pastor ou Ministro podem excluir escalas.');
+      }
+      where.OR = [
+        { igrejaId: null },
+        { igreja: { membros: { some: { usuarioId: usuario.id } } } },
+      ];
+    }
+    const { count } = await this.prisma.repertorio.deleteMany({ where });
+    if (!count) throw new NotFoundException('Escala não encontrada nas suas igrejas.');
   }
 
   async publicar(id: number) {

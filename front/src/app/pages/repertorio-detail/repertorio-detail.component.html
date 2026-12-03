@@ -11,7 +11,7 @@
       </div>
     } @else {
       <div>
-        <h1 class="page-title">Carregando…</h1>
+        <h1 class="page-title">{{ isLoading ? 'Carregando…' : 'Escala indisponível' }}</h1>
       </div>
     }
   </div>
@@ -21,6 +21,10 @@
       <span class="material-icons-outlined spinning">autorenew</span>
       Carregando repertório…
     </div>
+  }
+
+  @if (erro) {
+    <p class="erro-escala" role="alert">{{ erro }}</p>
   }
 
   @if (!isLoading && repertorio) {
@@ -56,6 +60,10 @@
           <button class="btn-editar" (click)="goToEditar()" title="Editar repertório">
             <span class="material-icons-outlined">edit</span>
             <span class="btn-label">Editar</span>
+          </button>
+          <button type="button" class="btn-excluir" [disabled]="excluindo" (click)="excluirEscala()">
+            <span class="material-icons-outlined" aria-hidden="true">delete</span>
+            {{ excluindo ? 'Excluindo…' : 'Excluir escala' }}
           </button>
         }
       </div>

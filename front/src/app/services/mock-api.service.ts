@@ -97,7 +97,7 @@ export class MockApiService {
     return this.repertorioService.updateRepertorio(id, form);
   }
 
-  deleteRepertorio(id: number): Observable<ApiResponse<void>> {
+  deleteRepertorio(id: number): Observable<void> {
     return this.repertorioService.deleteRepertorio(id);
   }
 

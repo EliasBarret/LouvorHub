@@ -1,5 +1,5 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { PerfilMembro, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
 import { RepertoriosService } from './repertorios.service';
@@ -12,6 +12,7 @@ describe('RepertoriosService', () => {
       update: jest.fn(),
       findMany: jest.fn(),
       count: jest.fn(),
+      deleteMany: jest.fn(),
     },
     $transaction: jest.fn(),
     usuario: { findMany: jest.fn() },
@@ -132,6 +133,34 @@ describe('RepertoriosService', () => {
     ]);
     notificacoes.getEscaladosPorRepertorio.mockResolvedValue([]);
     notificacoes.getPastoresAdmsPorIgreja.mockResolvedValue([9]);
+  });
+
+  describe('exclusão de escala', () => {
+    it.each([PerfilMembro.Musico, PerfilMembro.Cantor, PerfilMembro.Sonoplasta])(
+      'nega a exclusão por %s antes de alterar o banco',
+      async perfil => {
+        await expect(service.remove(20, { id: 1, perfil })).rejects.toThrow(ForbiddenException);
+        expect(prisma.repertorio.deleteMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it('permite ao administrador excluir a escala indicada independentemente de igreja', async () => {
+      prisma.repertorio.deleteMany.mockResolvedValue({ count: 1 });
+      await service.remove(20, { id: 1, perfil: 'ADM' });
+      expect(prisma.repertorio.deleteMany).toHaveBeenCalledWith({ where: { id: 20 } });
+    });
+
+    it.each([PerfilMembro.Pastor, PerfilMembro.Ministro])(
+      'limita a exclusão por %s às escalas acessíveis no momento da remoção',
+      async perfil => {
+        prisma.repertorio.deleteMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+        await service.remove(20, { id: 3, perfil });
+        expect(prisma.repertorio.deleteMany).toHaveBeenCalledWith({
+          where: { id: 20, OR: [{ igrejaId: null }, { igreja: { membros: { some: { usuarioId: 3 } } } }] },
+        });
+        await expect(service.remove(21, { id: 3, perfil })).rejects.toThrow(NotFoundException);
+      },
+    );
   });
 
   describe('sonoplastas', () => {

@@ -168,6 +168,7 @@ O menu lateral continua disponível para as demais opções.
 ### 📋 Repertórios
 - Listagem com abas **Próximos** e **Passados**
 - Busca por nome/tipo
+- Para excluir, abra a escala, selecione **Excluir escala** ao lado de **Editar** e confirme. Disponível para administrador, pastor e ministro de louvor; as músicas continuam na biblioteca.
 - Paginação
 - Criação e edição pelo assistente **Nova escala** (`/repertorios/novo`), em 4 etapas:
   1. **Detalhes**: culto (a data é sugerida pelos dias cadastrados), horários, paleta de cores, observações e pedido de confirmação de presença
@@ -433,6 +434,7 @@ src/
 ### 📋 Repertoires
 - Listing with **Upcoming** and **Past** tabs
 - Search by name/type
+- To delete a schedule, open its details, select **Excluir escala** next to **Editar**, and confirm. Available to administrators, pastors and worship leaders; songs stay in the library.
 - Pagination
 - Create and edit through the **Nova escala** wizard (`/repertorios/novo`), in 4 steps:
   1. **Details**: service (the date is suggested from its registered weekdays), times, colour palette, notes and attendance request

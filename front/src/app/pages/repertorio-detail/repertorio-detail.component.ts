@@ -6,6 +6,7 @@ import { MockApiService } from '../../services/mock-api.service';
 import { EscalacaoService } from '../../services/escalacao.service';
 import { DetalheEscalacao, PresencaResposta, Repertorio, StatusPresenca, Tag, Usuario } from '../../models';
 import { getNavigationReturnUrl } from '../../utils/navigation-return';
+import { mensagemDoErro } from '../../utils/mensagem-erro';
 import { CompartilharEscalaComponent } from './compartilhar-escala/compartilhar-escala.component';
 import { PaletaCoresCardComponent } from './paleta-cores-card/paleta-cores-card.component';
 import { PresencaCardComponent } from './presenca-card/presenca-card.component';
@@ -30,6 +31,8 @@ export class RepertorioDetailComponent implements OnInit {
   usuarioLogado: Usuario | null = null;
   sonoplastas: Usuario[] = [];
   isLoading = true;
+  excluindo = false;
+  erro = '';
   escalacaoRecolhido = false;
   compartilharAberto = false;
   openMenuMusicaId: number | null = null;
@@ -65,20 +68,26 @@ export class RepertorioDetailComponent implements OnInit {
       this.tags = res.data;
     });
 
-    this.api.getRepertorioById(id).subscribe(res => {
-      this.repertorio = res.data;
-      this.sonoplastas = (res.data.escalacoes ?? [])
-        .flatMap((escalacao) =>
-          escalacao.usuario?.perfil === 'Sonoplasta' ? [escalacao.usuario] : [],
-        )
-        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-      this.isLoading = false;
+    this.api.getRepertorioById(id).subscribe({
+      next: res => {
+        this.repertorio = res.data;
+        this.sonoplastas = (res.data.escalacoes ?? [])
+          .flatMap((escalacao) =>
+            escalacao.usuario?.perfil === 'Sonoplasta' ? [escalacao.usuario] : [],
+          )
+          .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        this.isLoading = false;
 
-      this.escalacaoService.getDetalheEscalacao(id).subscribe(det => {
-        if (det.sucesso) {
-          this.detalheEscalacao = det.data;
-        }
-      });
+        this.escalacaoService.getDetalheEscalacao(id).subscribe(det => {
+          if (det.sucesso) {
+            this.detalheEscalacao = det.data;
+          }
+        });
+      },
+      error: falha => {
+        this.isLoading = false;
+        this.erro = mensagemDoErro(falha, 'Não foi possível carregar a escala.');
+      },
     });
   }
 
@@ -160,6 +169,22 @@ export class RepertorioDetailComponent implements OnInit {
   podeEditar(): boolean {
     const perfil = this.usuarioLogado?.perfil;
     return perfil === 'ADM' || perfil === 'Pastor' || perfil === 'Ministro';
+  }
+
+  excluirEscala(): void {
+    if (!this.repertorio || !this.podeEditar() || this.excluindo) return;
+    const { id, nome, dataCulto } = this.repertorio;
+    if (!window.confirm(`Excluir a escala "${nome}" de ${dataCulto}? As confirmações também serão excluídas. Esta ação não pode ser desfeita.`)) return;
+
+    this.erro = '';
+    this.excluindo = true;
+    this.api.deleteRepertorio(id).subscribe({
+      next: () => this.router.navigateByUrl('/repertorios', { replaceUrl: true }),
+      error: falha => {
+        this.excluindo = false;
+        this.erro = mensagemDoErro(falha, 'Não foi possível excluir a escala. Tente novamente.');
+      },
+    });
   }
 
   goToConfirmacoes(): void {

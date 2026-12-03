@@ -251,7 +251,7 @@ iTunes); erro, timeout ou falta de dados ocultam a faixa. Detalhes em `docs/new_
 | PATCH | `/:id/publicar` | Enviar para aprovação | Qualquer |
 | PATCH | `/:id/aprovar` | Aprovar repertório | Pastor / ADM |
 | PATCH | `/:id/reprovar` | Reprovar repertório | Pastor / ADM |
-| DELETE | `/:id` | Remover repertório | Qualquer |
+| DELETE | `/:id` | Excluir escala | ADM / Pastor / Ministro (pastor e ministro: escalas das suas igrejas ou sem igreja) |
 
 **Status do repertório**: `aguardando_aprovacao` · `aprovado` · `reprovado`
 
@@ -727,7 +727,7 @@ errors, timeouts or missing data hide the track. Details in `docs/new_features/b
 | PATCH | `/:id/publicar` | Submit for approval | Any |
 | PATCH | `/:id/aprovar` | Approve repertoire | Pastor / ADM |
 | PATCH | `/:id/reprovar` | Reject repertoire | Pastor / ADM |
-| DELETE | `/:id` | Delete repertoire | Any |
+| DELETE | `/:id` | Delete schedule | ADM / Pastor / Ministro (pastors and ministers: schedules in their churches or without a church) |
 
 **Statuses**: `aguardando_aprovacao` · `aprovado` · `reprovado`
 

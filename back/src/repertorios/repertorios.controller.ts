@@ -14,6 +14,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { PerfilMembro } from '@prisma/client';
 import { RepertoriosService } from './repertorios.service';
 import { CreateRepertorioDto, UpdateRepertorioDto } from './dto/create-repertorio.dto';
 import { ReprovacaoDto } from './dto/aprovacao.dto';
@@ -79,9 +80,9 @@ export class RepertoriosController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Remover repertório' })
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.repertoriosService.remove(id);
+  @ApiOperation({ summary: 'Excluir escala (ADM, Pastor ou Ministro)' })
+  remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: { id: number; perfil: PerfilMembro }) {
+    return this.repertoriosService.remove(id, user);
   }
 
   @Patch(':id/publicar')
