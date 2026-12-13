@@ -7,7 +7,9 @@
     @if (repertorio) {
       <div>
         <h1 class="page-title">{{ repertorio.nome }}</h1>
-        <p class="page-subtitle">{{ repertorio.dataCulto }} · {{ repertorio.musicasIds.length }} músicas</p>
+        <p class="page-subtitle">
+          {{ repertorio.dataCulto }} · {{ repertorio.musicasIds.length }} músicas@if (repertorio.horario) {&nbsp;·&nbsp;<span class="subtitle-horario"><span class="material-icons-outlined" aria-hidden="true">schedule</span>{{ repertorio.horario }}</span>}
+        </p>
       </div>
     } @else {
       <div>
@@ -30,8 +32,9 @@
   @if (!isLoading && repertorio) {
     <!-- Status -->
     <div class="detail-status-bar">
-      <span class="repertorio-status" [class]="getStatusClass(repertorio.status)">
-        {{ getStatusLabel(repertorio.status) }}
+      <span class="repertorio-status" [class]="getStatusClass(repertorio.status)" [title]="getStatusLabel(repertorio.status)">
+        <span class="status-longo">{{ getStatusLabel(repertorio.status) }}</span>
+        <span class="status-curto" aria-hidden="true">{{ getStatusLabelCurto(repertorio.status) }}</span>
       </span>
       @if (repertorio.localCulto) {
         <span class="detail-local">
@@ -39,13 +42,19 @@
           {{ repertorio.localCulto }}
         </span>
       }
-      @if (repertorio.horario) {
-        <span class="detail-local">
-          <span class="material-icons-outlined">schedule</span>
-          {{ repertorio.horario }}
-        </span>
-      }
       <div class="detail-acoes">
+        @if (mostrarPresenca && statusPresenca === 'confirmado' && !presencaCard()?.alterando()) {
+          <button
+            type="button"
+            class="btn-presenca"
+            (click)="presencaCard()?.alterar()"
+            title="Presença confirmada — toque para alterar sua resposta"
+            aria-label="Presença confirmada. Alterar presença"
+          >
+            <span class="material-icons-outlined" aria-hidden="true">check_circle</span>
+            <span class="btn-label">Alterar presença</span>
+          </button>
+        }
         <button class="btn-compartilhar" (click)="compartilharAberto = true" title="Compartilhar escala">
           <span class="material-icons-outlined">share</span>
           <span class="btn-label">Compartilhar</span>
@@ -61,9 +70,16 @@
             <span class="material-icons-outlined">edit</span>
             <span class="btn-label">Editar</span>
           </button>
-          <button type="button" class="btn-excluir" [disabled]="excluindo" (click)="excluirEscala()">
-            <span class="material-icons-outlined" aria-hidden="true">delete</span>
-            {{ excluindo ? 'Excluindo…' : 'Excluir escala' }}
+          <button
+            type="button"
+            class="btn-excluir"
+            [disabled]="excluindo"
+            (click)="excluirEscala()"
+            title="Excluir escala"
+            [attr.aria-label]="excluindo ? 'Excluindo escala' : 'Excluir escala'"
+          >
+            <span class="material-icons-outlined" aria-hidden="true">{{ excluindo ? 'autorenew' : 'delete' }}</span>
+            <span class="btn-label">{{ excluindo ? 'Excluindo…' : 'Excluir escala' }}</span>
           </button>
         }
       </div>
@@ -71,6 +87,7 @@
 
     @if (mostrarPresenca && detalheEscalacao) {
       <app-presenca-card
+        #presencaCard
         [repertorioId]="repertorio.id"
         [status]="statusPresenca"
         [motivoRecusa]="detalheEscalacao.escalacaoMusico.motivoRecusa ?? null"
@@ -193,7 +210,7 @@
                       @if (musica.partes?.length) {
                         <span class="music-medley" aria-label="Partes do medley">
                           @for (parte of musica.partes; track $index) {
-                            <span>{{ parte.titulo }}@if (parte.tom) { <b>{{ parte.tom }}</b>}</span>
+                            <span>{{ parte.titulo }}@if (parte.tom) {&nbsp;<b>({{ parte.tom }})</b>}</span>
                           }
                         </span>
                       }
@@ -281,7 +298,7 @@
                 @if (musica.partes?.length) {
                   <span class="music-medley" aria-label="Partes do medley">
                     @for (parte of musica.partes; track $index) {
-                      <span>{{ parte.titulo }}@if (parte.tom) { <b>{{ parte.tom }}</b>}</span>
+                      <span>{{ parte.titulo }}@if (parte.tom) {&nbsp;<b>({{ parte.tom }})</b>}</span>
                     }
                   </span>
                 }

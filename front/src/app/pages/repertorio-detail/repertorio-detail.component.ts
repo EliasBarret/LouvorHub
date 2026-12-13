@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TomDisplayPipe } from '../../pipes/tom-display.pipe';
 import { Router, ActivatedRoute } from '@angular/router';
@@ -40,6 +40,8 @@ export class RepertorioDetailComponent implements OnInit {
   openMenuMusicaId: number | null = null;
   /** Música cuja condução está sendo gravada. */
   salvandoConducaoId: number | null = null;
+  /** Cartão de presença: com a presença confirmada ele some e é reaberto pelo botão "Alterar presença". */
+  readonly presencaCard = viewChild<PresencaCardComponent>('presencaCard');
   private readonly returnUrl: string;
 
   @HostListener('document:click')
@@ -235,6 +237,11 @@ export class RepertorioDetailComponent implements OnInit {
       reprovado: 'Reprovado',
     };
     return labels[status] ?? status;
+  }
+
+  /** Rótulo curto do status, para caber ao lado dos botões no celular. */
+  getStatusLabelCurto(status: string): string {
+    return status === 'aguardando_aprovacao' ? 'Aguard. aprovação' : this.getStatusLabel(status);
   }
 
   getTagCor(tagNome: string): string {

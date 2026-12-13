@@ -111,15 +111,16 @@ describe('PresencaCardComponent', () => {
     expect(botao('Vou participar')?.disabled).toBeFalse();
   });
 
-  it('confirmado: permite alterar e voltar sem chamar a API', () => {
-    const { el, clicar } = criar('confirmado');
-    expect(el.textContent).toContain('Presença confirmada');
+  it('confirmado: some da tela; alterar() reabre a pergunta e cancelar volta a esconder, sem chamar a API', () => {
+    const { fixture, el, clicar } = criar('confirmado');
+    expect(el.querySelector('section')).toBeNull();
 
-    clicar('Alterar');
+    fixture.componentInstance.alterar();
+    fixture.detectChanges();
     expect(el.textContent).toContain('Você pode participar?');
     clicar('Cancelar');
 
-    expect(el.textContent).toContain('Presença confirmada');
+    expect(el.querySelector('section')).toBeNull();
     expect(escalacoes.responderPresenca).not.toHaveBeenCalled();
   });
 

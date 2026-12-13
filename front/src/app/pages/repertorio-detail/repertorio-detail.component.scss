@@ -40,6 +40,16 @@
   margin-top: 4px;
 }
 
+.subtitle-horario {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  vertical-align: bottom;
+
+  .material-icons-outlined { font-size: 15px; }
+}
+
 // Loading
 .loading-state {
   display: flex;
@@ -83,6 +93,8 @@
 }
 
 .repertorio-status {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 600;
   padding: 3px 10px;
@@ -105,6 +117,8 @@
     color: var(--status-danger);
     border: 1px solid rgba(var(--status-danger-rgb), 0.3);
   }
+
+  .status-curto { display: none; }
 }
 
 .detail-acoes {
@@ -133,6 +147,27 @@
   &:hover {
     background: rgba(var(--primary-rgb), 0.1);
     border-color: var(--accent-gold);
+  }
+}
+
+.btn-presenca {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--status-success);
+  padding: 4px 12px;
+  border: 1px solid rgba(var(--status-success-rgb), 0.3);
+  border-radius: 20px;
+  background: rgba(var(--status-success-rgb), 0.08);
+  transition: all 0.15s;
+
+  .material-icons-outlined { font-size: 15px; }
+
+  &:hover {
+    background: rgba(var(--status-success-rgb), 0.15);
+    border-color: var(--status-success);
   }
 }
 
@@ -760,10 +795,43 @@
     flex-wrap: wrap;
     gap: 8px;
   }
+}
 
+// Celular: status e ações numa só linha, botões só com ícone e do mesmo tamanho.
+@media (max-width: 600px) {
+  .detail-status-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .repertorio-status {
+    .status-longo { display: none; }
+    .status-curto { display: inline; }
+  }
+
+  .detail-local {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .detail-acoes {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .btn-presenca,
   .btn-compartilhar,
   .btn-confirmacoes,
-  .btn-editar {
+  .btn-editar,
+  .btn-excluir {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+
+    .material-icons-outlined { font-size: 17px; }
+
     .btn-label {
       display: none;
     }

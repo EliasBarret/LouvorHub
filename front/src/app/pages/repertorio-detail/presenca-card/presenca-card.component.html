@@ -99,16 +99,7 @@
       }
     }
   </section>
-} @else if (status() === 'confirmado') {
-  <section class="presenca presenca-estado presenca-confirmada" tabindex="-1" data-foco aria-labelledby="presenca-titulo">
-    <span class="material-icons-outlined presenca-icone" aria-hidden="true">check_circle</span>
-    <div class="presenca-textos">
-      <h3 id="presenca-titulo" class="presenca-titulo">Presença confirmada</h3>
-      <p class="presenca-ajuda">Você pode alterar sua resposta até o início do culto.</p>
-    </div>
-    <button type="button" class="btn-link" (click)="alterar()">Alterar</button>
-  </section>
-} @else {
+} @else if (status() === 'recusado') {
   <section class="presenca presenca-estado presenca-recusada" tabindex="-1" data-foco aria-labelledby="presenca-titulo">
     <span class="material-icons-outlined presenca-icone" aria-hidden="true">cancel</span>
     <div class="presenca-textos">
