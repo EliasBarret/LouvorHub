@@ -1,3 +1,10 @@
+<!--
+  Edição rápida da condução direto na tela da escala — DESATIVADA (deixava a tela poluída).
+  A condução é definida só na criação/edição da escala (assistente, etapa Equipe).
+  Para reativar: remova este comentário. O componente, o endpoint
+  PATCH /api/repertorios/:id/musicas/:musicaId/conducao e o definirConducao()
+  do RepertorioDetailComponent continuam prontos.
+
 @if (podeEditar() && equipe().length > 0) {
   <div class="conducao" role="group" [attr.aria-label]="'Quem conduz ' + musica().titulo" [attr.aria-busy]="salvando()">
     <span class="conducao-rotulo">Condução:</span>
@@ -36,6 +43,7 @@
     }
   </div>
 }
+-->
 
 @if (equipe().length > 0) {
   <div class="equipe" role="list" [attr.aria-label]="'Equipe de ' + musica().titulo">
