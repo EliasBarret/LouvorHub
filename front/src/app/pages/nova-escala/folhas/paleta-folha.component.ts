@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { PaletaCoresItem } from '../../../models';
-import { nomeDaCor, normalizarPaleta } from '../nova-escala.dominio';
+import { LIMITE_NOME_COR, nomeDaCor, normalizarPaleta } from '../nova-escala.dominio';
 import { CORES_PALETA } from '../nova-escala.models';
 import { NovaEscalaStore } from '../nova-escala.store';
 import { FolhaComponent } from './folha.component';
@@ -43,6 +43,7 @@ export class PaletaFolhaComponent {
   protected readonly limiteVestimentas = LIMITE_VESTIMENTAS;
   protected readonly limiteCores = LIMITE_CORES;
   protected readonly limiteDescricao = LIMITE_DESCRICAO;
+  protected readonly limiteNomeCor = LIMITE_NOME_COR;
   protected readonly coresProntas = CORES_PALETA;
   protected readonly nomeDaCor = nomeDaCor;
 
@@ -71,8 +72,17 @@ export class PaletaFolhaComponent {
     return paleta.flatMap((item) => item.cores).slice(0, PONTOS_NO_ATALHO);
   }
 
-  protected nomesDasCores(cores: string[]): string {
-    return cores.map((cor) => nomeDaCor(cor)).join(', ');
+  protected nomesDasCores(item: PaletaCoresItem): string {
+    return item.cores.map((cor) => nomeDaCor(cor, item.nomes)).join(', ');
+  }
+
+  /** Cores escolhidas no seletor livre: são as que a pessoa pode (e deve) nomear. */
+  protected coresLivres(cores: string[]): string[] {
+    return cores.filter((cor) => !CORES_PALETA.some((pronta) => pronta.hex === cor));
+  }
+
+  protected definirNomeDaCor(id: number, cor: string, nome: string): void {
+    this.alterar(id, (item) => ({ ...item, nomes: { ...item.nomes, [cor]: nome.slice(0, LIMITE_NOME_COR) } }));
   }
 
   protected adicionarVestimenta(): void {
@@ -117,8 +127,16 @@ export class PaletaFolhaComponent {
     const cor = campo.value.toUpperCase();
     campo.value = COR_INICIAL_DO_SELETOR;
     if (!COR_VALIDA.test(cor)) return;
-    this.alterar(id, (item) =>
-      item.cores.includes(cor) || item.cores.length >= LIMITE_CORES ? item : { ...item, cores: [...item.cores, cor] },
+    const antes = this.itens().find((item) => item.id === id);
+    if (!antes || antes.cores.includes(cor) || antes.cores.length >= LIMITE_CORES) return;
+    this.alterar(id, (item) => ({ ...item, cores: [...item.cores, cor] }));
+    // Já leva a pessoa a dar um nome à cor nova (ex.: "bege"), em vez de ficar só o código.
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLInputElement>(`[data-vestimenta="${id}"] [data-nome-cor="${cor}"]`)
+          ?.focus(),
+      { injector: this.injector },
     );
   }
 
@@ -151,7 +169,12 @@ export class PaletaFolhaComponent {
   }
 
   private novaVestimenta(item: PaletaCoresItem): Vestimenta {
-    return { id: ++this.proximoId, descricao: item.descricao, cores: [...item.cores] };
+    return {
+      id: ++this.proximoId,
+      descricao: item.descricao,
+      cores: [...item.cores],
+      ...(item.nomes && { nomes: { ...item.nomes } }),
+    };
   }
 
   private alterar(id: number, mudanca: (item: Vestimenta) => Vestimenta): void {

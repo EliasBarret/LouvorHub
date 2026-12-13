@@ -284,6 +284,32 @@ describe('RepertoriosService', () => {
       );
     });
 
+    it('grava o nome das cores personalizadas só para cores da vestimenta', async () => {
+      await service.create(
+        {
+          nome: 'Culto',
+          dataCulto: '2026-12-06',
+          tipoCulto: 'Culto',
+          paletaCores: [
+            {
+              descricao: 'Camisa',
+              cores: ['#f5f0dc'],
+              nomes: { '#f5f0dc': ' Bege ', '#000000': 'preto', '#ABCDEF': '' },
+            },
+          ],
+        },
+        1,
+      );
+
+      expect(prisma.repertorio.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            paletaCores: [{ descricao: 'Camisa', cores: ['#F5F0DC'], nomes: { '#F5F0DC': 'Bege' } }],
+          }),
+        }),
+      );
+    });
+
     it('ao editar, omitir a paleta preserva a atual e [] remove', async () => {
       await service.update(20, dtoBase);
       const semPaleta = prisma.repertorio.update.mock.calls[0][0].data;

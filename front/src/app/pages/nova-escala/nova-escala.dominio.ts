@@ -276,23 +276,46 @@ export function membroEquipeDe(
 
 // ─── Paleta ───────────────────────────────────────────────────────────────────
 
-export const nomeDaCor = (hex: string): string =>
-  CORES_PALETA.find((cor) => cor.hex === hex.toUpperCase())?.nome ?? hex.toUpperCase();
+export const LIMITE_NOME_COR = 30;
+
+/** Nome da cor: o que a pessoa deu à cor, o da lista pronta ou, por último, o código. */
+export const nomeDaCor = (hex: string, nomes?: Record<string, string> | null): string => {
+  const codigo = hex.toUpperCase();
+  const proprio = nomes?.[codigo]?.trim() || nomes?.[hex]?.trim();
+  return proprio || (CORES_PALETA.find((cor) => cor.hex === codigo)?.nome ?? codigo);
+};
 
 /** Tira vestimentas vazias e normaliza as cores (#RRGGBB em maiúsculas, sem repetir). */
 export function normalizarPaleta(paleta: PaletaCoresItem[]): PaletaCoresItem[] {
   return paleta
-    .map((item) => ({
-      descricao: item.descricao.trim(),
-      cores: [...new Set(item.cores.map((cor) => cor.toUpperCase()))],
-    }))
+    .map((item) => {
+      const cores = [...new Set(item.cores.map((cor) => cor.toUpperCase()))];
+      const nomes = normalizarNomes(cores, item.nomes);
+      return {
+        descricao: item.descricao.trim(),
+        cores,
+        ...(nomes && { nomes }),
+      };
+    })
     .filter((item) => item.descricao || item.cores.length > 0);
+}
+
+/** Só guarda nomes não vazios de cores que continuam na vestimenta. */
+function normalizarNomes(cores: string[], nomes?: Record<string, string> | null): Record<string, string> | null {
+  if (!nomes) return null;
+  const resultado: Record<string, string> = {};
+  for (const [hex, nome] of Object.entries(nomes)) {
+    const codigo = hex.toUpperCase();
+    const limpo = (nome ?? '').trim().slice(0, LIMITE_NOME_COR);
+    if (limpo && cores.includes(codigo)) resultado[codigo] = limpo;
+  }
+  return Object.keys(resultado).length ? resultado : null;
 }
 
 /** 'Camisa: azul, rosa · Calça: marrom' */
 export function resumoPaleta(paleta: PaletaCoresItem[]): string {
   return paleta
-    .map((item) => `${item.descricao || 'Sem nome'}: ${item.cores.length ? item.cores.map(nomeDaCor).join(', ') : 'sem cor'}`)
+    .map((item) => `${item.descricao || 'Sem nome'}: ${item.cores.length ? item.cores.map((cor) => nomeDaCor(cor, item.nomes)).join(', ') : 'sem cor'}`)
     .join(' · ');
 }
 
@@ -382,7 +405,11 @@ export function rascunhoDeRepertorio(rep: Repertorio, tipos: TipoCulto[]): Rascu
     nome: rep.nome === rep.tipoCulto ? '' : rep.nome,
     localCulto: rep.localCulto ?? '',
     aviso: rep.aviso ?? '',
-    paleta: (rep.paletaCores ?? []).map((p) => ({ descricao: p.descricao, cores: [...p.cores] })),
+    paleta: (rep.paletaCores ?? []).map((p) => ({
+      descricao: p.descricao,
+      cores: [...p.cores],
+      ...(p.nomes && { nomes: { ...p.nomes } }),
+    })),
     pedirConfirmacao: rep.pedirConfirmacao ?? false,
     musicas,
     modo: todasIguais ? 'mesma' : 'por_musica',

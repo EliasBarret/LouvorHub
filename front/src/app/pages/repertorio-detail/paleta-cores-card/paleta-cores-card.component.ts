@@ -27,7 +27,7 @@ export class PaletaCoresCardComponent {
     this.paleta().flatMap(item => {
       const cores = item.cores
         .filter(hex => COR_HEX.test(hex))
-        .map(hex => ({ hex, nome: nomeDaCor(hex) }));
+        .map(hex => ({ hex, nome: nomeDaCor(hex, item.nomes) }));
       return cores.length ? [{ descricao: item.descricao.trim(), cores }] : [];
     }),
   );

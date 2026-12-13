@@ -590,12 +590,26 @@ export class RepertoriosService {
   /** Normaliza a paleta para o JSON gravado; vazia vira null. */
   private paletaParaBanco(paleta?: PaletaCoresItemDto[]): Prisma.InputJsonValue | null {
     const itens = (paleta ?? [])
-      .map((item) => ({
-        descricao: item.descricao.trim(),
-        cores: [...new Set(item.cores.map((cor) => cor.toUpperCase()))],
-      }))
+      .map((item) => {
+        const cores = [...new Set(item.cores.map((cor) => cor.toUpperCase()))];
+        const nomes = this.nomesDasCores(cores, item.nomes);
+        return { descricao: item.descricao.trim(), cores, ...(nomes && { nomes }) };
+      })
       .filter((item) => item.descricao || item.cores.length > 0);
     return itens.length > 0 ? itens : null;
+  }
+
+  /** Guarda só nomes de texto, não vazios (até 30 caracteres), de cores presentes na vestimenta. */
+  private nomesDasCores(cores: string[], nomes?: Record<string, unknown>): Record<string, string> | null {
+    if (!nomes || typeof nomes !== 'object') return null;
+    const resultado: Record<string, string> = {};
+    for (const [hex, nome] of Object.entries(nomes)) {
+      const codigo = hex.toUpperCase();
+      if (typeof nome !== 'string' || !cores.includes(codigo)) continue;
+      const limpo = nome.trim().slice(0, 30);
+      if (limpo) resultado[codigo] = limpo;
+    }
+    return Object.keys(resultado).length > 0 ? resultado : null;
   }
 
   private compararAgenda(

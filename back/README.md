@@ -257,7 +257,7 @@ iTunes); erro, timeout ou falta de dados ocultam a faixa. Detalhes em `docs/new_
 
 **Estrutura interna**: as músicas são organizadas em **blocos** (`BlocoRepertorio`) com nome, ordem e descrição. Cada música pode ter um `tomOverride` específico para aquele culto.
 
-**Paleta de cores e confirmação de presença**: o corpo de `POST`/`PUT` aceita `paletaCores` (`[{ descricao, cores: ["#RRGGBB"] }]`; `[]` remove, omitir mantém) e `pedirConfirmacao` (padrão `true` ao criar; omitir ao editar mantém o valor).
+**Paleta de cores e confirmação de presença**: o corpo de `POST`/`PUT` aceita `paletaCores` (`[{ descricao, cores: ["#RRGGBB"], nomes?: { "#RRGGBB": "bege" } }]`; `[]` remove, omitir mantém) e `pedirConfirmacao` (padrão `true` ao criar; omitir ao editar mantém o valor).
 
 **`PUT /:id` é incremental**: compara a equipe gravada com a enviada por `(pessoa, música)` e mexe só no que mudou. Quem continua escalado mantém as respostas de "conheço" e de presença; só entram em contato os afetados (entrou, saiu, mudou de música/instrumento/tom). Mudança de data ou horário avisa todos e zera as presenças; mudar só o local avisa todos sem zerar. A escala sempre volta para `aguardando_aprovacao`.
 
@@ -733,7 +733,7 @@ errors, timeouts or missing data hide the track. Details in `docs/new_features/b
 
 **Internal structure**: Songs are organized into **blocks** (`BlocoRepertorio`) with name, order, and description. Each song can have a `tomOverride` specific to that service.
 
-**Color palette and presence confirmation**: the `POST`/`PUT` body accepts `paletaCores` (`[{ descricao, cores: ["#RRGGBB"] }]`; `[]` clears it, omitting keeps it) and `pedirConfirmacao` (defaults to `true` on create; omitting it on edit keeps the current value).
+**Color palette and presence confirmation**: the `POST`/`PUT` body accepts `paletaCores` (`[{ descricao, cores: ["#RRGGBB"], nomes?: { "#RRGGBB": "beige" } }]`; `[]` clears it, omitting keeps it) and `pedirConfirmacao` (defaults to `true` on create; omitting it on edit keeps the current value).
 
 **`PUT /:id` is incremental**: it compares the stored team with the submitted one by `(person, song)` and only touches what changed. People who stay keep their "I know it" and presence answers; only those affected are notified (joined, left, changed song/instrument/key). A date or time change notifies everyone and resets presences; changing only the location notifies everyone without resetting. The repertoire always goes back to `aguardando_aprovacao`.
 

@@ -372,6 +372,8 @@ export interface PaletaCoresItem {
   descricao: string;
   /** Cores no formato #RRGGBB. */
   cores: string[];
+  /** Nome dado pela pessoa a uma cor fora da lista pronta (#RRGGBB → nome). */
+  nomes?: Record<string, string>;
 }
 
 export interface Repertorio {

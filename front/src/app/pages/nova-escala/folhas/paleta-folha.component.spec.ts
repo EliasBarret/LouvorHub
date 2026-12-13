@@ -62,6 +62,24 @@ describe('PaletaFolhaComponent', () => {
     expect(store.folha()).toBeNull();
   });
 
+  it('permite dar nome a uma cor escolhida no seletor livre', () => {
+    abrir();
+
+    clicar(botao('Adicionar vestimenta'));
+    clicar(um('[aria-label="off-white"]'));
+    escolherCorLivre('#f5f0dc');
+    digitar(um<HTMLInputElement>('[data-nome-cor="#F5F0DC"]'), ' Bege ');
+    clicar(um('[aria-label="marrom"]'));
+
+    expect(tela().textContent).toContain('off-white, Bege, marrom');
+    expect(tela().querySelector('[data-nome-cor="#F5F0E1"]')).toBeNull();
+    clicar(botao('Concluir'));
+
+    expect(store.rascunho().paleta).toEqual([
+      { descricao: '', cores: ['#F5F0E1', '#F5F0DC', '#4E342E'], nomes: { '#F5F0DC': 'Bege' } },
+    ]);
+  });
+
   it('tocar de novo na cor da grade ou no x a tira da vestimenta', () => {
     abrir([{ descricao: 'Calça', cores: ['#000000', '#4e342e'] }]);
 

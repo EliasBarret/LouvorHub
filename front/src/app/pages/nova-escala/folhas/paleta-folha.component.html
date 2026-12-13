@@ -51,11 +51,11 @@
 
       <div class="cores">
         @for (cor of item.cores; track cor) {
-          <span class="cor" [style.background]="cor" [attr.title]="nomeDaCor(cor)">
+          <span class="cor" [style.background]="cor" [attr.title]="nomeDaCor(cor, item.nomes)">
             <button
               type="button"
               class="cor-x"
-              [attr.aria-label]="'Remover a cor ' + nomeDaCor(cor)"
+              [attr.aria-label]="'Remover a cor ' + nomeDaCor(cor, item.nomes)"
               (click)="removerCor(item.id, cor)"
             >
               <span class="material-icons-outlined" aria-hidden="true">close</span>
@@ -76,7 +76,23 @@
         }
       </div>
       @if (item.cores.length > 0) {
-        <p class="nomes-das-cores quebra">{{ nomesDasCores(item.cores) }}</p>
+        <p class="nomes-das-cores quebra">{{ nomesDasCores(item) }}</p>
+      }
+      @for (cor of coresLivres(item.cores); track cor) {
+        <label class="nome-cor">
+          <span class="nome-cor-amostra" [style.background]="cor" aria-hidden="true"></span>
+          <input
+            class="ne-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Nome da cor (ex.: bege)"
+            [attr.aria-label]="'Nome da cor ' + cor"
+            [attr.data-nome-cor]="cor"
+            [attr.maxlength]="limiteNomeCor"
+            [value]="item.nomes?.[cor] ?? ''"
+            (input)="definirNomeDaCor(item.id, cor, valorDe($event))"
+          />
+        </label>
       }
 
       @if (gradeAberta() === item.id) {

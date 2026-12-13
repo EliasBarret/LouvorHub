@@ -8,6 +8,7 @@ import {
   IsBoolean,
   IsInt,
   IsEnum,
+  IsObject,
   Matches,
   MaxLength,
   ValidateNested,
@@ -26,6 +27,16 @@ export class PaletaCoresItemDto {
   @ArrayMaxSize(8)
   @Matches(/^#[0-9A-Fa-f]{6}$/, { each: true, message: 'Cada cor deve estar no formato #RRGGBB.' })
   cores: string[];
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    example: { '#F5F0DC': 'bege' },
+    description: 'Nomes dados a cores personalizadas (#RRGGBB → nome)',
+  })
+  @IsOptional()
+  @IsObject()
+  nomes?: Record<string, string>;
 }
 
 export class MusicoEscaladoDto {
