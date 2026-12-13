@@ -259,6 +259,31 @@ describe('RepertoriosService', () => {
     });
   });
 
+  describe('pastor', () => {
+    const pastor = { id: 9, perfil: PerfilMembro.Pastor };
+
+    it('vê todos os repertórios pendentes de aprovação, mesmo sem estar escalado ou vinculado', async () => {
+      prisma.repertorio.findMany.mockResolvedValue([]);
+
+      await service.getPendentes(pastor);
+
+      expect(prisma.membroIgreja.findMany).not.toHaveBeenCalled();
+      expect(prisma.repertorio.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { status: 'aguardando_aprovacao' } }),
+      );
+    });
+
+    it('lista e abre qualquer repertório', async () => {
+      prisma.repertorio.findUnique.mockResolvedValue({ id: 30, igrejaId: 7, musicas: [], blocos: [], escalacoes: [] });
+
+      await service.getAll(0, 50, pastor);
+      await service.getByIdForUsuario(30, pastor);
+
+      expect(prisma.repertorio.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }));
+      expect(prisma.membroIgreja.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
   describe('paleta e confirmação de presença', () => {
     it('grava a paleta normalizada e pede confirmação por padrão ao criar', async () => {
       await service.create(

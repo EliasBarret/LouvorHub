@@ -7,7 +7,6 @@ import { Router } from '@angular/router';
 import { RepertorioService } from '../../services/repertorio.service';
 import { EscalacaoService } from '../../services/escalacao.service';
 import { UsuarioService } from '../../services/usuario.service';
-import { IgrejaService } from '../../services/igreja.service';
 import {
   Repertorio,
   VisaoGeralConfirmacoes,
@@ -69,7 +68,6 @@ export class AprovacoesComponent implements OnInit {
     private repertorioService: RepertorioService,
     private escalacaoService: EscalacaoService,
     private usuarioService: UsuarioService,
-    private igrejaService: IgrejaService,
     private api: MockApiService,
     private router: Router,
   ) {}
@@ -79,27 +77,27 @@ export class AprovacoesComponent implements OnInit {
 
     this.usuarioService.getUsuarioLogado().subscribe(res => {
       this.usuario = res.data;
-      if (res.data.perfil === 'ADM') {
-        this.carregarPendentes();
-      } else {
-        this.igrejaService.getIgrejasByUsuarioId(res.data.id).subscribe(membRes => {
-          const igrejaIds = membRes.data.map(m => m.id);
-          this.carregarPendentes(igrejaIds);
-        });
-      }
+      // ADM e Pastor aprovam qualquer repertório, estejam ou não escalados ou vinculados à igreja.
+      this.carregarPendentes();
     });
   }
 
-  private carregarPendentes(igrejaIds?: number[]): void {
+  private carregarPendentes(): void {
     this.isLoading = true;
-    this.repertorioService.getRepertoriosPendentesAprovacao(igrejaIds).subscribe(res => {
-      this.itens = res.data.map(rep => ({
-        repertorio: rep,
-        visaoGeral: null,
-        resumoPresenca: null,
-        carregando: false,
-      }));
-      this.isLoading = false;
+    this.repertorioService.getRepertoriosPendentesAprovacao().subscribe({
+      next: res => {
+        this.itens = res.data.map(rep => ({
+          repertorio: rep,
+          visaoGeral: null,
+          resumoPresenca: null,
+          carregando: false,
+        }));
+        this.isLoading = false;
+      },
+      error: () => {
+        this.itens = [];
+        this.isLoading = false;
+      },
     });
   }
 

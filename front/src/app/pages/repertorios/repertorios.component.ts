@@ -55,7 +55,8 @@ export class RepertoriosComponent implements OnInit {
       this.usuario = user;
       this.api.getRepertorios().subscribe(repsRes => {
         const allReps = repsRes.data.conteudo;
-        if (user.perfil === 'ADM') {
+        if (user.perfil === 'ADM' || user.perfil === 'Pastor') {
+          // ADM e Pastor (quem aprova) veem todos os repertórios.
           this.repertorios = allReps;
           this.isLoading = false;
         } else if (user.perfil === 'Sonoplasta') {
@@ -77,7 +78,7 @@ export class RepertoriosComponent implements OnInit {
           this.repertorios = allReps.filter(r => this.participacoesMap.has(r.id));
           this.isLoading = false;
         } else {
-          // Pastor/Ministro vêem repertórios das suas igrejas
+          // Ministro vê os repertórios das suas igrejas
           this.igrejaService.getIgrejasByUsuarioId(user.id).subscribe(membRes => {
             const igrejaIds = new Set(membRes.data.map(m => m.id));
             this.repertorios = allReps.filter(r => !r.igrejaId || igrejaIds.has(r.igrejaId));
