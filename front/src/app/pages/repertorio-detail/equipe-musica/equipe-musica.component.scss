@@ -1,0 +1,174 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 6px;
+}
+
+.material-icons-outlined {
+  font-size: 14px;
+  line-height: 1;
+}
+
+// ─── Escolha da condução (só para quem pode editar a escala) ─────────────────
+
+.conducao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.conducao-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.conducao-opcao,
+.conducao-outro {
+  min-height: 32px;
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.conducao-opcao {
+  border: 1px solid var(--border-color);
+  background: var(--bg-white);
+  color: var(--text-primary);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  small {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  &:hover:not(:disabled):not(.on) {
+    border-color: var(--status-danger-border);
+  }
+
+  &.on {
+    background: var(--status-danger-bg);
+    border-color: var(--status-danger);
+    color: var(--status-danger);
+
+    small {
+      color: var(--status-danger);
+    }
+  }
+}
+
+.conducao-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conducao-outro {
+  border: 0;
+  background: transparent;
+  padding-inline: 6px;
+  color: var(--accent-gold);
+  font-weight: 700;
+}
+
+.conducao-salvando {
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ─── Equipe da música ────────────────────────────────────────────────────────
+
+.equipe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.equipe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--border-light);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 1px 6px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  .chip-role {
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: capitalize;
+  }
+
+  .material-icons-outlined {
+    font-size: 12px;
+  }
+
+  // Destaque para o próprio usuário logado
+  &.is-me {
+    background: rgba(var(--status-warning-rgb), 0.14);
+    color: var(--status-warning);
+    font-weight: 700;
+    border-color: rgba(var(--status-warning-rgb), 0.35);
+
+    .chip-role {
+      color: var(--status-warning);
+    }
+  }
+
+  // Quem conduz a música: vermelho, mesmo quando é o próprio usuário.
+  &.conduz {
+    background: var(--status-danger-bg);
+    color: var(--status-danger);
+    border-color: var(--status-danger-border);
+    font-weight: 700;
+
+    .chip-role {
+      color: var(--status-danger);
+    }
+  }
+
+  &.conduz.is-me {
+    border-color: var(--status-danger);
+  }
+}

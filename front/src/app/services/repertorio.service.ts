@@ -57,6 +57,13 @@ export class RepertorioService {
       .pipe(map(res => ({ ...res, data: formatRepertorio(res.data) })));
   }
 
+  /** Quem conduz a música na escala; `null` tira a condução. */
+  definirConducao(repertorioId: number, musicaId: number, usuarioId: number | null): Observable<ApiResponse<Repertorio>> {
+    return this.http
+      .patch<ApiResponse<any>>(`${this.api}/${repertorioId}/musicas/${musicaId}/conducao`, { usuarioId })
+      .pipe(map(res => ({ ...res, data: formatRepertorio(res.data) })));
+  }
+
   deleteRepertorio(id: number): Observable<void> {
     return this.http.delete<void>(`${this.api}/${id}`);
   }

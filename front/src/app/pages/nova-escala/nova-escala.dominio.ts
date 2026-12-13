@@ -224,6 +224,13 @@ export function equipeDaMusica(r: RascunhoEscala, musicaId: number): MembroEscal
   return r.modo === 'mesma' ? r.equipe : r.equipePorMusica[musicaId] ?? [];
 }
 
+/** Quem conduz a música, desde que ainda esteja escalado nela. */
+export function conducaoDaMusica(r: RascunhoEscala, musica: MusicaDoRascunho): number | null {
+  const id = musica.conducaoId;
+  if (id == null) return null;
+  return equipeDaMusica(r, musica.musicaId).some((m) => m.usuarioId === id) ? id : null;
+}
+
 /** Cada pessoa uma vez só, com a função da primeira música em que aparece. */
 export function equipeUniao(r: RascunhoEscala): MembroEscalado[] {
   if (r.modo === 'mesma') return r.equipe;
@@ -348,6 +355,8 @@ export function paraRepertorioForm(r: RascunhoEscala): RepertorioForm {
           musicos: equipe
             .filter((m) => m.funcao !== VOCAL)
             .map((m) => ({ usuarioId: m.usuarioId, instrumento: m.funcao })),
+          // O assistente é a fonte da verdade: sempre envia (null tira a condução).
+          conducaoId: conducaoDaMusica(r, musica),
         };
       }),
     })),
@@ -375,6 +384,7 @@ export function rascunhoDeRepertorio(rep: Repertorio, tipos: TipoCulto[]): Rascu
       versoes: versoesDoRascunho(mr.versoes),
       sequenciaTons: mr.formato === 'medley' ? mr.partes?.map((p) => p.tom || '?') : undefined,
       blocoDescricao: descricao || undefined,
+      conducaoId: mr.conducao?.id ?? null,
     });
     equipePorMusica[mr.id] = [
       ...mr.cantores.map((c) => ({ usuarioId: c.id, funcao: VOCAL })),

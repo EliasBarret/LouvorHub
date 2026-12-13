@@ -9,7 +9,7 @@ import { IndisponibilidadeService } from '../../services/indisponibilidade.servi
 import { MusicaService } from '../../services/musica.service';
 import { RepertorioService } from '../../services/repertorio.service';
 import { TiposCultoService } from '../../services/tipos-culto.service';
-import { diaDaSemana, hojeIso, novaMusicaDoRascunho, rascunhoVazio } from './nova-escala.dominio';
+import { conducaoDaMusica, diaDaSemana, hojeIso, novaMusicaDoRascunho, rascunhoVazio } from './nova-escala.dominio';
 import { NovaEscalaStore } from './nova-escala.store';
 
 const musica = (id: number, extra: Partial<Musica> = {}): Musica => ({
@@ -173,6 +173,24 @@ describe('NovaEscalaStore', () => {
       { usuarioId: 2, funcao: 'Violão' },
     ]);
     expect(store.equipeDaMusica(2)).toHaveSize(2);
+  });
+
+  it('define quem conduz cada música; tocar de novo tira, e quem sai da equipe deixa de conduzir', () => {
+    criar();
+    store.iniciar();
+    store.alternarMusica(musica(1));
+    store.alternarMusica(musica(2));
+    store.alternarMembro(1, 'Vocal');
+    store.alternarMembro(3, 'Vocal');
+
+    store.definirConducao(1, 1);
+    store.definirConducao(2, 3);
+    store.definirConducao(2, 3);
+    expect(store.rascunho().musicas.map((m) => m.conducaoId)).toEqual([1, null]);
+
+    store.alternarMembro(1, 'Vocal');
+    const [primeira] = store.rascunho().musicas;
+    expect(conducaoDaMusica(store.rascunho(), primeira)).toBeNull();
   });
 
   it('no modo por música, copia a equipe atual, edita uma exceção e aplica às seguintes', () => {

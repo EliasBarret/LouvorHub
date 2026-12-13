@@ -458,6 +458,8 @@ export interface MusicaRepertorio extends Omit<Musica, 'versoes'> {
   tomEfetivo?: string;
   cantores: CantorescaladoItem[];
   musicos: MusicoEscaladoItem[];
+  /** Quem conduz a música neste culto (sempre alguém escalado nela). */
+  conducao?: { id: number; nome: string } | null;
 }
 
 /** Item de música para envio no formulário de criação/edição de repertório. */
@@ -467,6 +469,8 @@ export interface MusicaRepertorioItem {
   tomOverride?: string;
   cantores?: number[];
   musicos?: { usuarioId: number; instrumento: string }[];
+  /** Quem conduz a música; `null` tira a condução e omitir mantém a gravada. */
+  conducaoId?: number | null;
 }
 
 /** Bloco de músicas dentro de um repertório (ex: Abertura, Adorações, Solo…). */

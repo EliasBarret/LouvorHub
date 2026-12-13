@@ -1,0 +1,58 @@
+@if (podeEditar() && equipe().length > 0) {
+  <div class="conducao" role="group" [attr.aria-label]="'Quem conduz ' + musica().titulo" [attr.aria-busy]="salvando()">
+    <span class="conducao-rotulo">Condução:</span>
+    @for (pessoa of opcoes(); track pessoa.id) {
+      <button
+        type="button"
+        class="conducao-opcao"
+        [class.on]="pessoa.id === conducaoId()"
+        [attr.aria-pressed]="pessoa.id === conducaoId()"
+        [attr.aria-label]="rotulo(pessoa)"
+        [title]="rotulo(pessoa)"
+        [disabled]="salvando()"
+        (click)="escolher(pessoa)"
+      >
+        @if (pessoa.id === conducaoId()) {
+          <span class="material-icons-outlined" aria-hidden="true">mic</span>
+        }
+        <span class="conducao-nome">{{ pessoa.primeiroNome }}</span>
+        @if (!pessoa.cantor) {
+          <small>{{ pessoa.papel }}</small>
+        }
+        @if (pessoa.id === conducaoId()) {
+          <small>(Condução)</small>
+        }
+      </button>
+    }
+    @if (temOutros() && !mostrarOutros()) {
+      <button type="button" class="conducao-outro" [disabled]="salvando()" (click)="verOutros.set(true)">
+        <span class="material-icons-outlined" aria-hidden="true">add</span>
+        Definir outro
+      </button>
+    }
+    @if (salvando()) {
+      <span class="material-icons-outlined conducao-salvando spinning" aria-hidden="true">autorenew</span>
+      <span class="sr-only" role="status">Salvando condução…</span>
+    }
+  </div>
+}
+
+@if (equipe().length > 0) {
+  <div class="equipe" role="list" [attr.aria-label]="'Equipe de ' + musica().titulo">
+    @for (pessoa of equipe(); track pessoa.id) {
+      @if (pessoa.id === conducaoId()) {
+        <span class="equipe-chip conduz" role="listitem" [class.is-me]="usuarioLogadoId() === pessoa.id">
+          <span class="material-icons-outlined" aria-hidden="true">mic</span>
+          <span class="chip-role">Condução</span> {{ pessoa.primeiroNome }}
+          @if (!pessoa.cantor) {
+            <span class="chip-extra">· {{ pessoa.papel }}</span>
+          }
+        </span>
+      } @else {
+        <span class="equipe-chip" role="listitem" [class.is-me]="usuarioLogadoId() === pessoa.id">
+          <span class="chip-role">{{ pessoa.papel }}</span> {{ pessoa.primeiroNome }}
+        </span>
+      }
+    }
+  </div>
+}

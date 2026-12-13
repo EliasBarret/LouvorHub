@@ -85,6 +85,11 @@ export interface MusicaDoRascunho {
   sequenciaTons?: string[];
   /** Descrição do bloco (ex.: "Larissa" no Solo), preservada ao editar escalas antigas. */
   blocoDescricao?: string;
+  /**
+   * Quem conduz a música. Só vale enquanto a pessoa estiver na equipe da música
+   * (ver `conducaoDaMusica`); se ela sair, a condução some sozinha.
+   */
+  conducaoId?: number | null;
 }
 
 export type OrigemRascunho = 'zero' | 'copia' | 'automatica';

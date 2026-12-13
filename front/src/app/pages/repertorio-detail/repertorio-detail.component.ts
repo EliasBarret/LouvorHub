@@ -4,10 +4,11 @@ import { TomDisplayPipe } from '../../pipes/tom-display.pipe';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MockApiService } from '../../services/mock-api.service';
 import { EscalacaoService } from '../../services/escalacao.service';
-import { DetalheEscalacao, PresencaResposta, Repertorio, StatusPresenca, Tag, Usuario } from '../../models';
+import { DetalheEscalacao, MusicaRepertorio, PresencaResposta, Repertorio, StatusPresenca, Tag, Usuario } from '../../models';
 import { getNavigationReturnUrl } from '../../utils/navigation-return';
 import { mensagemDoErro } from '../../utils/mensagem-erro';
 import { CompartilharEscalaComponent } from './compartilhar-escala/compartilhar-escala.component';
+import { EquipeMusicaComponent } from './equipe-musica/equipe-musica.component';
 import { PaletaCoresCardComponent } from './paleta-cores-card/paleta-cores-card.component';
 import { PresencaCardComponent } from './presenca-card/presenca-card.component';
 
@@ -17,6 +18,7 @@ import { PresencaCardComponent } from './presenca-card/presenca-card.component';
     CommonModule,
     TomDisplayPipe,
     CompartilharEscalaComponent,
+    EquipeMusicaComponent,
     PaletaCoresCardComponent,
     PresencaCardComponent,
   ],
@@ -36,6 +38,8 @@ export class RepertorioDetailComponent implements OnInit {
   escalacaoRecolhido = false;
   compartilharAberto = false;
   openMenuMusicaId: number | null = null;
+  /** Música cuja condução está sendo gravada. */
+  salvandoConducaoId: number | null = null;
   private readonly returnUrl: string;
 
   @HostListener('document:click')
@@ -183,6 +187,34 @@ export class RepertorioDetailComponent implements OnInit {
       error: falha => {
         this.excluindo = false;
         this.erro = mensagemDoErro(falha, 'Não foi possível excluir a escala. Tente novamente.');
+      },
+    });
+  }
+
+  /** Troca quem conduz a música na hora (otimista); se a API recusar, volta como estava. */
+  definirConducao(musica: MusicaRepertorio, usuarioId: number | null): void {
+    if (!this.repertorio || !this.podeEditar() || this.salvandoConducaoId !== null) return;
+    const anterior = this.repertorio;
+    const pessoa = [...musica.cantores, ...musica.musicos].find(p => p.id === usuarioId);
+    const conducao = pessoa ? { id: pessoa.id, nome: pessoa.nome } : null;
+    const trocar = (m: MusicaRepertorio) => (m.id === musica.id ? { ...m, conducao } : m);
+    this.repertorio = {
+      ...anterior,
+      musicas: anterior.musicas?.map(trocar),
+      blocos: anterior.blocos?.map(bloco => ({ ...bloco, musicas: bloco.musicas.map(trocar) })),
+    };
+
+    this.erro = '';
+    this.salvandoConducaoId = musica.id;
+    this.api.definirConducao(anterior.id, musica.id, usuarioId).subscribe({
+      next: res => {
+        this.salvandoConducaoId = null;
+        this.repertorio = res.data;
+      },
+      error: falha => {
+        this.salvandoConducaoId = null;
+        this.repertorio = anterior;
+        this.erro = mensagemDoErro(falha, 'Não foi possível salvar a condução. Tente novamente.');
       },
     });
   }

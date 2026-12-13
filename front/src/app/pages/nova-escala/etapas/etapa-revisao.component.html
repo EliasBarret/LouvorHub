@@ -85,6 +85,12 @@
         <span class="ne-linha-txt">
           <b class="quebra">{{ musica.titulo }}</b>
           <small class="quebra">{{ musica.detalhe }}</small>
+          @if (musica.conducao) {
+            <small class="conducao">
+              <span class="material-icons-outlined xs" aria-hidden="true">mic</span>
+              Condução: <b>{{ musica.conducao }}</b>
+            </small>
+          }
           @if (musica.motivo) {
             <small class="motivo">
               <span class="material-icons-outlined xs" aria-hidden="true">auto_awesome</span>

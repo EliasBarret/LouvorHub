@@ -73,6 +73,17 @@ describe('compartilhamento da escala', () => {
     expect(gerarTextoEscala(escala, ['musicas', 'musicos'])).toContain('2. Vitorioso És - Gabriel Guedes\n   Cantor: Larissa · Baixo: Elias');
   });
 
+  it('mostra quem conduz no lugar do papel, em primeiro', () => {
+    const blocos = repertorio.blocos!.map(bloco => ({
+      ...bloco,
+      musicas: bloco.musicas.map(musica => (musica.id === 11 ? { ...musica, conducao: { id: 6, nome: 'Elias Filho' } } : musica)),
+    }));
+    const comConducao = montarEscalaCompartilhada({ ...repertorio, blocos });
+
+    const [, segunda] = montarItensRoteiro(comConducao, ['musicas', 'musicos']).filter(item => item.tipo === 'musica');
+    expect(segunda).toEqual(jasmine.objectContaining({ equipe: ['Condução: Elias', 'Cantor: Larissa'] }));
+  });
+
   it('gera o texto apenas com o conteúdo selecionado', () => {
     const texto = gerarTextoEscala(escala, ['musicas', 'tons', 'observacoes']);
 

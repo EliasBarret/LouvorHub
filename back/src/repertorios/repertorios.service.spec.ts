@@ -27,13 +27,19 @@ describe('RepertoriosService', () => {
       upsert: jest.fn(),
     },
     musicaEscalada: {
+      findFirst: jest.fn(),
       upsert: jest.fn(),
       deleteMany: jest.fn(),
       updateMany: jest.fn(),
     },
     confirmacaoMusica: { upsert: jest.fn() },
     aprovacaoRepertorio: { deleteMany: jest.fn() },
-    repertorioMusica: { deleteMany: jest.fn(), create: jest.fn() },
+    repertorioMusica: {
+      deleteMany: jest.fn(),
+      create: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
     blocoRepertorio: { deleteMany: jest.fn(), create: jest.fn() },
   };
   const notificacoes = {
@@ -608,6 +614,107 @@ describe('RepertoriosService', () => {
         NotFoundException,
       );
       expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('condução', () => {
+    const conducaoGravada = () =>
+      prisma.repertorioMusica.create.mock.calls.map(([arg]) => [arg.data.musicaId, arg.data.conducaoId]);
+
+    it('grava quem conduz cada música ao criar', async () => {
+      await service.create(
+        { ...dtoBase, blocos: [{ nome: 'Adorações', musicas: [equipe(10, { conducaoId: 1 }), equipe(11)] }] },
+        3,
+      );
+
+      expect(conducaoGravada()).toEqual([
+        [10, 1],
+        [11, null],
+      ]);
+    });
+
+    it('recusa conduzir uma música em que a pessoa não está escalada', async () => {
+      await expect(
+        service.create({ ...dtoBase, blocos: [{ nome: 'Adorações', musicas: [equipe(10, { conducaoId: 7 })] }] }, 3),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.repertorio.create).not.toHaveBeenCalled();
+    });
+
+    it('ao editar, omitir mantém a condução e avisa só quem passou a conduzir', async () => {
+      prisma.repertorio.findUnique.mockResolvedValue({
+        ...repertorioAntes,
+        musicas: [
+          { musicaId: 10, tomOverride: null, conducaoId: 1 },
+          { musicaId: 11, tomOverride: null, conducaoId: null },
+        ],
+      });
+
+      await service.update(20, {
+        ...dtoBase,
+        blocos: [{ nome: 'Adorações', musicas: [equipe(10), equipe(11, { conducaoId: 2 })] }],
+      });
+
+      expect(conducaoGravada()).toEqual([
+        [10, 1],
+        [11, 2],
+      ]);
+      expect(notificacoes.notificarAlteracaoRepertorio).toHaveBeenCalledWith(
+        [2],
+        20,
+        'Culto da manhã',
+        expect.any(String),
+      );
+    });
+
+    it('ajuste rápido grava a condução sem voltar a escala para aprovação', async () => {
+      prisma.repertorioMusica.findUnique.mockResolvedValue({
+        conducaoId: null,
+        musica: { titulo: 'Acende Outra Vez' },
+        repertorio: { nome: 'Culto da manhã' },
+      });
+      prisma.musicaEscalada.findFirst.mockResolvedValue({ id: 500 });
+
+      await service.definirConducao(20, 10, 1);
+
+      expect(prisma.repertorioMusica.update).toHaveBeenCalledWith({
+        where: { repertorioId_musicaId: { repertorioId: 20, musicaId: 10 } },
+        data: { conducaoId: 1 },
+      });
+      expect(prisma.aprovacaoRepertorio.deleteMany).not.toHaveBeenCalled();
+      expect(notificacoes.notificarAlteracaoRepertorio).toHaveBeenCalledWith(
+        [1],
+        20,
+        'Culto da manhã',
+        'Você vai conduzir “Acende Outra Vez”.',
+      );
+    });
+
+    it('ajuste rápido recusa quem não está escalado na música', async () => {
+      prisma.repertorioMusica.findUnique.mockResolvedValue({
+        conducaoId: null,
+        musica: { titulo: 'X' },
+        repertorio: { nome: 'Y' },
+      });
+      prisma.musicaEscalada.findFirst.mockResolvedValue(null);
+
+      await expect(service.definirConducao(20, 10, 7)).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.repertorioMusica.update).not.toHaveBeenCalled();
+    });
+
+    it('ajuste rápido sem pessoa tira a condução sem avisar ninguém', async () => {
+      prisma.repertorioMusica.findUnique.mockResolvedValue({
+        conducaoId: 1,
+        musica: { titulo: 'X' },
+        repertorio: { nome: 'Y' },
+      });
+
+      await service.definirConducao(20, 10, null);
+
+      expect(prisma.musicaEscalada.findFirst).not.toHaveBeenCalled();
+      expect(prisma.repertorioMusica.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { conducaoId: null } }),
+      );
+      expect(notificacoes.notificarAlteracaoRepertorio).not.toHaveBeenCalled();
     });
   });
 });

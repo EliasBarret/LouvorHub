@@ -1,5 +1,6 @@
 import { Musica, Repertorio, TipoCulto } from '../../models';
 import {
+  conducaoDaMusica,
   agruparEmBlocos,
   alternarMembro,
   brParaIso,
@@ -187,8 +188,21 @@ describe('nova-escala.dominio · payload da API', () => {
       tomOverride: 'A',
       cantores: [1],
       musicos: [{ usuarioId: 2, instrumento: 'Violão' }],
+      conducaoId: null,
     });
     expect(form.blocos?.[0].musicas[0].tomOverride).toBeUndefined();
+  });
+
+  it('envia quem conduz só enquanto a pessoa estiver na equipe da música', () => {
+    const musicas = [
+      { ...novaMusicaDoRascunho(musica(10), []), conducaoId: 1 },
+      { ...novaMusicaDoRascunho(musica(11), []), conducaoId: 2 },
+      { ...novaMusicaDoRascunho(musica(12), []), conducaoId: 9 },
+    ];
+    const r = rascunhoBase({ musicas, equipe: [vocal(1), violao(2)] });
+
+    expect(musicas.map((m) => conducaoDaMusica(r, m))).toEqual([1, 2, null]);
+    expect(paraRepertorioForm(r).blocos?.[0].musicas.map((m) => m.conducaoId)).toEqual([1, 2, null]);
   });
 
   it('envia textos vazios (para limpar) e usa a equipe de cada música no modo por música', () => {
@@ -297,6 +311,16 @@ describe('nova-escala.dominio · abrir e copiar escalas', () => {
 
     expect(r.modo).toBe('por_musica');
     expect(r.equipePorMusica[2]).toEqual([vocal(3)]);
+  });
+
+  it('abre a escala com quem conduz cada música e devolve no payload', () => {
+    const origem = repertorio({ 1: { cantores: [1], musicos: [[2, 'Violão']] }, 2: { cantores: [1], musicos: [[2, 'Violão']] } });
+    origem.blocos![0].musicas[1].conducao = { id: 2, nome: 'Bruno' };
+
+    const r = rascunhoDeRepertorio(origem, tipos);
+
+    expect(r.musicas.map((m) => m.conducaoId)).toEqual([null, 2]);
+    expect(paraRepertorioForm(r).blocos?.[0].musicas.map((m) => m.conducaoId)).toEqual([null, 2]);
   });
 
   it('preserva a descrição do bloco ao montar o payload de novo', () => {

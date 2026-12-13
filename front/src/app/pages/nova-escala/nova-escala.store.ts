@@ -471,6 +471,12 @@ export class NovaEscalaStore {
     });
   }
 
+  /** Quem conduz a música; tocar de novo em quem já conduz (ou `null`) tira a condução. */
+  definirConducao(musicaId: number, usuarioId: number | null): void {
+    const atual = this._rascunho().musicas.find((m) => m.musicaId === musicaId)?.conducaoId ?? null;
+    this.atualizarMusica(musicaId, { conducaoId: usuarioId === atual ? null : usuarioId });
+  }
+
   private atualizarMusica(musicaId: number, mudanca: Partial<RascunhoEscala['musicas'][number]>): void {
     this.atualizar({
       musicas: this._rascunho().musicas.map((m) => (m.musicaId === musicaId ? { ...m, ...mudanca } : m)),

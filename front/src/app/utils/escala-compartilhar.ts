@@ -99,9 +99,15 @@ export function montarEscalaCompartilhada(repertorio: Repertorio): EscalaCompart
     titulo: musica.titulo,
     artista: musica.artista,
     tom: (musica.tomOverride ?? musica.tom) || null,
+    // Quem conduz vem primeiro, no lugar do papel de cantor/instrumento.
     equipe: [
-      ...musica.cantores.map(cantor => `Cantor: ${primeiroNome(cantor.nome)}`),
-      ...musica.musicos.map(musico => `${capitalizar(musico.instrumento)}: ${primeiroNome(musico.nome)}`),
+      ...(musica.conducao ? [`Condução: ${primeiroNome(musica.conducao.nome)}`] : []),
+      ...musica.cantores
+        .filter(cantor => cantor.id !== musica.conducao?.id)
+        .map(cantor => `Cantor: ${primeiroNome(cantor.nome)}`),
+      ...musica.musicos
+        .filter(musico => musico.id !== musica.conducao?.id)
+        .map(musico => `${capitalizar(musico.instrumento)}: ${primeiroNome(musico.nome)}`),
     ],
   });
 

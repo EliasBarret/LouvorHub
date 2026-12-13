@@ -7,3 +7,9 @@
 .ne-btn.sm { height: 36px; flex: none; }
 .ne-banner .ne-icone-btn { width: 36px; height: 36px; margin: -8px -8px -8px 0; }
 .ne-linha:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+.conducao-cartao { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-light); }
+.conducao-linha { align-items: flex-start; }
+.conducao-linha .ne-linha-txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.conducao-linha .ne-ordem { margin-top: 1px; }
+.conducao-linha b { overflow-wrap: anywhere; }

@@ -16,7 +16,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PerfilMembro } from '@prisma/client';
 import { RepertoriosService } from './repertorios.service';
-import { CreateRepertorioDto, UpdateRepertorioDto } from './dto/create-repertorio.dto';
+import { CreateRepertorioDto, DefinirConducaoDto, UpdateRepertorioDto } from './dto/create-repertorio.dto';
 import { ReprovacaoDto } from './dto/aprovacao.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 
@@ -76,6 +76,21 @@ export class RepertoriosController {
       throw new ForbiddenException('Apenas Administrador, Pastor ou Ministro podem editar repertórios.');
     }
     return this.repertoriosService.update(id, dto);
+  }
+
+  @Patch(':id/musicas/:musicaId/conducao')
+  @ApiOperation({ summary: 'Definir quem conduz uma música da escala (ADM, Pastor ou Ministro)' })
+  definirConducao(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('musicaId', ParseIntPipe) musicaId: number,
+    @Body() dto: DefinirConducaoDto,
+    @CurrentUser() user: any,
+  ) {
+    const perfisPermitidos = ['ADM', 'Pastor', 'Ministro'];
+    if (!perfisPermitidos.includes(user.perfil)) {
+      throw new ForbiddenException('Apenas Administrador, Pastor ou Ministro podem definir a condução.');
+    }
+    return this.repertoriosService.definirConducao(id, musicaId, dto.usuarioId ?? null);
   }
 
   @Delete(':id')

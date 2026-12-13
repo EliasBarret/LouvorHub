@@ -21,11 +21,13 @@ import {
   DiffEscalacoes,
   resolverPares,
 } from './escalacao-diff';
+import { resolverConducao } from './conducao';
 
 type Cliente = Prisma.TransactionClient;
 
 const INCLUDE_MUSICA_REPERTORIO = {
   versao: { select: { id: true, nome: true, tom: true, tomFeminino: true } },
+  conducao: { select: { id: true, nome: true } },
   musica: {
     include: {
       tags: { include: { tag: true } },
@@ -149,6 +151,7 @@ export class RepertoriosService {
     const todasMusicas = this.resolverMusicas(dto);
     await this.validarSemSonoplastasNasMusicas(todasMusicas);
     await this.validarVersoes(todasMusicas);
+    const conducoes = this.resolverConducoes(todasMusicas);
 
     const pedirConfirmacao = dto.pedirConfirmacao ?? true;
     const rep = await this.prisma.repertorio.create({
@@ -169,7 +172,7 @@ export class RepertoriosService {
       select: { id: true },
     });
 
-    await this.salvarBlocosEMusicas(rep.id, dto);
+    await this.salvarBlocosEMusicas(rep.id, dto, conducoes);
 
     await this.criarEscalacoes(rep.id, todasMusicas, dto.igrejaId);
 
@@ -212,7 +215,7 @@ export class RepertoriosService {
         localCulto: true,
         igrejaId: true,
         pedirConfirmacao: true,
-        musicas: { select: { musicaId: true, tomOverride: true, versaoId: true } },
+        musicas: { select: { musicaId: true, tomOverride: true, versaoId: true, conducaoId: true } },
         escalacoes: {
           select: {
             usuarioId: true,
@@ -248,6 +251,13 @@ export class RepertoriosService {
       )
       .map((escalacao) => escalacao.usuarioId);
 
+    const conducoesAntes = new Map(antes.musicas.map((musica) => [musica.musicaId, musica.conducaoId]));
+    const conducoes = this.resolverConducoes(todasMusicas, conducoesAntes);
+    // Quem passou a conduzir uma música que antes não conduzia recebe o aviso de alteração.
+    const novosCondutores = [...conducoes]
+      .filter(([musicaId, usuarioId]) => usuarioId !== null && conducoesAntes.get(musicaId) !== usuarioId)
+      .map(([, usuarioId]) => usuarioId as number);
+
     const mudancas = this.compararAgenda(antes, dto, dataCulto);
     const tomAlterado = this.musicasComTomAlterado(antes.musicas, todasMusicas);
 
@@ -276,7 +286,7 @@ export class RepertoriosService {
 
       await tx.repertorioMusica.deleteMany({ where: { repertorioId: id } });
       await tx.blocoRepertorio.deleteMany({ where: { repertorioId: id } });
-      await this.salvarBlocosEMusicas(id, dto, tx);
+      await this.salvarBlocosEMusicas(id, dto, conducoes, tx);
 
       await this.aplicarDiffEscalacoes(tx, id, diff, usuariosParaRemover);
       await this.sincronizarSonoplastas(id, igrejaId, tx);
@@ -307,7 +317,10 @@ export class RepertoriosService {
         diff.criar.length + diff.remover.length + diff.trocarInstrumento.length > 0 ||
         tomAlterado.length > 0 ||
         this.mudouConjuntoDeMusicas(antes.musicas, todasMusicas),
-      usuariosDeMusicasComTomAlterado: this.usuariosDasMusicas(todasMusicas, tomAlterado),
+      usuariosDeMusicasComTomAlterado: [
+        ...this.usuariosDasMusicas(todasMusicas, tomAlterado),
+        ...novosCondutores,
+      ],
     });
 
     return this.getById(id);
@@ -400,6 +413,7 @@ export class RepertoriosService {
   private async salvarBlocosEMusicas(
     repertorioId: number,
     dto: CreateRepertorioDto,
+    conducoes: Map<number, number | null>,
     db: Cliente = this.prisma,
   ) {
     if (dto.blocos?.length) {
@@ -424,6 +438,7 @@ export class RepertoriosService {
               ordem: musicaIdx,
               tomOverride: m.tomOverride,
               versaoId: m.versaoId ?? null,
+              conducaoId: conducoes.get(m.musicaId) ?? null,
             },
           });
         }
@@ -439,10 +454,69 @@ export class RepertoriosService {
             ordem: i,
             tomOverride: m.tomOverride,
             versaoId: m.versaoId ?? null,
+            conducaoId: conducoes.get(m.musicaId) ?? null,
           },
         });
       }
     }
+  }
+
+  /**
+   * Quem conduz cada música (por `musicaId`). Omitido no formulário, mantém o anterior
+   * enquanto a pessoa seguir escalada na música.
+   */
+  private resolverConducoes(
+    musicas: MusicaRepertorioDto[],
+    anteriores = new Map<number, number | null>(),
+  ): Map<number, number | null> {
+    const conducoes = new Map<number, number | null>();
+    for (const musica of musicas) {
+      const conducao = resolverConducao(musica, anteriores.get(musica.musicaId));
+      if (conducao === 'invalida') {
+        throw new BadRequestException(
+          'Quem conduz a música precisa estar escalado nela. Escale a pessoa antes de defini-la na condução.',
+        );
+      }
+      conducoes.set(musica.musicaId, conducao);
+    }
+    return conducoes;
+  }
+
+  /**
+   * Ajuste rápido da condução de uma música, sem reabrir a edição da escala.
+   * Não muda músicas nem equipe, então não volta a escala para aprovação.
+   */
+  async definirConducao(repertorioId: number, musicaId: number, usuarioId: number | null) {
+    const musica = await this.prisma.repertorioMusica.findUnique({
+      where: { repertorioId_musicaId: { repertorioId, musicaId } },
+      select: { conducaoId: true, musica: { select: { titulo: true } }, repertorio: { select: { nome: true } } },
+    });
+    if (!musica) throw new NotFoundException('Música não encontrada nesta escala.');
+
+    if (usuarioId !== null) {
+      const escalado = await this.prisma.musicaEscalada.findFirst({
+        where: { musicaId, escalacao: { repertorioId, usuarioId } },
+        select: { id: true },
+      });
+      if (!escalado) {
+        throw new BadRequestException('Quem conduz a música precisa estar escalado nela.');
+      }
+    }
+
+    await this.prisma.repertorioMusica.update({
+      where: { repertorioId_musicaId: { repertorioId, musicaId } },
+      data: { conducaoId: usuarioId },
+    });
+
+    if (usuarioId !== null && usuarioId !== musica.conducaoId) {
+      await this.notificacoes.notificarAlteracaoRepertorio(
+        [usuarioId],
+        repertorioId,
+        musica.repertorio.nome,
+        `Você vai conduzir “${musica.musica.titulo}”.`,
+      );
+    }
+    return this.getById(repertorioId);
   }
 
   private async criarEscalacoes(
@@ -807,6 +881,7 @@ export class RepertoriosService {
         partes,
         tomOverride: rm.tomOverride ?? null,
         versaoId: rm.versaoId ?? null,
+        conducao: rm.conducao ?? null,
         versao: rm.versao ?? null,
         // Prioridade: tom do culto > tom da versão escolhida > tom da música > (medley) tom da 1ª parte.
         tomEfetivo:

@@ -76,6 +76,23 @@ export class MusicaRepertorioDto {
   @ValidateNested({ each: true })
   @Type(() => MusicoEscaladoDto)
   musicos?: MusicoEscaladoDto[];
+
+  @ApiPropertyOptional({
+    example: 4,
+    nullable: true,
+    description:
+      'Quem conduz a música neste culto (precisa estar entre os escalados nela). Enviar null tira a condução; omitir mantém a atual.',
+  })
+  @IsOptional()
+  @IsInt()
+  conducaoId?: number | null;
+}
+
+export class DefinirConducaoDto {
+  @ApiProperty({ example: 4, nullable: true, description: 'Quem conduz a música; null tira a condução.' })
+  @IsOptional()
+  @IsInt()
+  usuarioId: number | null;
 }
 
 export class BlocoRepertorioDto {

@@ -4,6 +4,7 @@ import { MusicaDoRascunho } from '../nova-escala.models';
 import { NovaEscalaStore } from '../nova-escala.store';
 import { AvatarMembroComponent } from './avatar-membro.component';
 import { PessoaEscalada, pessoaEscalada } from './equipe-apoio';
+import { ConducaoMusicaComponent } from './conducao-musica.component';
 import { SeletorEquipeComponent } from './seletor-equipe.component';
 
 interface CartaoMusica {
@@ -17,7 +18,7 @@ interface CartaoMusica {
 /** Etapa 3 — Equipe: mesma equipe em todas as músicas ou equipe por música. */
 @Component({
   selector: 'app-ne-etapa-equipe',
-  imports: [SeletorEquipeComponent, AvatarMembroComponent],
+  imports: [SeletorEquipeComponent, AvatarMembroComponent, ConducaoMusicaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './etapa-equipe.component.html',
   styleUrl: './etapa-equipe.component.scss',

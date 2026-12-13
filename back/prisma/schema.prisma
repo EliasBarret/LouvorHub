@@ -35,6 +35,7 @@ model Usuario {
   repertoriosCriados Repertorio[]
   aprovacoes       AprovacaoRepertorio[]
   escalacoes       EscalacaoMusico[]
+  conducoes        RepertorioMusica[]
   notificacoes     Notificacao[]
   inscricoesPush   InscricaoPush[]
   indisponibilidades IndisponibilidadeMusico[]
@@ -280,6 +281,9 @@ model RepertorioMusica {
   tomOverride  String?    @map("tom_override") // tom específico para este culto
   versao       MusicaVersao? @relation(fields: [versaoId], references: [id], onDelete: SetNull)
   versaoId     Int?       @map("versao_id") // tom efetivo: tomOverride > versão > música
+  // Quem conduz (puxa) a música neste culto; precisa estar escalado nela.
+  conducao     Usuario?   @relation(fields: [conducaoId], references: [id], onDelete: SetNull)
+  conducaoId   Int?       @map("conducao_id")
 
   @@id([repertorioId, musicaId])
   @@map("repertorios_musicas")

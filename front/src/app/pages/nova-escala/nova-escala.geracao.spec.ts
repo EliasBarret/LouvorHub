@@ -76,6 +76,7 @@ describe('nova-escala.geracao', () => {
       tomOverride: undefined,
       cantores: [3],
       musicos: [{ usuarioId: 5, instrumento: 'Violão' }],
+      conducaoId: null,
     });
   });
 

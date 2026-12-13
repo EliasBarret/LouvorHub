@@ -23,6 +23,24 @@
 
 @if (mesma()) {
   <app-ne-seletor-equipe />
+  @if (cartoes().length > 0 && store.rascunho().equipe.length > 0) {
+    <div class="ne-secao ne-mt">
+      <span class="material-icons-outlined sm" aria-hidden="true">mic</span>
+      Condução por música
+    </div>
+    <p class="ne-dica">Escolha quem conduz cada música. Opcional.</p>
+    <div class="ne-card ne-lista">
+      @for (cartao of cartoes(); track cartao.musica.musicaId) {
+        <div class="ne-linha conducao-linha">
+          <span class="ne-ordem">{{ cartao.ordem }}</span>
+          <span class="ne-linha-txt">
+            <b>{{ cartao.musica.titulo }}</b>
+            <app-ne-conducao-musica [musicaId]="cartao.musica.musicaId" [titulo]="cartao.musica.titulo" />
+          </span>
+        </div>
+      }
+    </div>
+  }
 } @else if (cartoes().length === 0) {
   <p class="ne-dica">Adicione músicas na etapa anterior.</p>
 } @else {
@@ -68,6 +86,9 @@
         </ul>
       } @else {
         <span class="ne-badge perigo">Sem equipe</span>
+      }
+      @if (cartao.equipe.length > 0) {
+        <app-ne-conducao-musica class="conducao-cartao" [musicaId]="cartao.musica.musicaId" [titulo]="cartao.musica.titulo" />
       }
     </div>
   }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
-import { musicasComEquipeDiferente, plural, resumoPaleta, rotuloDataLonga, versaoEmUso } from '../nova-escala.dominio';
+import { conducaoDaMusica, musicasComEquipeDiferente, plural, resumoPaleta, rotuloDataLonga, versaoEmUso } from '../nova-escala.dominio';
 import { opcoesParaMembro, opcoesParaMusica } from '../nova-escala.geracao';
 import { AlertaRevisao, EtapaNovaEscala, NivelAlerta } from '../nova-escala.models';
 import { NovaEscalaStore } from '../nova-escala.store';
@@ -78,6 +78,7 @@ export class EtapaRevisaoComponent {
   protected readonly blocos = computed(() => {
     const rascunho = this.store.rascunho();
     const automatica = rascunho.origem === 'automatica';
+    const cadastro = this.store.membrosPorId();
     let numero = 0;
     return this.store.blocos().map((bloco) => ({
       nome: bloco.nome,
@@ -94,6 +95,7 @@ export class EtapaRevisaoComponent {
         ]
           .filter(Boolean)
           .join(' · '),
+        conducao: this.nomeDaConducao(conducaoDaMusica(rascunho, musica), cadastro),
         motivo: automatica ? (rascunho.motivos.musicas[musica.musicaId] ?? []).slice(0, 2).join(' · ') : '',
         podeTrocar: automatica && opcoesParaMusica(rascunho, musica.musicaId).length > 0,
       })),
@@ -126,6 +128,11 @@ export class EtapaRevisaoComponent {
       ? `${plural(this.store.equipe().length, 'pessoa vai', 'pessoas vão')} receber o pedido ao enviar`
       : 'Desligado: os escalados recebem só o aviso',
   );
+
+  private nomeDaConducao(usuarioId: number | null, cadastro: ReturnType<NovaEscalaStore['membrosPorId']>): string {
+    if (usuarioId === null) return '';
+    return cadastro.get(usuarioId)?.primeiroNome ?? `#${usuarioId}`;
+  }
 
   /** A etapa nova abre no topo, não onde a rolagem estava na revisão. */
   protected irPara(etapa: EtapaNovaEscala): void {

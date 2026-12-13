@@ -79,3 +79,6 @@ h2 {
 .ne-alerta-linha > .material-icons-outlined:last-child {
   color: var(--text-muted);
 }
+
+.ne-linha-txt small.conducao { gap: 3px; color: var(--status-danger); }
+.ne-linha-txt small.conducao b { font-size: inherit; font-weight: 700; }
