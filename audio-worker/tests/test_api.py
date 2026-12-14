@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -56,7 +58,28 @@ def cliente(config, fila):
 
 
 def test_health(cliente):
-    assert cliente.get("/health").json() == {"ok": True, "naFila": 0}
+    assert cliente.get("/health").json() == {"ok": True, "naFila": 0, "callback": True}
+
+
+@pytest.mark.parametrize("faltando", ["url_webhook", "segredo_webhook"])
+def test_sem_callback_recusa_os_jobs_na_hora(config, fila, tmp_path, faltando):
+    # Sem callback o resultado se perderia; o back recebe erro e marca a falha na hora.
+    with TestClient(criar_app(replace(config, **{faltando: ""}), fila)) as cliente:
+        assert cliente.get("/health").json()["callback"] is False
+        youtube = cliente.post(
+            "/jobs/youtube", json={"analiseId": 7, "youtubeId": "dQw4w9WgXcQ"}, headers=CHAVE
+        )
+        upload = cliente.post(
+            "/jobs/upload",
+            data={"analiseId": "8"},
+            files={"arquivo": ("ensaio.m4a", b"audio", "audio/mp4")},
+            headers=CHAVE,
+        )
+    assert youtube.status_code == 500
+    assert upload.status_code == 500
+    assert not fila.jobs
+    assert not (tmp_path / "analise-7").exists()
+    assert not (tmp_path / "analise-8").exists()
 
 
 def test_recusa_sem_chave_interna(cliente, fila):

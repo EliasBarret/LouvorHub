@@ -50,8 +50,10 @@ async function bootstrap() {
   }
 
   const port = process.env.PORT ?? 3000;
-  await app.listen(port, '0.0.0.0');
-  logger.log(`🚀 LouvorHub API rodando em http://0.0.0.0:${port}`);
+  // '::' atende IPv6 e IPv4. A rede privada do Railway usa IPv6: é por ela que chega o callback
+  // do audio-worker (`/api/acordes/webhook`); com '0.0.0.0' essa conexão seria recusada.
+  await app.listen(port, '::');
+  logger.log(`🚀 LouvorHub API rodando na porta ${port} (IPv4 e IPv6)`);
 }
 bootstrap();
 

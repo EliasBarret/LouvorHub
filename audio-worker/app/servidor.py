@@ -12,6 +12,8 @@ import socket
 
 import uvicorn
 
+from .logs import CONFIG as CONFIG_DE_LOGS
+
 log = logging.getLogger("audio-worker")
 
 
@@ -27,7 +29,7 @@ def abrir_socket(porta: int) -> socket.socket:
 def main() -> None:
     porta = int(os.environ.get("PORT", "8000"))
     sock = abrir_socket(porta)
-    servidor = uvicorn.Server(uvicorn.Config("app.main:app", log_level="info"))
+    servidor = uvicorn.Server(uvicorn.Config("app.main:app", log_level="info", log_config=CONFIG_DE_LOGS))
     servidor.run(sockets=[sock])
 
 

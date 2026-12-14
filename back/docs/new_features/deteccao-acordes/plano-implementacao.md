@@ -295,8 +295,8 @@ Observações:
   `urlDaNotificacao`, esses dois tipos abrem `/acordes/{referenciaId}`.
 - **Cron (`@nestjs/schedule`)**, a cada 5 minutos: marca como `falhou` as análises em `processando`
   com `iniciadoEm` há mais de 15 minutos (`motivoFalha = tempo_esgotado`).
-- **Rede privada:** a API hoje escuta em `0.0.0.0`. Se o ambiente do Railway for só IPv6 na rede
-  privada, troca-se para `'::'`, que no Linux também atende IPv4. É preciso confirmar no deploy.
+- **Rede privada:** confirmado no deploy que a rede privada do Railway usa IPv6. A API passou a
+  escutar em `'::'` (atende IPv6 e IPv4); com `0.0.0.0` o callback do worker era recusado.
 
 ## 8. Etapa 4 — Frontend (Angular 19)
 

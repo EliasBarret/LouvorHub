@@ -17,6 +17,7 @@ from . import callback, config as configuracao, processamento
 from .fila import Fila
 from .processamento import Job
 
+# Sem efeito quando sobe pelo app.servidor, que já configura os logs (app/logs.py).
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("audio-worker")
 
@@ -39,12 +40,14 @@ def criar_app(config: configuracao.Config | None = None, fila: Fila | None = Non
         partial(callback.enviar_resultado, url=config.url_webhook, segredo=config.segredo_webhook),
     )
 
+    callback_configurado = bool(config.url_webhook and config.segredo_webhook)
+
     @asynccontextmanager
     async def ciclo_de_vida(_app: FastAPI):
         if not config.chave_interna:
             log.warning("INTERNAL_API_KEY não configurada: todos os jobs serão recusados")
-        if not config.url_webhook or not config.segredo_webhook:
-            log.warning("BACKEND_INTERNAL_URL/WEBHOOK_SECRET ausentes: resultados não serão entregues")
+        if not callback_configurado:
+            log.warning("BACKEND_INTERNAL_URL/WEBHOOK_SECRET ausentes: todos os jobs serão recusados")
         fila.iniciar()
         yield
         await fila.parar()
@@ -56,6 +59,12 @@ def criar_app(config: configuracao.Config | None = None, fila: Fila | None = Non
             x_internal_key.encode(), config.chave_interna.encode()
         ):
             raise HTTPException(status_code=401, detail="Chave interna inválida")
+
+    def exigir_callback() -> None:
+        # Sem callback o resultado se perderia e a análise ficaria "processando" até o cron do
+        # back expirar (15 min). Recusando na hora, o back marca a falha e o usuário já vê.
+        if not callback_configurado:
+            raise HTTPException(status_code=500, detail="Callback não configurado no audio-worker")
 
     def pasta_do_job(analise_id: int) -> Path:
         pasta = config.pasta_trabalho / f"analise-{analise_id}"
@@ -71,16 +80,16 @@ def criar_app(config: configuracao.Config | None = None, fila: Fila | None = Non
 
     @app.get("/health")
     def health() -> dict:
-        return {"ok": True, "naFila": fila.pendentes}
+        return {"ok": True, "naFila": fila.pendentes, "callback": callback_configurado}
 
-    @app.post("/jobs/youtube", status_code=202, dependencies=[Depends(autenticar)])
+    @app.post("/jobs/youtube", status_code=202, dependencies=[Depends(autenticar), Depends(exigir_callback)])
     def job_youtube(corpo: JobYoutube) -> dict:
         if not ID_YOUTUBE.match(corpo.youtubeId):
             raise HTTPException(status_code=422, detail="youtubeId inválido")
         pasta = pasta_do_job(corpo.analiseId)
         return enfileirar(Job(analise_id=corpo.analiseId, pasta=pasta, youtube_id=corpo.youtubeId))
 
-    @app.post("/jobs/upload", status_code=202, dependencies=[Depends(autenticar)])
+    @app.post("/jobs/upload", status_code=202, dependencies=[Depends(autenticar), Depends(exigir_callback)])
     async def job_upload(analiseId: int = Form(gt=0), arquivo: UploadFile = File()) -> dict:
         extensao = Path(arquivo.filename or "").suffix.lower()
         pasta = pasta_do_job(analiseId)

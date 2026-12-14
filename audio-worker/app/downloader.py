@@ -43,6 +43,23 @@ def classificar_erro_download(mensagem: str) -> str:
     return "download_bloqueado"
 
 
+class _LogDoYtDlp:
+    """Mesmo com `quiet`, o yt-dlp imprime os erros no stderr. Eles já voltam na exceção e são
+    logados uma vez pelo processamento; aqui só ficam no nível DEBUG."""
+
+    def debug(self, mensagem: str) -> None:
+        log.debug("yt-dlp: %s", mensagem)
+
+    def info(self, mensagem: str) -> None:
+        log.debug("yt-dlp: %s", mensagem)
+
+    def warning(self, mensagem: str) -> None:
+        log.debug("yt-dlp: %s", mensagem)
+
+    def error(self, mensagem: str) -> None:
+        log.debug("yt-dlp: %s", mensagem)
+
+
 def baixar_audio(
     youtube_id: str,
     pasta: Path,
@@ -64,6 +81,7 @@ def baixar_audio(
         "socket_timeout": 30,
         "retries": 2,
         "cachedir": False,
+        "logger": _LogDoYtDlp(),
     }
     if arquivo_cookies:
         opcoes["cookiefile"] = str(arquivo_cookies)
@@ -88,7 +106,6 @@ def baixar_audio(
         raise
     except yt_dlp.utils.DownloadError as erro:
         mensagem = str(erro)
-        log.warning("yt-dlp falhou para %s: %s", youtube_id, mensagem)
         raise FalhaAnalise(classificar_erro_download(mensagem), mensagem[:500]) from erro
 
     caminho = _arquivo_baixado(info, pasta)
