@@ -45,48 +45,73 @@ export class RepertoriosComponent implements OnInit {
     return new Date(year, month - 1, day);
   }
 
-  private loadData(): void {
-    this.participacoesMap = this.api.getParticipacoesPorRepertorio();
+  /**
+   * Quantas músicas o usuário tem em cada repertório, lido das escalações que já vêm
+   * no próprio repertório (a mesma fonte que o início usa, via /escalacoes/minhas).
+   */
+  private montarParticipacoes(reps: Repertorio[], usuarioId: number): Map<number, number> {
+    const mapa = new Map<number, number>();
+    for (const rep of reps) {
+      const minha = rep.escalacoes?.find(e => e.usuarioId === usuarioId);
+      if (minha) mapa.set(rep.id, minha.musicasEscaladas?.length ?? 0);
+    }
+    return mapa;
+  }
 
+  private loadData(): void {
     this.api.getTags().subscribe(res => { this.tags = res.data; });
 
-    this.api.getUsuarioLogado().subscribe(usuRes => {
-      const user = usuRes.data;
-      this.usuario = user;
-      this.api.getRepertorios().subscribe(repsRes => {
-        const allReps = repsRes.data.conteudo;
-        if (user.perfil === 'ADM' || user.perfil === 'Pastor') {
-          // ADM e Pastor (quem aprova) veem todos os repertórios.
-          this.repertorios = allReps;
-          this.isLoading = false;
-        } else if (user.perfil === 'Sonoplasta') {
-          this.igrejaService.getIgrejasByUsuarioId(user.id).subscribe({
-            next: (membRes) => {
-              const igrejaIds = new Set(membRes.data.map((membro) => membro.id));
-              this.repertorios = allReps.filter(
-                (repertorio) => repertorio.igrejaId != null && igrejaIds.has(repertorio.igrejaId),
-              );
-              this.isLoading = false;
-            },
-            error: () => {
-              this.repertorios = [];
-              this.isLoading = false;
-            },
-          });
-        } else if (user.perfil === 'Musico' || user.perfil === 'Cantor') {
-          // Músicos/Cantores vêem apenas repertórios onde foram escalados
-          this.repertorios = allReps.filter(r => this.participacoesMap.has(r.id));
-          this.isLoading = false;
-        } else {
-          // Ministro vê os repertórios das suas igrejas
-          this.igrejaService.getIgrejasByUsuarioId(user.id).subscribe(membRes => {
-            const igrejaIds = new Set(membRes.data.map(m => m.id));
-            this.repertorios = allReps.filter(r => !r.igrejaId || igrejaIds.has(r.igrejaId));
-            this.isLoading = false;
-          });
-        }
-      });
+    const falhou = () => {
+      this.repertorios = [];
+      this.isLoading = false;
+    };
+
+    this.api.getUsuarioLogado().subscribe({
+      error: falhou,
+      next: usuRes => {
+        const user = usuRes.data;
+        this.usuario = user;
+        this.api.getRepertorios().subscribe({
+          error: falhou,
+          next: repsRes => this.aplicarFiltroPorPerfil(repsRes.data.conteudo, user, falhou),
+        });
+      },
     });
+  }
+
+  private aplicarFiltroPorPerfil(allReps: Repertorio[], user: Usuario, falhou: () => void): void {
+    this.participacoesMap = this.montarParticipacoes(allReps, user.id);
+    const escalado = (r: Repertorio) => this.participacoesMap.has(r.id);
+    const concluir = (reps: Repertorio[]) => {
+      this.repertorios = reps;
+      this.isLoading = false;
+    };
+
+    if (user.perfil === 'ADM' || user.perfil === 'Pastor') {
+      // ADM e Pastor (quem aprova) veem todos os repertórios.
+      concluir(allReps);
+    } else if (user.perfil === 'Musico' || user.perfil === 'Cantor') {
+      // Músicos/Cantores veem apenas os repertórios onde foram escalados.
+      concluir(allReps.filter(escalado));
+    } else if (user.perfil === 'Sonoplasta') {
+      // O back já restringe às igrejas do sonoplasta; aqui só reforça.
+      this.igrejaService.getIgrejasByUsuarioId(user.id).subscribe({
+        next: membRes => {
+          const igrejaIds = new Set(membRes.data.map(membro => membro.id));
+          concluir(allReps.filter(r => r.igrejaId != null && igrejaIds.has(r.igrejaId)));
+        },
+        error: falhou,
+      });
+    } else {
+      // Ministro vê os repertórios das suas igrejas e também aqueles em que foi escalado.
+      this.igrejaService.getIgrejasByUsuarioId(user.id).subscribe({
+        next: membRes => {
+          const igrejaIds = new Set(membRes.data.map(m => m.id));
+          concluir(allReps.filter(r => !r.igrejaId || igrejaIds.has(r.igrejaId) || escalado(r)));
+        },
+        error: () => concluir(allReps.filter(escalado)),
+      });
+    }
   }
 
   private get hoje(): Date {

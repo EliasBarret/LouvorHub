@@ -118,9 +118,4 @@ export class MockApiService {
   getTiposCulto(): Observable<ApiResponse<TipoCulto[]>> {
     return this.repertorioService.getTiposCulto();
   }
-
-  /** @deprecated Use EscalacaoService.getMinhasEscalacoes() instead */
-  getParticipacoesPorRepertorio(): Map<number, number> {
-    return new Map();
-  }
 }
