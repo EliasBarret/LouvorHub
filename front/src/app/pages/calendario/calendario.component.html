@@ -1,86 +1,199 @@
 <div class="calendario-page">
 
-  <!-- Header -->
-  <div class="cal-header">
-    <h1 class="month-title">{{ monthLabel }}</h1>
-    <div class="nav-controls">
-      <button class="nav-btn" (click)="prevMonth()" aria-label="Mês anterior">
-        <span class="material-icons-outlined">chevron_left</span>
-      </button>
-      <button class="today-btn" (click)="goToToday()">Hoje</button>
-      <button class="nav-btn" (click)="nextMonth()" aria-label="Próximo mês">
-        <span class="material-icons-outlined">chevron_right</span>
-      </button>
+  <!-- Cabeçalho -->
+  <header class="cal-header">
+    <h1 class="month-title">
+      {{ nomeMes }} <span class="month-year">{{ viewYear }}</span>
+    </h1>
+
+    <div class="cal-toolbar">
+      <div class="segmented" role="tablist" aria-label="Modo de visualização">
+        <button type="button" role="tab" [attr.aria-selected]="modo === 'mes'"
+                [class.active]="modo === 'mes'" (click)="setModo('mes')">
+          <span class="material-icons-outlined">calendar_view_month</span>
+          <span class="seg-label">Mês</span>
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="modo === 'lista'"
+                [class.active]="modo === 'lista'" (click)="setModo('lista')">
+          <span class="material-icons-outlined">view_agenda</span>
+          <span class="seg-label">Lista</span>
+        </button>
+      </div>
+
+      <div class="nav-controls">
+        <button type="button" class="nav-btn" (click)="prevMonth()" aria-label="Mês anterior">
+          <span class="material-icons-outlined">chevron_left</span>
+        </button>
+        <button type="button" class="today-btn" (click)="goToToday()">Hoje</button>
+        <button type="button" class="nav-btn" (click)="nextMonth()" aria-label="Próximo mês">
+          <span class="material-icons-outlined">chevron_right</span>
+        </button>
+      </div>
     </div>
-  </div>
+  </header>
 
-  @if (loading) {
-    <div class="loading-state">
-      <span class="material-icons-outlined loading-icon">calendar_month</span>
-      <span>Carregando calendário...</span>
+  @if (erro) {
+    <div class="aviso-erro">
+      <span class="material-icons-outlined">error_outline</span>
+      Não foi possível carregar os cultos. Tente novamente mais tarde.
     </div>
-  } @else {
-    <!-- Calendar Grid -->
-    <div class="cal-grid-wrapper">
-      <div class="cal-grid">
+  }
 
-        <!-- Day-of-week headers -->
-        @for (h of dayHeaders; track h) {
-          <div class="day-header">{{ h }}</div>
-        }
-
-        <!-- Calendar cells -->
-        @for (week of weeks; track $index) {
-          @for (day of week; track $index) {
-            <div
-              class="cal-cell"
-              [class.empty]="!day.date"
-              [class.today-cell]="isToday(day)"
-            >
-              @if (day.date) {
-                <span class="day-number" [class.today-number]="isToday(day)">
-                  {{ day.date.getDate() }}
-                </span>
-                <div class="events-list">
-                  @for (event of day.events; track event.repertorioId) {
-                    <a
-                      class="event-chip"
-                      [class.minha-escala]="event.tipo === 'minha-escala' && !event.passado"
-                      [class.outros-cultos]="event.tipo === 'outros-cultos' && !event.passado"
-                      [class.passado]="event.passado"
-                      [routerLink]="['/repertorios', event.repertorioId]"
-                      [title]="(event.horario ? event.horario + ' — ' : '') + event.titulo"
-                    >
-                      @if (event.horario) {
-                        <span class="event-time">{{ event.horario }}</span>
-                      }
-                      {{ event.titulo }}
-                    </a>
-                  }
-                </div>
-              }
+  <!-- ─── Modo Mês ─────────────────────────────────────────────────────── -->
+  @if (modo === 'mes') {
+    <div class="mes-layout">
+      <section class="cal-month" [class.carregando]="loading"
+               (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
+        <div class="weekdays">
+          @for (d of diasSemana; track $index) {
+            <div class="weekday" [class.fim-semana]="$index === 0 || $index === 6">
+              <span class="wd-curto">{{ d.curto }}</span>
+              <span class="wd-medio">{{ d.medio }}</span>
             </div>
           }
+        </div>
+
+        @for (week of weeks; track $index) {
+          <div class="week">
+            @for (day of week; track $index) {
+              @if (day.date) {
+                <button
+                  type="button"
+                  class="day"
+                  [class.fim-semana]="day.fimDeSemana"
+                  [class.today]="isToday(day.date)"
+                  [class.selected]="isSelected(day.date)"
+                  [class.tem-eventos]="day.events.length > 0"
+                  [attr.aria-label]="rotuloDia(day.date) + (day.events.length ? ', ' + day.events.length + ' culto(s)' : '')"
+                  [attr.aria-pressed]="isSelected(day.date)"
+                  (click)="selecionar(day)"
+                >
+                  <span class="day-number">{{ day.date.getDate() }}</span>
+
+                  <span class="day-events">
+                    @for (event of day.events.slice(0, maxEventosCelula); track event.repertorioId) {
+                      <span
+                        class="event-chip"
+                        [class.minha]="event.minhaEscala"
+                        [class.passado]="event.passado"
+                        [title]="(event.horario ? event.horario + ' · ' : '') + event.titulo"
+                        (click)="abrirChip(event, $event)"
+                      >
+                        @if (event.horario) {
+                          <span class="chip-time">{{ event.horario }}</span>
+                        }
+                        <span class="chip-title">{{ event.titulo }}</span>
+                      </span>
+                    }
+                    @if (day.events.length > maxEventosCelula) {
+                      <span class="mais">+{{ day.events.length - maxEventosCelula }}</span>
+                    }
+                  </span>
+                </button>
+              } @else {
+                <div class="day vazio" aria-hidden="true"></div>
+              }
+            }
+          </div>
         }
+      </section>
 
-      </div>
+      <!-- Cultos do dia selecionado -->
+      <section class="dia-painel" aria-live="polite">
+        <h2 class="dia-titulo" [class.hoje]="isToday(selecionado)">{{ tituloSelecionado }}</h2>
+
+        @if (loading) {
+          <div class="estado">Carregando…</div>
+        } @else if (eventosSelecionados.length === 0) {
+          <div class="estado">
+            <span class="material-icons-outlined">event_available</span>
+            Nenhum culto neste dia
+          </div>
+        } @else {
+          <ul class="eventos">
+            @for (event of eventosSelecionados; track event.repertorioId) {
+              <ng-container *ngTemplateOutlet="itemEvento; context: { $implicit: event }" />
+            }
+          </ul>
+        }
+      </section>
     </div>
+  }
 
-    <!-- Legend -->
+  <!-- ─── Modo Lista ───────────────────────────────────────────────────── -->
+  @if (modo === 'lista') {
+    <section class="agenda" #listaAgenda (touchstart)="onTouchStart($event)" (touchend)="onTouchEnd($event)">
+      @if (loading) {
+        <div class="estado">Carregando…</div>
+      } @else if (agenda.length === 0) {
+        <div class="estado grande">
+          <span class="material-icons-outlined">event_busy</span>
+          Nenhum culto em {{ nomeMes.toLowerCase() }}
+        </div>
+      } @else {
+        @for (dia of agenda; track dia.key) {
+          <div class="agenda-dia" [attr.data-dia]="dia.key">
+            <h3 class="agenda-titulo" [class.hoje]="isToday(dia.date)">{{ rotuloDia(dia.date) }}</h3>
+            <ul class="eventos">
+              @for (event of dia.events; track event.repertorioId) {
+                <ng-container *ngTemplateOutlet="itemEvento; context: { $implicit: event }" />
+              }
+            </ul>
+          </div>
+        }
+      }
+    </section>
+  }
+
+  <!-- Legenda -->
+  @if (!loading && temOutrosCultos) {
     <div class="legend">
-      <div class="legend-item">
-        <div class="legend-dot minha-escala-dot"></div>
-        <span>Minha escala</span>
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot outros-cultos-dot"></div>
-        <span>Outros cultos</span>
-      </div>
-      <div class="legend-item">
-        <div class="legend-dot passados-dot"></div>
-        <span>Passados</span>
-      </div>
+      <span class="legend-item"><i class="legend-bar minha"></i>Minha escala</span>
+      <span class="legend-item"><i class="legend-bar"></i>Outros cultos</span>
     </div>
   }
 
 </div>
+
+<ng-template #itemEvento let-event>
+  <li>
+    <button type="button" class="evento" [class.minha]="event.minhaEscala" [class.passado]="event.passado"
+            (click)="abrir(event)">
+      <span class="evento-barra"></span>
+      <span class="evento-info">
+        <span class="evento-titulo">{{ event.titulo }}</span>
+        <span class="evento-meta">
+          @if (event.tipoCulto && event.tipoCulto !== event.titulo) {
+            <span>{{ event.tipoCulto }}</span>
+          }
+          @if (event.local) {
+            <span class="meta-local">
+              <span class="material-icons-outlined">place</span>{{ event.local }}
+            </span>
+          }
+        </span>
+        @if (event.minhaEscala || event.pendente) {
+          <span class="evento-tags">
+            @if (event.minhaEscala) {
+              <span class="tag tag-minha">Você está escalado</span>
+            }
+            @if (event.pendente) {
+              <span class="tag tag-pendente">Aguardando aprovação</span>
+            }
+          </span>
+        }
+      </span>
+      <span class="evento-horario">
+        @if (event.horario) {
+          <span>{{ event.horario }}</span>
+          @if (event.horarioFim) {
+            <span class="fim">{{ event.horarioFim }}</span>
+          }
+        } @else {
+          <span class="fim">—</span>
+        }
+      </span>
+      <span class="material-icons-outlined evento-chevron">chevron_right</span>
+    </button>
+  </li>
+</ng-template>

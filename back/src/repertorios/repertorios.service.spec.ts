@@ -9,6 +9,7 @@ describe('RepertoriosService', () => {
     repertorio: {
       create: jest.fn(),
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       update: jest.fn(),
       findMany: jest.fn(),
       count: jest.fn(),
@@ -250,18 +251,52 @@ describe('RepertoriosService', () => {
     });
 
     it('não permite ao sonoplasta abrir repertórios de igrejas sem vínculo', async () => {
-      prisma.repertorio.findUnique.mockResolvedValue({
-        id: 20,
-        igrejaId: 6,
-        musicas: [],
-        blocos: [],
-        escalacoes: [],
-      });
-      prisma.membroIgreja.findUnique.mockResolvedValue(null);
+      prisma.membroIgreja.findMany.mockResolvedValue([{ igrejaId: 5 }]);
+      prisma.repertorio.findFirst.mockResolvedValue(null);
 
       await expect(
         service.getByIdForUsuario(20, { id: 4, perfil: 'Sonoplasta' }),
       ).rejects.toThrow('Repertório não encontrado.');
+      expect(prisma.repertorio.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { AND: [{ id: 20 }, { igrejaId: { in: [5] } }] } }),
+      );
+    });
+  });
+
+  describe('visibilidade de músicos, cantores e ministros', () => {
+    const escalado = (usuarioId: number) => ({ escalacoes: { some: { usuarioId } } });
+
+    it.each([PerfilMembro.Musico, PerfilMembro.Cantor])(
+      '%s só lista os repertórios em que está escalado',
+      async (perfil) => {
+        await service.getAll(0, 50, { id: 12, perfil });
+
+        expect(prisma.repertorio.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: escalado(12) }),
+        );
+        expect(prisma.repertorio.count).toHaveBeenCalledWith({ where: escalado(12) });
+      },
+    );
+
+    it('músico não abre um repertório em que não está escalado', async () => {
+      prisma.repertorio.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getByIdForUsuario(30, { id: 12, perfil: PerfilMembro.Musico }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.repertorio.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('ministro vê os das suas igrejas, os que criou e aqueles em que foi escalado', async () => {
+      prisma.membroIgreja.findMany.mockResolvedValue([{ igrejaId: 3 }]);
+
+      await service.getAll(0, 50, { id: 8, perfil: PerfilMembro.Ministro });
+
+      expect(prisma.repertorio.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { OR: [{ igrejaId: { in: [3] } }, { criadorId: 8 }, escalado(8)] },
+        }),
+      );
     });
   });
 

@@ -1,309 +1,588 @@
+// Cores dos eventos: "minha escala" em azul (destaque, como um calendário próprio no iOS)
+// e "outros cultos" no tom de marca.
 .calendario-page {
+  --cal-minha: var(--status-info);
+  --cal-minha-rgb: var(--status-info-rgb);
+  --cal-outros: var(--accent-gold);
+  --cal-hoje: var(--status-danger);
+
   width: 100%;
 }
 
-// ─── Header ─────────────────────────────────────────────────────────────────
+// ─── Cabeçalho ──────────────────────────────────────────────────────────────
 
 .cal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
 }
 
 .month-title {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
   color: var(--text-primary);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.month-year {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.cal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--border-light);
+  border: 1px solid var(--border-color);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+
+    .material-icons-outlined { font-size: 18px; }
+
+    &.active {
+      background: var(--bg-white);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+    }
+  }
 }
 
 .nav-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.nav-btn,
+.today-btn {
+  height: 36px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-white);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover { background: var(--border-light); }
 }
 
 .nav-btn {
   width: 36px;
-  height: 36px;
   border-radius: 50%;
-  border: 1px solid var(--border-color);
-  background: var(--bg-white);
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  color: var(--text-primary);
-  transition: background 0.2s;
 
-  &:hover {
-    background: var(--border-light);
-  }
-
-  .material-icons-outlined {
-    font-size: 20px;
-  }
+  .material-icons-outlined { font-size: 20px; }
 }
 
 .today-btn {
-  padding: 6px 18px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  background: var(--bg-white);
+  padding: 0 16px;
+  border-radius: 999px;
   font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  color: var(--text-primary);
-  transition: background 0.2s;
-
-  &:hover {
-    background: var(--border-light);
-  }
+  font-weight: 600;
 }
 
-// ─── Loading State ────────────────────────────────────────────────────────────
-
-.loading-state {
+.aviso-erro {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 80px 0;
-  color: var(--text-muted);
-  font-size: 15px;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  font-size: 14px;
 }
 
-.loading-icon {
-  font-size: 24px;
-  opacity: 0.5;
+// ─── Layout do modo Mês ─────────────────────────────────────────────────────
+
+.mes-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
 }
 
-// ─── Calendar Grid ────────────────────────────────────────────────────────────
+// ─── Grade do mês ───────────────────────────────────────────────────────────
 
-.cal-grid-wrapper {
+.cal-month {
   background: var(--bg-white);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: var(--shadow-card);
+  touch-action: pan-y;
+  transition: opacity 0.2s;
+
+  &.carregando { opacity: 0.6; }
 }
 
-.cal-grid {
+.weekdays,
+.week {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
-.day-header {
+.weekday {
   padding: 10px 4px;
   text-align: center;
   font-size: 11px;
   font-weight: 700;
-  color: var(--text-secondary);
-  text-transform: uppercase;
   letter-spacing: 0.6px;
+  color: var(--text-secondary);
   border-bottom: 1px solid var(--border-color);
-  border-right: 1px solid var(--border-color);
 
-  &:last-child {
-    border-right: none;
-  }
+  &.fim-semana { color: var(--text-muted); }
+
+  .wd-curto { display: none; }
 }
 
-.cal-cell {
-  min-height: 110px;
-  padding: 8px;
-  border-right: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
-  vertical-align: top;
-  transition: background 0.15s;
+.week + .week { border-top: 1px solid var(--border-light); }
 
-  // Remove right border from last column of each row
-  &:nth-child(7n) {
-    border-right: none;
+.day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 112px;
+  min-width: 0;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s;
+
+  &:hover:not(.vazio) { background: var(--border-light); }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
   }
 
-  // Remove bottom border from last row (approximate: handled by wrapper overflow)
-  &.empty {
-    background: var(--border-light);
-    opacity: 0.6;
-  }
-
-  &.today-cell {
-    background: rgba(var(--primary-rgb), 0.04);
-  }
+  &.vazio { cursor: default; }
 }
-
-// ─── Day Number ───────────────────────────────────────────────────────────────
 
 .day-number {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  min-width: 28px;
   height: 28px;
-  font-size: 13px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
-  border-radius: 50%;
-  margin-bottom: 4px;
 
-  &.today-number {
+  .fim-semana & { color: var(--text-muted); }
+
+  // Hoje: número em vermelho; selecionado: círculo preenchido (vermelho se for hoje).
+  .today & {
+    color: var(--cal-hoje);
+    font-weight: 700;
+  }
+
+  .selected & {
     background: var(--primary);
     color: var(--primary-on);
     font-weight: 700;
   }
+
+  .today.selected & {
+    background: var(--cal-hoje);
+    color: var(--status-danger-on);
+  }
 }
 
-// ─── Event Chips ──────────────────────────────────────────────────────────────
-
-.events-list {
+.day-events {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .event-chip {
-  display: block;
-  padding: 2px 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 6px 2px 5px;
+  border-left: 3px solid var(--cal-outros);
   border-radius: 4px;
+  background: color-mix(in srgb, var(--cal-outros) 18%, transparent);
+  color: var(--text-primary);
   font-size: 11px;
-  font-weight: 500;
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
+  transition: filter 0.12s;
+
+  &:hover { filter: brightness(1.12); }
+
+  &.minha {
+    border-left-color: var(--cal-minha);
+    background: rgba(var(--cal-minha-rgb), 0.18);
+  }
+
+  &.passado { opacity: 0.5; }
+}
+
+.chip-time {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-title {
+  overflow: hidden;
   text-overflow: ellipsis;
-  text-decoration: none;
+}
+
+.mais {
+  padding-left: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+// ─── Painel do dia / lista de eventos ───────────────────────────────────────
+
+.dia-painel {
+  position: sticky;
+  top: 16px;
+  padding: 16px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.dia-titulo,
+.agenda-titulo {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+
+  &.hoje { color: var(--cal-hoje); }
+}
+
+.estado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 0;
+  color: var(--text-muted);
+  font-size: 14px;
+
+  .material-icons-outlined { font-size: 20px; opacity: 0.7; }
+
+  &.grande { padding: 64px 0; font-size: 15px; }
+}
+
+.eventos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+
+  li + li .evento { border-top: 1px solid var(--border-light); }
+}
+
+.evento {
+  display: grid;
+  grid-template-columns: 4px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: filter 0.15s;
+  border-radius: var(--radius-sm);
+  transition: background 0.12s;
 
-  &:hover {
-    filter: brightness(0.92);
+  &:hover { background: var(--border-light); }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
   }
 
-  &.minha-escala {
-    background: rgba(var(--primary-rgb), 0.15);
-    color: var(--primary-dark);
-  }
+  &.passado { opacity: 0.55; }
+}
 
-  &.outros-cultos {
-    background: var(--accent-beige);
-    color: var(--status-warning);
-  }
+.evento-barra {
+  align-self: stretch;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--cal-outros);
 
-  &.passado {
-    background: var(--border-light);
+  .minha & { background: var(--cal-minha); }
+}
+
+.evento-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.evento-titulo {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.evento-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.meta-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+
+  .material-icons-outlined { font-size: 14px; }
+}
+
+.evento-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tag-minha {
+  background: rgba(var(--cal-minha-rgb), 0.16);
+  color: var(--cal-minha);
+}
+
+.tag-pendente {
+  background: rgba(var(--status-warning-rgb), 0.16);
+  color: var(--status-warning);
+}
+
+.evento-horario {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+
+  .fim {
+    font-weight: 400;
     color: var(--text-muted);
   }
 }
 
-.event-time {
-  font-weight: 600;
-  margin-right: 3px;
+.evento-chevron {
+  font-size: 18px;
+  color: var(--text-muted);
 }
 
-// ─── Legend ───────────────────────────────────────────────────────────────────
+// ─── Modo Lista ─────────────────────────────────────────────────────────────
+
+.agenda {
+  max-width: 760px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 4px 16px 8px;
+  touch-action: pan-y;
+}
+
+.agenda-dia {
+  scroll-margin-top: 72px;
+  padding-top: 14px;
+
+  & + & { border-top: 1px solid var(--border-color); }
+}
+
+.agenda-titulo {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 0;
+  margin-bottom: 4px;
+  background: var(--bg-white);
+}
+
+// ─── Legenda ────────────────────────────────────────────────────────────────
 
 .legend {
   display: flex;
-  gap: 24px;
-  margin-top: 16px;
-  padding: 0 4px;
   flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 14px;
+  padding: 0 4px;
 }
 
 .legend-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
   color: var(--text-secondary);
 }
 
-.legend-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  flex-shrink: 0;
+.legend-bar {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cal-outros);
 
-  &.minha-escala-dot {
-    background: rgba(var(--primary-rgb), 0.35);
-    border: 1px solid rgba(var(--primary-rgb), 0.5);
-  }
-
-  &.outros-cultos-dot {
-    background: var(--accent-beige);
-    border: 1px solid var(--accent-gold);
-  }
-
-  &.passados-dot {
-    background: var(--border-light);
-    border: 1px solid var(--border-color);
-  }
+  &.minha { background: var(--cal-minha); }
 }
 
-// ─── Responsive ───────────────────────────────────────────────────────────────
+// ─── Telas médias: painel do dia vai para baixo da grade ────────────────────
 
-@media (max-width: 640px) {
-  .month-title {
-    font-size: 20px;
+@media (max-width: 1100px) {
+  .mes-layout { grid-template-columns: minmax(0, 1fr); }
+
+  .dia-painel { position: static; }
+}
+
+// ─── Celular: grade compacta estilo iOS (barras no lugar dos chips) ─────────
+
+@media (max-width: 768px) {
+  .cal-header {
+    margin-bottom: 12px;
+    gap: 12px;
   }
 
-  // Força todas as linhas com a mesma altura fixa
-  .cal-grid {
-    grid-auto-rows: 72px;
+  .month-title { font-size: 26px; }
+
+  .cal-toolbar {
+    width: 100%;
+    justify-content: space-between;
   }
 
-  .day-header {
-    font-size: 9px;
-    padding: 8px 2px;
+  .segmented button {
+    padding: 0 10px;
+
+    .seg-label { display: none; }
+  }
+
+  .cal-month,
+  .agenda {
+    border-radius: var(--radius-md);
+  }
+
+  .weekday {
+    padding: 8px 0 6px;
+    font-size: 12px;
     letter-spacing: 0;
+
+    .wd-curto { display: inline; }
+    .wd-medio { display: none; }
   }
 
-  .cal-cell {
-    height: 72px;
-    min-height: unset;
-    padding: 6px 4px;
-    overflow: hidden;
+  .day {
+    min-height: 64px;
+    align-items: center;
+    padding: 6px 2px;
+    gap: 3px;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover:not(.vazio) { background: transparent; }
   }
 
   .day-number {
-    width: 22px;
-    height: 22px;
-    font-size: 11px;
-    margin-bottom: 4px;
+    align-self: center;
+    min-width: 32px;
+    height: 32px;
+    font-size: 16px;
   }
 
-  // Exibe eventos como pontos coloridos em vez de chips com texto
-  .events-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 3px;
+  .day-events {
+    width: 100%;
+    align-items: center;
   }
 
-  .event-time {
-    display: none;
-  }
-
+  // Cada culto vira uma barrinha colorida ("Empilhado" do iOS): dá para contar e distinguir
+  // a escala do usuário sem texto ilegível, e o toque seleciona o dia.
   .event-chip {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
+    width: 78%;
+    height: 4px;
     padding: 0;
+    border: none;
+    border-radius: 2px;
     font-size: 0;
-    min-width: unset;
-    flex-shrink: 0;
-    white-space: nowrap;
-    overflow: hidden;
+    background: var(--cal-outros);
 
-    &.minha-escala {
-      background: var(--primary);
-    }
+    &.minha { background: var(--cal-minha); }
 
-    &.outros-cultos {
-      background: var(--accent-gold);
-    }
-
-    &.passado {
-      background: var(--text-muted);
-    }
+    .chip-time,
+    .chip-title { display: none; }
   }
+
+  .mais {
+    padding: 0;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .dia-painel {
+    padding: 14px 12px 6px;
+  }
+
+  .agenda { padding: 0 12px 6px; }
+
+  .evento { padding: 12px 2px; gap: 10px; }
+
+  .evento-chevron { display: none; }
+
+  .evento { grid-template-columns: 4px minmax(0, 1fr) auto; }
 }

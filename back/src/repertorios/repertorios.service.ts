@@ -94,10 +94,7 @@ export class RepertoriosService {
   };
 
   async getAll(page = 0, size = 50, usuario?: { id: number; perfil: PerfilMembro }) {
-    const igrejaIds = await this.getIgrejaIdsSonoplasta(usuario);
-    const where = igrejaIds
-      ? { igrejaId: { in: igrejaIds } }
-      : {};
+    const where = await this.filtroVisibilidade(usuario);
     const [repertorios, total] = await this.prisma.$transaction([
       this.prisma.repertorio.findMany({
         skip: page * size,
@@ -126,25 +123,55 @@ export class RepertoriosService {
   }
 
   async getByIdForUsuario(id: number, usuario: { id: number; perfil: PerfilMembro }) {
-    if (usuario.perfil !== PerfilMembro.Sonoplasta) return this.getById(id);
+    const filtro = await this.filtroVisibilidade(usuario);
+    if (Object.keys(filtro).length === 0) return this.getById(id);
 
-    const rep = await this.prisma.repertorio.findUnique({
-      where: { id },
+    const rep = await this.prisma.repertorio.findFirst({
+      where: { AND: [{ id }, filtro] },
       include: this.include,
     });
-    if (!rep?.igrejaId) throw new NotFoundException('Repertório não encontrado.');
-
-    const vinculo = await this.prisma.membroIgreja.findUnique({
-      where: {
-        usuarioId_igrejaId: {
-          usuarioId: usuario.id,
-          igrejaId: rep.igrejaId,
-        },
-      },
-      select: { id: true },
-    });
-    if (!vinculo) throw new NotFoundException('Repertório não encontrado.');
+    // 404 (e não 403) para não revelar a existência de repertórios fora do alcance do usuário.
+    if (!rep) throw new NotFoundException('Repertório não encontrado.');
     return this.format(rep);
+  }
+
+  /**
+   * Quais repertórios o usuário pode ver (listagem, detalhe e calendário):
+   * - ADM e Pastor (quem aprova): todos;
+   * - Sonoplasta: os das igrejas em que tem vínculo;
+   * - Ministro: os das suas igrejas, os que criou e aqueles em que foi escalado;
+   * - Músico e Cantor: apenas aqueles em que foi escalado.
+   * Perfil desconhecido cai no caso mais restrito.
+   */
+  private async filtroVisibilidade(
+    usuario?: { id: number; perfil: PerfilMembro },
+  ): Promise<Prisma.RepertorioWhereInput> {
+    if (!usuario) return {};
+    if (usuario.perfil === PerfilMembro.ADM || usuario.perfil === PerfilMembro.Pastor) return {};
+
+    const escalado: Prisma.RepertorioWhereInput = { escalacoes: { some: { usuarioId: usuario.id } } };
+
+    if (usuario.perfil === PerfilMembro.Sonoplasta) {
+      return { igrejaId: { in: await this.getIgrejaIds(usuario.id) } };
+    }
+    if (usuario.perfil === PerfilMembro.Ministro) {
+      return {
+        OR: [
+          { igrejaId: { in: await this.getIgrejaIds(usuario.id) } },
+          { criadorId: usuario.id },
+          escalado,
+        ],
+      };
+    }
+    return escalado;
+  }
+
+  private async getIgrejaIds(usuarioId: number): Promise<number[]> {
+    const vinculos = await this.prisma.membroIgreja.findMany({
+      where: { usuarioId },
+      select: { igrejaId: true },
+    });
+    return vinculos.map((vinculo) => vinculo.igrejaId);
   }
 
   async create(dto: CreateRepertorioDto, userId: number) {
@@ -630,11 +657,7 @@ export class RepertoriosService {
 
   private async getIgrejaIdsSonoplasta(usuario?: { id: number; perfil: PerfilMembro }) {
     if (usuario?.perfil !== PerfilMembro.Sonoplasta) return undefined;
-    const vinculos = await this.prisma.membroIgreja.findMany({
-      where: { usuarioId: usuario.id },
-      select: { igrejaId: true },
-    });
-    return vinculos.map((vinculo) => vinculo.igrejaId);
+    return this.getIgrejaIds(usuario.id);
   }
 
   private async upsertMusicaEscalada(
