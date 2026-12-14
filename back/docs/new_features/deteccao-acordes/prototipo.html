@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo · Detectar Acordes — LouvorHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+<style>
+/* Tokens copiados de front/src/styles.scss */
+:root{--primary:#08090C;--primary-on:#F4E7DC;--accent-gold:#80624E;--accent-beige:#F4E7DC;--accent-beige-light:#FBF7F2;--bg-main:#FAF7F3;--bg-white:#FFFFFF;--bg-sidebar:#FFFCF9;--bg-surface:#FFFCF9;--text-primary:#211A16;--text-secondary:#665C55;--text-muted:#75665D;--border-color:#E8DED5;--border-light:#F1EAE4;--ok:#067647;--ok-bg:#ECFDF3;--ok-border:#ABEFC6;--warn:#8A4B08;--warn-bg:#FEF6EE;--warn-border:#F7B27A;--danger:#B42318;--danger-bg:#FEF3F2;--danger-border:#FECDCA;--info:#175CD3;--info-bg:#EFF8FF;--info-border:#B2DDFF;--page-bg:#EAE3DB;--panel-bg:#FFFCF9;--video-bg:#1b1714}
+[data-theme=dark]{--primary:#F4E7DC;--primary-on:#08090C;--accent-gold:#D6B79E;--accent-beige:#352922;--accent-beige-light:#2B231F;--bg-main:#10100F;--bg-white:#191715;--bg-sidebar:#141312;--bg-surface:#211D1A;--text-primary:#F4E7DC;--text-secondary:#C7B9AE;--text-muted:#A5968B;--border-color:#3B332E;--border-light:#2C2723;--ok:#75DDB0;--ok-bg:#133B2B;--ok-border:#276749;--warn:#FEC84B;--warn-bg:#3A2D17;--warn-border:#6B4E1D;--danger:#FDA29B;--danger-bg:#401A18;--danger-border:#7A271A;--info:#84CAFF;--info-bg:#142F4C;--info-border:#1849A9;--page-bg:#070707;--panel-bg:#141211;--video-bg:#000}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;font-size:14px;color:var(--text-primary);background:var(--page-bg);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input{font:inherit;color:var(--text-primary)}
+.material-icons-outlined{font-size:20px;line-height:1;vertical-align:middle}
+
+/* ── Moldura do protótipo ── */
+.topo{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;background:var(--panel-bg);border-bottom:1px solid var(--border-color)}
+.topo strong{display:block;font-size:15px}.topo span.sub{color:var(--text-secondary);font-size:12.5px}
+.topo button{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-white);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+.pagina{display:grid;grid-template-columns:270px 1fr;gap:24px;padding:24px;align-items:start}
+.painel{position:sticky;top:82px;max-height:calc(100vh - 106px);overflow:auto;padding:16px;border-radius:18px;background:var(--panel-bg);border:1px solid var(--border-color)}
+.painel h3{margin:4px 6px 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.nav-estado{width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;text-align:left;font-size:13px;font-weight:500;color:var(--text-secondary)}
+.nav-estado:hover{background:var(--accent-beige-light)}.nav-estado.on{background:var(--primary);color:var(--primary-on)}
+.nav-estado .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;border:1px solid currentColor;flex:none}
+.notas{margin-top:14px;padding-top:14px;border-top:1px solid var(--border-color)}
+.notas h2{font-size:15px;margin-bottom:8px}
+.notas ul{display:flex;flex-direction:column;gap:7px;padding-left:18px}.notas li{font-size:12.5px;line-height:1.45;color:var(--text-secondary)}.notas li b{color:var(--text-primary)}
+.notas code{font-size:11px;padding:1px 5px;border-radius:5px;background:var(--accent-beige-light);border:1px solid var(--border-light)}
+.palco{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;justify-content:center}
+.moldura-legenda{font-size:12px;color:var(--text-muted);text-align:center;margin-top:10px}
+
+/* Navegador (desktop) */
+.browser{width:min(1060px,100%);height:720px;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid var(--border-color);box-shadow:0 30px 80px rgba(0,0,0,.25);background:var(--bg-main)}
+.browser-barra{flex:none;height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--panel-bg);border-bottom:1px solid var(--border-color)}
+.browser-barra i{width:11px;height:11px;border-radius:50%;background:var(--border-color)}
+.browser-url{margin-left:12px;flex:1;max-width:420px;height:24px;border-radius:8px;background:var(--bg-white);border:1px solid var(--border-light);font-size:12px;color:var(--text-muted);display:flex;align-items:center;padding:0 10px}
+.desk{flex:1;display:flex;min-height:0}
+.desk-side{width:220px;flex:none;background:var(--bg-sidebar);border-right:1px solid var(--border-color);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px 18px;font-weight:800;font-size:17px}
+.logo-ic{width:34px;height:34px;border-radius:50%;background:var(--primary);color:var(--primary-on);display:grid;place-items:center}
+.side-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--text-secondary);text-align:left;width:100%}
+.side-item:hover{background:var(--border-light);color:var(--text-primary)}
+.side-item.on{background:var(--primary);color:var(--primary-on)}
+.side-item .novo{margin-left:auto;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--accent-gold);color:var(--primary-on)}
+.side-item.on .novo{background:var(--primary-on);color:var(--primary)}
+.desk-col{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{flex:none;height:52px;display:flex;align-items:center;justify-content:flex-end;gap:4px;padding:0 16px;border-bottom:1px solid var(--border-color);background:var(--bg-main)}
+.icon-btn{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:var(--text-secondary)}
+.icon-btn:hover{background:var(--accent-beige-light);color:var(--text-primary)}
+.icon-btn:disabled{opacity:.35;cursor:default}
+
+/* Celular */
+.phone{position:relative;width:390px;height:820px;display:flex;flex-direction:column;overflow:hidden;border:10px solid #0d0d0d;border-radius:48px;background:var(--bg-main);box-shadow:0 30px 80px rgba(0,0,0,.25),0 0 0 1px #2a2a2a}
+.status{flex:none;height:38px;display:flex;align-items:center;justify-content:space-between;padding:4px 26px 0;font-weight:700;font-size:13px}
+.status .material-icons-outlined{font-size:15px;margin-left:3px}
+.mob-top{flex:none;height:50px;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--border-color)}
+.mob-top .spacer{flex:1}
+.bottom-nav{flex:none;height:66px;display:flex;justify-content:space-around;align-items:center;border-top:1px solid var(--border-color);background:var(--bg-sidebar);padding-bottom:6px}
+.bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--text-muted)}
+.drawer-fundo{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:30}
+.drawer{position:absolute;top:0;left:0;bottom:0;width:260px;z-index:31;background:var(--bg-sidebar);padding:52px 12px 12px;display:flex;flex-direction:column;gap:4px;box-shadow:4px 0 24px rgba(0,0,0,.2)}
+
+/* ── Tela (compartilhada; container queries decidem desktop × celular) ── */
+.tela-host{flex:1;min-height:0;position:relative;container-type:inline-size;display:flex;flex-direction:column}
+.rolagem{flex:1;overflow-y:auto;scrollbar-width:thin}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+@container (min-width:700px){.wrap{padding:28px 32px}}
+
+.hero{border-radius:20px;padding:22px 18px;background:linear-gradient(135deg,var(--accent-beige) 0%,var(--bg-surface) 70%);border:1px solid var(--border-color);position:relative;overflow:hidden}
+@container (min-width:700px){.hero{padding:34px 36px}}
+.hero h1{font-size:22px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+@container (min-width:700px){.hero h1{font-size:28px}}
+.hero p{margin-top:6px;color:var(--text-secondary);font-size:13.5px;line-height:1.45;max-width:520px}
+.hero-onda{position:absolute;right:-10px;top:14px;display:flex;align-items:center;gap:4px;opacity:.18;pointer-events:none}
+.hero-onda i{display:block;width:6px;border-radius:3px;background:var(--text-primary)}
+.entrada{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+@container (min-width:700px){.entrada{flex-direction:row;align-items:center}}
+.campo{flex:1;display:flex;align-items:center;gap:8px;height:50px;padding:0 6px 0 14px;border-radius:14px;background:var(--bg-white);border:1.5px solid var(--border-color);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.campo:focus-within{border-color:var(--accent-gold)}
+.campo input{flex:1;min-width:0;height:100%;border:none;outline:none;background:none;font-size:14px}
+.campo .yt{color:#E5484D}
+.btn{height:42px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 16px;border-radius:12px;font-weight:700;font-size:14px;white-space:nowrap}
+.btn .material-icons-outlined{font-size:18px}
+.btn-pri{background:var(--primary);color:var(--primary-on)}
+.btn-pri:disabled{opacity:.4;cursor:default}
+.btn-sec{background:var(--bg-white);border:1px solid var(--border-color)}
+.btn-sec:hover{background:var(--accent-beige-light)}
+.btn-dash{border:1.5px dashed var(--border-color);color:var(--text-secondary)}
+.btn.sm{height:32px;padding:0 11px;border-radius:9px;font-size:12.5px;font-weight:600;gap:5px}
+.btn.sm .material-icons-outlined{font-size:16px}
+.entrada .ou{display:none;color:var(--text-muted);font-size:12.5px}
+@container (min-width:700px){.entrada .ou{display:block}}
+.dica{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-muted)}
+.dica span{display:inline-flex;align-items:center;gap:4px}.dica .material-icons-outlined{font-size:15px}
+.dica.erro{color:var(--danger)}
+.exemplos{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--text-muted)}
+.exemplos button{padding:3px 9px;border-radius:999px;border:1px dashed var(--border-color);font-size:11.5px;color:var(--text-secondary)}
+
+.secao{margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.secao h2{font-size:16px;font-weight:700}
+.cota{font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+.cota-barra{width:70px;height:5px;border-radius:3px;background:var(--border-color);overflow:hidden}.cota-barra i{display:block;height:100%;background:var(--accent-gold)}
+.filtros{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.busca{flex:1 1 220px;display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:11px;background:var(--bg-white);border:1px solid var(--border-color);color:var(--text-muted)}
+.busca input{flex:1;min-width:0;border:none;outline:none;background:none;font-size:13px}
+.chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border-color);font-size:12.5px;font-weight:600;color:var(--text-secondary);background:var(--bg-white)}
+.chip.on{background:var(--primary);color:var(--primary-on);border-color:var(--primary)}
+
+.lista{margin-top:12px;display:grid;gap:10px}
+@container (min-width:700px){.lista{grid-template-columns:1fr 1fr}}
+.item{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--bg-white);border:1px solid var(--border-color);text-align:left;width:100%}
+.item:hover{border-color:var(--accent-gold)}
+.thumb{flex:none;width:76px;height:50px;border-radius:9px;display:grid;place-items:center;position:relative;overflow:hidden;color:#fff}
+.thumb .material-icons-outlined{font-size:22px;opacity:.9}
+.thumb.audio{background:var(--accent-beige);color:var(--accent-gold)}
+.thumb .dur{position:absolute;right:4px;bottom:3px;font-size:10px;font-weight:700;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.7);color:#fff}
+.item-info{flex:1;min-width:0}
+.item-titulo{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-sub{font-size:12px;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-meta{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--accent-beige-light);border:1px solid var(--border-light);color:var(--text-secondary)}
+.tag .material-icons-outlined{font-size:13px}
+.tag.ok{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok)}
+.tag.warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.tag.danger{background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger)}
+.tag.info{background:var(--info-bg);border-color:var(--info-border);color:var(--info)}
+.spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.vazio{margin-top:14px;padding:30px 20px;border-radius:16px;border:1.5px dashed var(--border-color);text-align:center;color:var(--text-secondary)}
+.vazio .material-icons-outlined{font-size:40px;color:var(--accent-gold)}
+.vazio h3{margin:10px 0 4px;color:var(--text-primary);font-size:15px}
+.vazio p{font-size:13px;line-height:1.45;max-width:380px;margin:0 auto}
+.passos{margin-top:18px;display:grid;gap:10px;text-align:left}
+@container (min-width:700px){.passos{grid-template-columns:repeat(3,1fr)}}
+.passo{padding:12px;border-radius:12px;background:var(--bg-white);border:1px solid var(--border-light);font-size:12.5px;line-height:1.4}
+.passo b{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:13px;color:var(--text-primary)}
+
+/* Cabeçalho de detalhe */
+.det-top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.det-top h1{font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det-top .sub{font-size:12px;color:var(--text-muted)}
+.det-top .info{min-width:0;flex:1}
+.cartao{padding:18px;border-radius:16px;background:var(--bg-white);border:1px solid var(--border-color)}
+.etapas{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.etapa{display:flex;align-items:center;gap:12px;padding:10px 4px;font-size:14px;color:var(--text-muted)}
+.etapa .bola{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--border-color);flex:none}
+.etapa .bola .material-icons-outlined{font-size:16px}
+.etapa.feita{color:var(--text-secondary)}.etapa.feita .bola{background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok)}
+.etapa.atual{color:var(--text-primary);font-weight:700}.etapa.atual .bola{border-color:var(--accent-gold);color:var(--accent-gold)}
+.etapa.erro{color:var(--danger);font-weight:700}.etapa.erro .bola{background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger)}
+.aviso{display:flex;gap:10px;padding:12px 14px;border-radius:12px;font-size:12.5px;line-height:1.45;background:var(--info-bg);border:1px solid var(--info-border);color:var(--info)}
+.aviso.warn{background:var(--warn-bg);border-color:var(--warn-border);color:var(--warn)}
+.aviso.danger{background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger)}
+.aviso .material-icons-outlined{font-size:18px}
+.aviso b{color:inherit}
+.det-midia{display:grid;gap:16px}
+@container (min-width:700px){.det-midia{grid-template-columns:300px 1fr;align-items:start}}
+.video-mini{aspect-ratio:16/9;border-radius:14px;background:linear-gradient(135deg,#4a3a2e,#1b1714);display:grid;place-items:center;color:#fff;position:relative;overflow:hidden}
+.video-mini .material-icons-outlined{font-size:42px;opacity:.85}
+.video-mini small{position:absolute;left:10px;bottom:8px;font-size:11px;opacity:.85}
+
+/* Folha (modal no desktop, bottom sheet no celular) */
+.folha-fundo{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+@container (min-width:700px){.folha-fundo{align-items:center}}
+.folha{width:100%;max-height:92%;overflow:auto;background:var(--bg-main);border-radius:22px 22px 0 0;padding:10px 18px 22px;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+@container (min-width:700px){.folha{width:480px;border-radius:20px;padding:22px 24px}}
+.folha .pegador{width:40px;height:4px;border-radius:2px;background:var(--border-color);margin:0 auto 12px}
+@container (min-width:700px){.folha .pegador{display:none}}
+.folha h2{font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:space-between}
+.folha .desc{font-size:12.5px;color:var(--text-secondary);margin-top:4px;line-height:1.45}
+.drop{margin-top:16px;padding:24px 16px;border-radius:16px;border:2px dashed var(--border-color);text-align:center;background:var(--bg-surface);color:var(--text-secondary);font-size:13px;width:100%}
+.drop .material-icons-outlined{font-size:34px;color:var(--accent-gold)}
+.drop b{display:block;color:var(--text-primary);margin:6px 0 2px}
+.arquivo{margin-top:16px;display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bg-white);border:1px solid var(--border-color)}
+.arquivo .ic{width:40px;height:40px;border-radius:10px;background:var(--accent-beige);color:var(--accent-gold);display:grid;place-items:center}
+.arquivo .nome{font-weight:700;font-size:13.5px}.arquivo .peso{font-size:12px;color:var(--text-muted)}
+.progresso{height:6px;border-radius:3px;background:var(--border-color);overflow:hidden;margin-top:8px}.progresso i{display:block;height:100%;background:var(--accent-gold);transition:width .2s}
+.rotulo{display:block;margin:16px 0 6px;font-size:12.5px;font-weight:600;color:var(--text-secondary)}
+.campo.sm{height:44px;border-radius:12px;box-shadow:none}
+.folha-acoes{margin-top:18px;display:flex;gap:10px;justify-content:flex-end}
+.folha-acoes .btn{flex:1}
+@container (min-width:700px){.folha-acoes .btn{flex:none}}
+
+/* ── Player ── */
+.player{flex:1;min-height:0;display:flex;flex-direction:column}
+.pl-head{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border-color)}
+@container (min-width:700px){.pl-head{padding:12px 20px}}
+.pl-head .info{flex:1;min-width:0}
+.pl-head h1{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container (min-width:700px){.pl-head h1{font-size:17px}}
+.pl-head .aviso-ia{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px}
+.pl-head .aviso-ia .material-icons-outlined{font-size:13px}
+.pl-tags{display:none;gap:6px}
+@container (min-width:700px){.pl-tags{display:flex}}
+.pl-corpo{flex:1;min-height:0;display:flex;flex-direction:column}
+@container (min-width:700px){.pl-corpo{display:grid;grid-template-columns:minmax(280px,38%) 1fr;grid-template-rows:auto 1fr}}
+.pl-esq{flex:none;display:flex;flex-direction:column;gap:10px;padding:10px 12px 0}
+@container (min-width:700px){.pl-esq{grid-row:1/3;padding:16px 0 16px 20px;gap:14px;overflow:auto}}
+.video{aspect-ratio:16/9;border-radius:12px;background:var(--video-bg);position:relative;overflow:hidden;color:#fff;display:grid;place-items:center}
+.video .fundo{position:absolute;inset:0;background:radial-gradient(circle at 30% 40%,#6b513d 0%,#2a211b 55%,#0e0b09 100%)}
+.video .marca{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;opacity:.85}
+.video .marca .material-icons-outlined{font-size:44px;color:#ff4e45}
+.video .barra{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}.video .barra i{display:block;height:100%;background:#ff4e45}
+.audio-card{border-radius:12px;padding:12px;background:var(--bg-white);border:1px solid var(--border-color)}
+.audio-card .linha{display:flex;align-items:center;gap:10px}
+.audio-card .ic{width:36px;height:36px;border-radius:9px;background:var(--accent-beige);color:var(--accent-gold);display:grid;place-items:center;flex:none}
+.audio-card .nome{font-weight:700;font-size:13px}.audio-card .peso{font-size:11.5px;color:var(--text-muted)}
+.onda{margin-top:10px;height:46px;display:flex;align-items:center;gap:2px;position:relative;cursor:pointer}
+.onda i{flex:1;border-radius:2px;background:var(--border-color)}
+.onda i.tocado{background:var(--accent-gold)}
+.reabrir{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.agora{display:flex;gap:10px}
+.agora > div{flex:1;border-radius:14px;padding:10px 12px;background:var(--bg-white);border:1px solid var(--border-color)}
+.agora small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.agora .ac{font-size:30px;font-weight:800;line-height:1.15;margin-top:2px;min-height:35px}
+@container (min-width:700px){.agora .ac{font-size:40px;min-height:46px}}
+.agora .atual{background:var(--primary);border-color:var(--primary);color:var(--primary-on)}
+.agora .atual small{color:inherit;opacity:.7}
+.agora .prox .ac{color:var(--text-secondary)}
+.batidas{display:flex;gap:4px;margin-top:6px}.batidas i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.25}.batidas i.on{opacity:1}
+.resumo{display:none;grid-template-columns:repeat(3,1fr);gap:8px}
+@container (min-width:700px){.resumo{display:grid}}
+.resumo div{padding:10px;border-radius:12px;background:var(--bg-white);border:1px solid var(--border-color)}
+.resumo small{display:block;font-size:10.5px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.resumo b{font-size:16px}
+.resumo .det{font-size:11px;color:var(--text-muted)}
+
+.faixa{flex:none;position:relative;height:44px;margin:10px 12px 0;border-radius:10px;overflow:hidden;background:var(--bg-white);border:1px solid var(--border-color)}
+@container (min-width:700px){.faixa{margin:16px 20px 0 16px}}
+.faixa-trilho{position:absolute;top:0;bottom:0;left:50%;display:flex;will-change:transform}
+.faixa-bloco{flex:none;height:100%;border-right:1px solid var(--border-light);padding:0 7px;display:flex;align-items:center;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;color:var(--text-secondary);cursor:pointer}
+.faixa-bloco.on{background:var(--accent-beige);color:var(--text-primary)}
+.faixa-cursor{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--accent-gold);z-index:2}
+
+.grade-box{flex:1;min-height:0;overflow-y:auto;position:relative;padding:10px 12px 16px;scrollbar-width:thin}
+@container (min-width:700px){.grade-box{padding:14px 20px 20px 16px}}
+.grade-linha{display:flex;align-items:stretch;gap:6px;margin-bottom:6px}
+.grade-tempo{width:34px;flex:none;font-size:10.5px;color:var(--text-muted);padding-top:13px;font-variant-numeric:tabular-nums}
+.compassos{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.compasso{min-height:46px;border-radius:10px;background:var(--bg-white);border:1px solid var(--border-light);display:flex;align-items:center;padding:0 4px;position:relative}
+.compasso.on{border-color:var(--accent-gold);box-shadow:0 0 0 1px var(--accent-gold)}
+.compasso.ab{background:var(--info-bg)}
+.c-ac{flex:1;height:36px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap;min-width:0}
+.c-ac:hover{background:var(--accent-beige-light)}
+.c-ac.on{background:var(--primary);color:var(--primary-on)}
+.c-ac.vazio-ac{color:var(--text-muted);font-weight:500}
+.c-ac + .c-ac{border-left:1px dashed var(--border-color);border-radius:0 7px 7px 0}
+sup{font-size:.62em;font-weight:700;margin-left:1px}
+.c-ac .baixo{font-weight:600;opacity:.75}
+
+/* Controles */
+.controles{flex:none;border-top:1px solid var(--border-color);background:var(--bg-sidebar);padding:8px 12px 10px}
+.progresso-pl{position:relative;height:16px;display:flex;align-items:center;cursor:pointer}
+.progresso-pl .trilho{position:absolute;left:0;right:0;height:4px;border-radius:2px;background:var(--border-color)}
+.progresso-pl .feito{position:absolute;left:0;height:4px;border-radius:2px;background:var(--accent-gold)}
+.progresso-pl .bolinha{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--primary);transform:translateX(-6px)}
+.progresso-pl .loop{position:absolute;height:10px;border-radius:3px;background:color-mix(in srgb,var(--info) 35%,transparent)}
+.tempos{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.ctl-linha{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}
+.play{width:50px;height:50px;border-radius:50%;background:var(--primary);color:var(--primary-on);display:grid;place-items:center;flex:none}
+.play .material-icons-outlined{font-size:30px}
+.play:disabled{opacity:.35;cursor:default}
+.ctl-full{display:none}
+.ctl-compacto{display:flex}
+@container (min-width:700px){.ctl-full{display:flex}.ctl-compacto{display:none}}
+.ctl-full{align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.grupo{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 8px}
+.grupo small{font-size:10.5px;color:var(--text-muted);font-weight:600}
+.grupo .linha{display:flex;align-items:center;gap:2px}
+.grupo .val{min-width:44px;text-align:center;font-weight:800;font-size:14px}
+.mini{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--text-secondary)}
+.mini:hover{background:var(--accent-beige-light);color:var(--text-primary)}
+.mini .material-icons-outlined{font-size:18px}
+.toggle{height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--border-color);font-size:12.5px;font-weight:700;color:var(--text-secondary)}
+.toggle.on{background:var(--primary);color:var(--primary-on);border-color:var(--primary)}
+.sep{width:1px;height:34px;background:var(--border-color)}
+.ajustes{display:grid;gap:14px;margin-top:14px}
+.ajuste{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ajuste .t{font-weight:700;font-size:14px}.ajuste .d{font-size:12px;color:var(--text-muted)}
+
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:40;padding:10px 14px;border-radius:12px;background:var(--primary);color:var(--primary-on);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90%;animation:entra .2s ease}
+@keyframes entra{from{opacity:0;transform:translate(-50%,-6px)}}
+.proto{outline:1.5px dashed var(--accent-gold);outline-offset:2px}
+@media (max-width:900px){.pagina{grid-template-columns:1fr}.painel{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div><strong>Detectar Acordes — protótipo navegável</strong><span class="sub">Mesma tela no desktop e no celular · os dados são fictícios</span></div>
+  <div style="display:flex;gap:8px">
+    <button data-act="tocar-demo"><span class="material-icons-outlined">play_circle</span>Ir para o player</button>
+    <button data-act="tema"><span class="material-icons-outlined">contrast</span>Tema</button>
+  </div>
+</header>
+<div class="pagina">
+  <aside class="painel">
+    <h3>Telas e estados</h3>
+    <div id="nav-estados"></div>
+    <div class="notas" id="notas"></div>
+  </aside>
+  <main class="palco">
+    <div>
+      <div class="browser">
+        <div class="browser-barra"><i></i><i></i><i></i><div class="browser-url" id="url-desk">louvorhub.app/acordes</div></div>
+        <div class="desk">
+          <nav class="desk-side" id="side-desk"></nav>
+          <div class="desk-col">
+            <div class="topbar"><button class="icon-btn"><span class="material-icons-outlined">light_mode</span></button><button class="icon-btn"><span class="material-icons-outlined">notifications_none</span></button></div>
+            <div class="tela-host" id="tela-desk"></div>
+          </div>
+        </div>
+      </div>
+      <div class="moldura-legenda">Desktop (sidebar fixa)</div>
+    </div>
+    <div>
+      <div class="phone" id="phone">
+        <div class="status"><span>9:41</span><span><span class="material-icons-outlined">signal_cellular_alt</span><span class="material-icons-outlined">wifi</span><span class="material-icons-outlined">battery_full</span></span></div>
+        <div id="mob-top"></div>
+        <div class="tela-host" id="tela-mob"></div>
+        <div id="mob-bottom"></div>
+        <div id="mob-drawer"></div>
+      </div>
+      <div class="moldura-legenda">Celular (PWA) — menu pelo ☰</div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ───────────── Dados fictícios ───────────── */
+const BPM = 68, COMPASSO = 60 / BPM * 4;
+const SECOES = [
+  ['N','G','D/F#','Em7','Cadd9'],
+  ['G','D/F#','Em7','C','G','D/F#','C','D'],
+  ['Am7','C','Em7|D','C|D'],
+  ['G','D','Em7','C','G','D','C|D','G'],
+  ['G','D/F#','Em7','C','G','D/F#','C','D'],
+  ['Am7','C','Em7|D','C|D'],
+  ['G','D','Em7','C','G','D','C|D','G'],
+  ['C','D','Em7','G/B','C','D','Em7|D','C'],
+  ['G','D','Em7','C','G','D','C|D','G'],
+  ['G','D/F#','Cadd9','G'],
+];
+const BARRAS = SECOES.flat().map(b => b.split('|'));
+const UNIDADES = []; // um acorde dentro de um compasso
+BARRAS.forEach((acs, bar) => acs.forEach((ch, k) => {
+  const ini = bar * COMPASSO + k * COMPASSO / acs.length;
+  UNIDADES.push({ bar, ini, fim: ini + COMPASSO / acs.length, ch });
+}));
+const SEGMENTOS = []; // vizinhos iguais unidos (formato que o worker devolve)
+UNIDADES.forEach(u => {
+  const ult = SEGMENTOS[SEGMENTOS.length - 1];
+  if (ult && ult.ch === u.ch) ult.fim = u.fim; else SEGMENTOS.push({ ini: u.ini, fim: u.fim, ch: u.ch });
+});
+const DURACAO = BARRAS.length * COMPASSO;
+
+const ANALISES = [
+  { id: 1, origem: 'youtube', titulo: 'Bondade de Deus (Ao Vivo)', canal: 'YouTube · youtu.be/…', tom: 'G', bpm: 68, dur: '3:50', status: 'concluida', quando: 'Hoje', cor: ['#6b513d','#1b1714'] },
+  { id: 2, origem: 'youtube', titulo: 'Lugar Secreto', canal: 'YouTube · youtube.com/…', status: 'processando', quando: 'Agora', cor: ['#3e4c5e','#14181f'] },
+  { id: 3, origem: 'upload', titulo: 'ensaio-domingo.m4a', canal: 'Áudio enviado · 6,2 MB', tom: 'D', bpm: 74, dur: '3:58', status: 'concluida', quando: 'Ontem' },
+  { id: 4, origem: 'youtube', titulo: 'Grande é o Senhor', canal: 'YouTube · youtu.be/…', status: 'falhou', quando: 'Ontem', cor: ['#5e3e3e','#1f1414'] },
+  { id: 5, origem: 'youtube', titulo: 'Jeová Jireh', canal: 'YouTube · youtube.com/…', tom: 'A', bpm: 70, dur: '5:12', status: 'concluida', quando: '12 dez', cor: ['#3e5e4a','#141f18'] },
+  { id: 6, origem: 'upload', titulo: 'te-louvarei-violao.mp3', canal: 'Áudio enviado · 4,8 MB', tom: 'E', bpm: 82, dur: '4:20', status: 'concluida', quando: '10 dez' },
+];
+const LINKS = {
+  novo: 'https://youtu.be/lugar-secreto',
+  cache: 'https://www.youtube.com/watch?v=bondade-de-deus',
+  bloqueado: 'https://youtu.be/grande-e-o-senhor',
+};
+
+/* ───────────── Teoria: transposição ───────────── */
+const SUST = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const BEM  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const NOME_TOM = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const idxNota = n => { const i = SUST.indexOf(n); return i >= 0 ? i : BEM.indexOf(n); };
+const tomDe = (base, s) => NOME_TOM[(idxNota(base) + s + 120) % 12];
+const usaBemol = tom => tom.includes('b') || tom === 'F';
+function transpor(ch, s, bemol) {
+  if (ch === 'N') return ch;
+  const m = ch.match(/^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/);
+  if (!m) return ch;
+  const nome = n => (bemol ? BEM : SUST)[(idxNota(n) + s + 120) % 12];
+  return nome(m[1]) + m[2] + (m[3] ? '/' + nome(m[3]) : '');
+}
+function simplificar(ch) {
+  if (ch === 'N') return ch;
+  const m = ch.match(/^([A-G][#b]?)([^/]*)/);
+  const q = m[2];
+  const qual = q.startsWith('dim') ? 'dim' : (q.startsWith('m') && !q.startsWith('maj') ? 'm' : '');
+  return m[1] + qual;
+}
+function exibir(ch) {
+  const forma = tomDe(TOM_BASE, est.transp - est.capo);
+  let c = transpor(ch, est.transp - est.capo, usaBemol(forma));
+  if (est.simples) c = simplificar(c);
+  return c;
+}
+function acordeHtml(ch) {
+  if (ch === 'N') return '<span title="Sem acorde">–</span>';
+  const m = ch.match(/^([A-G][#b]?)([^/]*)(?:\/(.+))?$/);
+  if (!m) return ch;
+  let q = m[2], base = m[1];
+  if (q.startsWith('m') && !q.startsWith('maj')) { base += 'm'; q = q.slice(1); }
+  return base + (q ? `<sup>${q}</sup>` : '') + (m[3] ? `<span class="baixo">/${m[3]}</span>` : '');
+}
+const TOM_BASE = 'G';
+const mmss = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ───────────── Estado ───────────── */
+const est = {
+  tela: 'lista', filtro: 'todas', busca: '', link: '', erroLink: false, toast: '',
+  menuMob: false,
+  // upload
+  upArquivo: true, upProgresso: 0, upLink: '',
+  // processamento
+  procOrigem: 'youtube', procTitulo: 'Lugar Secreto', procPasso: 1, procBloqueado: false, procPronto: false,
+  // player
+  fonte: 'youtube', arquivoCarregado: false, t: 0, tocando: false, transp: 0, capo: 0, simples: false,
+  vel: 1, loopA: null, loopB: null, ajustes: false,
+};
+
+const ESTADOS = [
+  ['lista', 'Início — lista de análises'],
+  ['vazia', 'Primeiro acesso (lista vazia)'],
+  ['upload', 'Enviar áudio'],
+  ['processando', 'Processando'],
+  ['falha', 'Falha no download do YouTube'],
+  ['player-yt', 'Player — vídeo do YouTube'],
+  ['player-up', 'Player — áudio enviado (reaberto)'],
+];
+
+const NOTAS = {
+  lista: `<h2>Início — "Detectar Acordes"</h2><ul>
+    <li><b>Um campo só para o link</b> e, ao lado, <b>Enviar áudio</b>. Inspirado nos apps do mercado, mas sem "Em destaque" nem catálogo público: a lista mostra <b>as análises do próprio usuário</b> (<code>GET /acordes</code>).</li>
+    <li>Use os <b>links de exemplo</b> abaixo do campo para simular os 3 casos: música nova (processa), já analisada (abre na hora, pelo cache) e vídeo bloqueado (falha → upload).</li>
+    <li>Cada item mostra a origem (YouTube/áudio), tom, BPM, duração e o status. Itens <b>processando</b> e <b>com falha</b> ficam na lista e abrem a tela de detalhe.</li>
+    <li>A <b>cota diária</b> (novas análises) aparece ao lado do título da lista. Resultados vindos do cache não contam.</li>
+    <li>A busca e os chips filtram só no front.</li>
+    <li>No celular, o acesso é pelo menu ☰ (o bottom-nav não muda). <b>Opção a decidir:</b> para Músico e Cantor, o 5º slot do bottom-nav hoje é "Meu perfil" e poderia virar "Acordes".</li>
+    <li><b>Sonoplasta:</b> o item não aparece no menu e a rota redireciona para <code>/inicio</code>.</li></ul>`,
+  vazia: `<h2>Primeiro acesso</h2><ul>
+    <li>Explica os 3 passos e deixa claro, já no início, que <b>os acordes são gerados automaticamente</b>.</li>
+    <li>Mostra os limites: até 12 min por música, arquivos de até 20 MB.</li></ul>`,
+  upload: `<h2>Enviar áudio</h2><ul>
+    <li><b>Modal no desktop, bottom sheet no celular</b> (mesmo componente; o layout muda com container query).</li>
+    <li>No desktop dá para <b>arrastar e soltar</b> o arquivo. Aceita <code>audio/*</code> (MP3, M4A, WAV, OGG), até 20 MB. A duração é validada no servidor.</li>
+    <li>O <b>link do YouTube é opcional</b> e fica só como referência. Vindo da tela de falha, ele já chega preenchido.</li>
+    <li>Barra de progresso do envio (<code>reportProgress</code>). Clique em "Analisar áudio" para ver.</li>
+    <li>O texto avisa que <b>o áudio é apagado do servidor</b> ao fim da análise.</li></ul>`,
+  processando: `<h2>Processando</h2><ul>
+    <li>Polling a cada 3 s em <code>GET /acordes/:id</code>. As etapas refletem o status (na fila → baixando/enviando → analisando → pronto).</li>
+    <li>O usuário <b>pode sair da tela</b>: ao terminar chega a notificação (sino + push), que abre <code>/acordes/:id</code>.</li>
+    <li>Não mostra estimativa de tempo, porque varia com o cold start do worker e o tamanho da fila.</li>
+    <li>Quando termina, a própria tela vira o player.</li></ul>`,
+  falha: `<h2>Falha no download do YouTube</h2><ul>
+    <li>É o caso <b>mais comum de falha</b> (bloqueio do YouTube em IP de servidor). A saída principal é <b>enviar o arquivo de áudio</b>, que abre a folha de upload com o link já preenchido.</li>
+    <li>"Tentar novamente" refaz o pedido (<code>falhou</code> → <code>processando</code>).</li>
+    <li>Outros motivos usam o mesmo cartão com outro texto: vídeo indisponível ou privado, mais de 12 min, formato inválido, tempo esgotado.</li></ul>`,
+  'player-yt': `<h2>Player — YouTube</h2><ul>
+    <li><b>Player oficial do YouTube</b> (<code>@angular/youtube-player</code>). Os acordes seguem o <code>getCurrentTime()</code>.</li>
+    <li><b>Agora / Próximo</b> em destaque, com as batidas do compasso, para o músico se antecipar.</li>
+    <li><b>Faixa do tempo</b> (como nos apps de mercado): os blocos passam sob o cursor central. Clicar num bloco pula para aquele trecho.</li>
+    <li><b>Grade por compasso</b> (4/4), 4 compassos por linha, com o tempo à esquerda e rolagem automática. Clicar num acorde faz <code>seekTo</code>.</li>
+    <li>Ferramentas de estudo, todas no front: <b>Transpor</b> (o tom exibido muda junto), <b>Capo</b> (mostra as formas), <b>Simplificar</b> (tira 7ª/9ª/inversões), <b>Velocidade</b> (0,5×/0,75×/1×) e <b>Repetir A–B</b>.</li>
+    <li>No celular, o bottom-nav some nesta tela (modo estudo) e as ferramentas ficam em "Ajustes".</li>
+    <li><b>Ajuste no plano:</b> para desenhar a grade por compasso, o worker precisa devolver as <code>batidas</code> (tempos das batidas do librosa), além do BPM.</li>
+    <li>Não há letra: o analisador não transcreve voz. Fica a grade de acordes.</li></ul>`,
+  'player-up': `<h2>Player — áudio enviado</h2><ul>
+    <li>O áudio <b>não fica guardado no servidor</b>. Ao reabrir uma análise, a grade aparece na hora, mas para tocar é preciso <b>selecionar o arquivo de novo</b>.</li>
+    <li>O front confere o SHA-256 e avisa se for outro arquivo. Clique em "Selecionar arquivo" para liberar o play.</li>
+    <li>No lugar do vídeo aparece uma forma de onda clicável (tocador <code>&lt;audio&gt;</code> local).</li>
+    <li>Logo depois do upload, na mesma sessão, o arquivo já está carregado e este aviso não aparece.</li></ul>`,
+};
+
+/* ───────────── Render ───────────── */
+const $ = s => document.querySelector(s);
+const ic = (n, extra = '') => `<span class="material-icons-outlined" ${extra}>${n}</span>`;
+
+function sidebarItens(cls) {
+  const itens = [['home','Início'],['calendar_month','Calendário'],['queue_music','Repertórios'],['notifications_none','Notificações'],['library_music','Músicas']];
+  return `<div class="logo"><span class="logo-ic">${ic('music_note')}</span>LouvorHub</div>` +
+    itens.map(([i, l]) => `<button class="${cls}">${ic(i)}${l}</button>`).join('') +
+    `<button class="${cls} on" data-act="ir" data-tela="lista">${ic('graphic_eq')}Detectar Acordes<span class="novo">NOVO</span></button>` +
+    `<button class="${cls}">${ic('calendar_today')}Cultos</button>`;
+}
+
+function telaLista(vazia) {
+  const linkOk = /^(https?:\/\/)?(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(est.link.trim());
+  const onda = [10,22,34,18,40,28,14,36,24,12,30,20].map(h => `<i style="height:${h * 1.6}px"></i>`).join('');
+  let html = `<div class="rolagem"><div class="wrap">
+    <section class="hero">
+      <div class="hero-onda">${onda}</div>
+      <h1>${ic('graphic_eq','style="font-size:30px"')}Detectar Acordes</h1>
+      <p>Cole o link do YouTube ou envie o áudio da música. A gente gera os acordes, o tom e o BPM para você estudar tocando junto.</p>
+      <div class="entrada">
+        <label class="campo">${ic('smart_display','class="material-icons-outlined yt"')}
+          <input data-inp="link" value="${est.link}" placeholder="Cole o link do YouTube…" autocomplete="off">
+          ${est.link ? `<button class="icon-btn" style="width:32px;height:32px" data-act="limpar-link">${ic('close')}</button>` : ''}
+        </label>
+        <button class="btn btn-pri" data-act="analisar" ${linkOk ? '' : 'disabled'}>${ic('auto_awesome')}Analisar</button>
+        <span class="ou">ou</span>
+        <button class="btn btn-sec" data-act="abrir-upload">${ic('upload')}Enviar áudio</button>
+      </div>
+      ${est.erroLink ? `<div class="dica erro"><span>${ic('error_outline')}Cole um link do YouTube (youtube.com ou youtu.be).</span></div>` : `
+      <div class="dica"><span>${ic('schedule')}Até 12 min</span><span>${ic('audio_file')}MP3, M4A, WAV · até 20 MB</span><span>${ic('auto_awesome')}Acordes gerados automaticamente</span></div>`}
+      <div class="exemplos proto">Exemplos do protótipo:
+        <button data-act="exemplo" data-ex="novo">música nova</button>
+        <button data-act="exemplo" data-ex="cache">já analisada</button>
+        <button data-act="exemplo" data-ex="bloqueado">vídeo bloqueado</button>
+      </div>
+    </section>`;
+
+  if (vazia) {
+    html += `<div class="vazio">${ic('queue_music')}<h3>Nenhuma música analisada ainda</h3>
+      <p>Suas análises ficam guardadas aqui para você voltar a estudar quando quiser.</p>
+      <div class="passos">
+        <div class="passo"><b>${ic('link')}1. Cole o link</b>Ou envie o arquivo de áudio da música.</div>
+        <div class="passo"><b>${ic('auto_awesome')}2. Aguarde a análise</b>Avisamos por notificação quando ficar pronto.</div>
+        <div class="passo"><b>${ic('play_circle')}3. Toque junto</b>Acordes no tempo da música, com transposição e capo.</div>
+      </div></div>`;
+    return html + '</div></div>';
+  }
+
+  const q = est.busca.toLowerCase();
+  const itens = ANALISES.filter(a =>
+    (est.filtro === 'todas' || a.origem === est.filtro) && (!q || a.titulo.toLowerCase().includes(q)));
+  html += `<div class="secao"><h2>Minhas análises</h2>
+      <div class="cota" title="Novas análises hoje (resultados do cache não contam)">Hoje: 3 de 10 <span class="cota-barra"><i style="width:30%"></i></span></div></div>
+    <div class="filtros">
+      <label class="busca">${ic('search')}<input data-inp="busca" value="${est.busca}" placeholder="Buscar nas análises"></label>
+      ${[['todas','Todas'],['youtube','YouTube'],['upload','Áudio enviado']].map(([k, l]) =>
+        `<button class="chip ${est.filtro === k ? 'on' : ''}" data-act="filtro" data-f="${k}">${l}</button>`).join('')}
+    </div>
+    <div class="lista">${itens.map(itemHtml).join('') || `<div class="vazio" style="grid-column:1/-1">Nada encontrado para "${est.busca}".</div>`}</div>`;
+  return html + '</div></div>';
+}
+
+function itemHtml(a) {
+  const thumb = a.origem === 'upload'
+    ? `<div class="thumb audio">${ic('audio_file')}${a.dur ? `<span class="dur">${a.dur}</span>` : ''}</div>`
+    : `<div class="thumb" style="background:linear-gradient(135deg,${a.cor[0]},${a.cor[1]})">${ic('smart_display')}${a.dur ? `<span class="dur">${a.dur}</span>` : ''}</div>`;
+  let meta = '';
+  if (a.status === 'concluida') meta = `<span class="tag">Tom ${a.tom}</span><span class="tag">${a.bpm} BPM</span>`;
+  if (a.status === 'processando') meta = `<span class="tag info"><span class="spin"></span>Analisando…</span>`;
+  if (a.status === 'falhou') meta = `<span class="tag danger">${ic('cloud_off')}Não foi possível baixar</span>`;
+  const destino = a.status === 'processando' ? 'processando' : a.status === 'falhou' ? 'falha' : (a.origem === 'upload' ? 'player-up' : 'player-yt');
+  return `<button class="item" data-act="ir" data-tela="${destino}">${thumb}
+    <div class="item-info"><div class="item-titulo">${a.titulo}</div><div class="item-sub">${a.canal} · ${a.quando}</div>
+    <div class="item-meta">${meta}</div></div>${ic('chevron_right','style="color:var(--text-muted)"')}</button>`;
+}
+
+function folhaUpload() {
+  const enviando = est.upProgresso > 0;
+  return `<div class="folha-fundo" data-act="fechar-folha-fundo"><div class="folha" data-stop>
+    <div class="pegador"></div>
+    <h2>Enviar áudio <button class="icon-btn" data-act="fechar-upload">${ic('close')}</button></h2>
+    <p class="desc">Envie a gravação da música (do ensaio, do celular ou o arquivo original). O áudio é apagado do servidor assim que a análise termina.</p>
+    ${est.upArquivo ? `
+      <div class="arquivo"><span class="ic">${ic('audio_file')}</span>
+        <div style="flex:1;min-width:0"><div class="nome">ensaio-domingo.m4a</div><div class="peso">6,2 MB · 3:58</div>
+        ${enviando ? `<div class="progresso"><i style="width:${est.upProgresso}%"></i></div>` : ''}</div>
+        ${enviando ? `<span style="font-size:12px;font-weight:700">${Math.round(est.upProgresso)}%</span>` : `<button class="icon-btn" data-act="tirar-arquivo">${ic('delete_outline')}</button>`}
+      </div>` : `
+      <button class="drop" data-act="escolher-arquivo">${ic('cloud_upload')}<b>Arraste o arquivo ou toque para escolher</b>MP3, M4A, WAV ou OGG · até 20 MB · até 12 min</button>`}
+    <label class="rotulo">Link do YouTube <span style="font-weight:400;color:var(--text-muted)">(opcional, só como referência)</span></label>
+    <label class="campo sm">${ic('smart_display','class="material-icons-outlined yt"')}<input data-inp="upLink" value="${est.upLink}" placeholder="https://youtu.be/…"></label>
+    <div class="folha-acoes">
+      <button class="btn btn-sec" data-act="fechar-upload">Cancelar</button>
+      <button class="btn btn-pri" data-act="enviar" ${est.upArquivo && !enviando ? '' : 'disabled'}>${enviando ? '<span class="spin"></span>Enviando…' : ic('auto_awesome') + 'Analisar áudio'}</button>
+    </div></div></div>`;
+}
+
+function cabecalhoDet(titulo, sub) {
+  return `<div class="det-top"><button class="icon-btn" data-act="ir" data-tela="lista">${ic('arrow_back')}</button>
+    <div class="info"><h1>${titulo}</h1><div class="sub">${sub}</div></div></div>`;
+}
+
+function midiaMini() {
+  return est.procOrigem === 'upload'
+    ? `<div class="video-mini" style="background:var(--accent-beige);color:var(--accent-gold)">${ic('audio_file')}<small style="color:var(--text-secondary)">ensaio-domingo.m4a</small></div>`
+    : `<div class="video-mini">${ic('smart_display')}<small>${est.procTitulo}</small></div>`;
+}
+
+function telaProcessando() {
+  const up = est.procOrigem === 'upload';
+  const passos = [ 'Na fila', up ? 'Áudio recebido' : 'Baixando o áudio do vídeo', 'Detectando acordes, tom e BPM', 'Pronto' ];
+  const etapas = passos.map((p, i) => {
+    let cls = '', bola = `<span style="font-size:12px;font-weight:700">${i + 1}</span>`;
+    if (est.procBloqueado && i === 1) { cls = 'erro'; bola = ic('close'); }
+    else if (i < est.procPasso || est.procPronto) { cls = 'feita'; bola = ic('check'); }
+    else if (i === est.procPasso) { cls = 'atual'; bola = '<span class="spin"></span>'; }
+    return `<div class="etapa ${cls}"><span class="bola">${bola}</span>${p}</div>`;
+  }).join('');
+  return `<div class="rolagem"><div class="wrap">
+    ${cabecalhoDet(up ? 'ensaio-domingo.m4a' : est.procTitulo, up ? 'Áudio enviado' : 'YouTube · youtu.be/lugar-secreto')}
+    <div class="det-midia">${midiaMini()}
+      <div class="cartao"><div style="font-weight:800;font-size:16px">${est.procPronto ? 'Acordes prontos!' : 'Analisando a música…'}</div>
+        <div class="etapas">${etapas}</div>
+        ${est.procPronto
+          ? `<button class="btn btn-pri" style="margin-top:12px;width:100%" data-act="ir" data-tela="${up ? 'player-up-novo' : 'player-yt'}">${ic('play_circle')}Abrir acordes</button>`
+          : `<div class="aviso" style="margin-top:12px">${ic('notifications_active')}<div>Pode sair desta tela. <b>Avisamos por notificação</b> quando ficar pronto, e a análise fica salva em "Minhas análises".</div></div>`}
+      </div></div></div></div>`;
+}
+
+function telaFalha() {
+  return `<div class="rolagem"><div class="wrap">
+    ${cabecalhoDet('Grande é o Senhor', 'YouTube · youtu.be/grande-e-o-senhor')}
+    <div class="det-midia"><div class="video-mini" style="background:linear-gradient(135deg,#5e3e3e,#1f1414)">${ic('smart_display')}<small>Grande é o Senhor</small></div>
+      <div class="cartao">
+        <div class="aviso danger">${ic('cloud_off')}<div><b>Não conseguimos baixar o áudio deste vídeo.</b><br>O YouTube às vezes bloqueia o download pelo nosso servidor. Envie o arquivo de áudio da música e analisamos por ele.</div></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn btn-pri" style="flex:1" data-act="upload-da-falha">${ic('upload')}Enviar arquivo de áudio</button>
+          <button class="btn btn-sec" data-act="tentar-novamente">${ic('refresh')}Tentar novamente</button>
+        </div>
+        <p style="margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.45">O link do vídeo vai junto como referência. Dica: no celular, gravar o áudio do ensaio também funciona.</p>
+      </div></div></div></div>`;
+}
+
+function telaPlayer() {
+  const yt = est.fonte === 'youtube';
+  const bloqueado = !yt && !est.arquivoCarregado;
+  const somTom = tomDe(TOM_BASE, est.transp);
+  const formaTom = tomDe(TOM_BASE, est.transp - est.capo);
+  const titulo = yt ? 'Bondade de Deus (Ao Vivo)' : 'ensaio-domingo.m4a';
+  const tags = `<span class="tag">Tom ${somTom}${est.transp ? ` <span style="opacity:.6">(orig. ${TOM_BASE})</span>` : ''}</span><span class="tag">${BPM} BPM</span><span class="tag">${mmss(DURACAO)}</span>`;
+
+  const midia = yt
+    ? `<div class="video"><div class="fundo"></div><div class="marca">${ic('smart_display')}Player oficial do YouTube</div><div class="barra"><i class="js-pct" style="width:0"></i></div></div>`
+    : bloqueado
+      ? `<div class="audio-card reabrir"><div class="linha"><span class="ic">${ic('audio_file')}</span><div><div class="nome">ensaio-domingo.m4a</div><div class="peso">O áudio não fica salvo no servidor</div></div></div>
+          <div class="aviso warn" style="width:100%">${ic('info')}<div>Para tocar, selecione o arquivo <b>ensaio-domingo.m4a</b> novamente. A grade de acordes já está disponível.</div></div>
+          <button class="btn btn-pri sm" data-act="carregar-arquivo">${ic('folder_open')}Selecionar arquivo</button></div>`
+      : `<div class="audio-card"><div class="linha"><span class="ic">${ic('audio_file')}</span><div><div class="nome">ensaio-domingo.m4a</div><div class="peso">Tocando do seu aparelho</div></div></div>
+          <div class="onda js-onda" data-act="seek-barra">${Array.from({ length: 64 }, (_, i) => `<i style="height:${18 + Math.abs(Math.sin(i * 1.7) * 26 + Math.sin(i * .4) * 10)}px"></i>`).join('')}</div></div>`;
+
+  const faixa = SEGMENTOS.map((s, i) => `<div class="faixa-bloco" data-act="seek" data-t="${s.ini}" data-seg="${i}" style="width:${(s.fim - s.ini) * 16}px">${s.ch === 'N' ? '' : acordeHtml(exibir(s.ch))}</div>`).join('');
+
+  let grade = '';
+  for (let b = 0; b < BARRAS.length; b += 4) {
+    grade += `<div class="grade-linha"><div class="grade-tempo">${mmss(b * COMPASSO)}</div><div class="compassos">`;
+    for (let k = b; k < Math.min(b + 4, BARRAS.length); k++) {
+      const us = UNIDADES.map((u, i) => [u, i]).filter(([u]) => u.bar === k);
+      grade += `<div class="compasso" data-bar="${k}">` + us.map(([u, i]) =>
+        `<div class="c-ac ${u.ch === 'N' ? 'vazio-ac' : ''}" data-act="seek" data-t="${u.ini}" data-u="${i}">${acordeHtml(exibir(u.ch))}</div>`).join('') + '</div>';
+    }
+    grade += '</div></div>';
+  }
+
+  const loopTxt = est.loopA === null ? 'A–B' : est.loopB === null ? 'A–…' : 'A–B';
+  const loopOn = est.loopA !== null;
+  const transpVal = (est.transp > 0 ? '+' : '') + est.transp;
+
+  const ctlFull = `<div class="ctl-full">
+      <button class="icon-btn" data-act="pular" data-d="-5" title="Voltar 5 s">${ic('replay_5')}</button>
+      <button class="play js-play" data-act="play" ${bloqueado ? 'disabled' : ''}>${ic(est.tocando ? 'pause' : 'play_arrow')}</button>
+      <button class="icon-btn" data-act="pular" data-d="5" title="Avançar 5 s">${ic('forward_5')}</button>
+      <span class="sep"></span>
+      <div class="grupo"><div class="linha"><button class="mini" data-act="transp" data-d="-1">${ic('remove')}</button><span class="val">${somTom}</span><button class="mini" data-act="transp" data-d="1">${ic('add')}</button></div><small>Transpor ${est.transp ? `(${transpVal})` : ''}</small></div>
+      <div class="grupo"><div class="linha"><button class="mini" data-act="capo" data-d="-1">${ic('remove')}</button><span class="val">${est.capo || '–'}</span><button class="mini" data-act="capo" data-d="1">${ic('add')}</button></div><small>Capo ${est.capo ? `· formas de ${formaTom}` : ''}</small></div>
+      <span class="sep"></span>
+      <div class="grupo"><button class="toggle ${est.simples ? 'on' : ''}" data-act="simples">Simplificar</button><small>Sem 7ª / inversões</small></div>
+      <div class="grupo"><button class="toggle" data-act="vel">${est.vel.toLocaleString('pt-BR')}×</button><small>Velocidade</small></div>
+      <div class="grupo"><button class="toggle ${loopOn ? 'on' : ''}" data-act="loop">${loopTxt}</button><small>Repetir trecho</small></div>
+    </div>`;
+  const ctlCompacto = `<div class="ctl-compacto" style="width:100%;align-items:center;justify-content:space-between">
+      <button class="toggle" data-act="transp-mob" style="min-width:62px">Tom ${somTom}</button>
+      <div style="display:flex;align-items:center;gap:4px">
+        <button class="icon-btn" data-act="pular" data-d="-5">${ic('replay_5')}</button>
+        <button class="play js-play" data-act="play" ${bloqueado ? 'disabled' : ''}>${ic(est.tocando ? 'pause' : 'play_arrow')}</button>
+        <button class="icon-btn" data-act="pular" data-d="5">${ic('forward_5')}</button>
+      </div>
+      <button class="toggle ${est.ajustes ? 'on' : ''}" data-act="ajustes">${ic('tune','style="font-size:16px"')} Ajustes</button>
+    </div>`;
+
+  const folhaAjustes = est.ajustes ? `<div class="folha-fundo" data-act="fechar-folha-fundo"><div class="folha" data-stop><div class="pegador"></div>
+      <h2>Ajustes de estudo <button class="icon-btn" data-act="ajustes">${ic('close')}</button></h2>
+      <div class="ajustes">
+        <div class="ajuste"><div><div class="t">Transpor</div><div class="d">Tom ${somTom} ${est.transp ? `(${transpVal}, original ${TOM_BASE})` : '(original)'}</div></div><div class="grupo" style="padding:0"><div class="linha"><button class="mini" data-act="transp" data-d="-1">${ic('remove')}</button><span class="val">${transpVal}</span><button class="mini" data-act="transp" data-d="1">${ic('add')}</button></div></div></div>
+        <div class="ajuste"><div><div class="t">Capotraste</div><div class="d">${est.capo ? `Casa ${est.capo} · formas de ${formaTom}` : 'Sem capo'}</div></div><div class="grupo" style="padding:0"><div class="linha"><button class="mini" data-act="capo" data-d="-1">${ic('remove')}</button><span class="val">${est.capo || '–'}</span><button class="mini" data-act="capo" data-d="1">${ic('add')}</button></div></div></div>
+        <div class="ajuste"><div><div class="t">Simplificar acordes</div><div class="d">Remove 7ª, 9ª e inversões</div></div><button class="toggle ${est.simples ? 'on' : ''}" data-act="simples">${est.simples ? 'Ligado' : 'Desligado'}</button></div>
+        <div class="ajuste"><div><div class="t">Velocidade</div><div class="d">Para estudar trechos difíceis</div></div><button class="toggle" data-act="vel">${est.vel.toLocaleString('pt-BR')}×</button></div>
+        <div class="ajuste"><div><div class="t">Repetir trecho (A–B)</div><div class="d">${est.loopA === null ? 'Toque para marcar o início' : est.loopB === null ? `Início em ${mmss(est.loopA)} · toque para marcar o fim` : `${mmss(est.loopA)} → ${mmss(est.loopB)}`}</div></div><button class="toggle ${loopOn ? 'on' : ''}" data-act="loop">${loopTxt}</button></div>
+      </div></div></div>` : '';
+
+  return `<div class="player">
+    <div class="pl-head"><button class="icon-btn" data-act="ir" data-tela="lista">${ic('arrow_back')}</button>
+      <div class="info"><h1>${titulo}</h1><div class="aviso-ia">${ic('auto_awesome')}Acordes gerados automaticamente — podem conter erros</div></div>
+      <div class="pl-tags">${tags}</div>
+      <button class="icon-btn" title="Mais opções">${ic('more_vert')}</button>
+    </div>
+    <div class="pl-corpo">
+      <div class="pl-esq">${midia}
+        <div class="agora"><div class="atual"><small>Agora</small><div class="ac js-agora"></div><div class="batidas js-batidas"><i></i><i></i><i></i><i></i></div></div>
+          <div class="prox"><small>Próximo</small><div class="ac js-prox"></div><div class="batidas" style="visibility:hidden"><i></i></div></div></div>
+        <div class="resumo"><div><small>Tom</small><b>${somTom}</b><div class="det">${est.capo ? `capo ${est.capo} · formas de ${formaTom}` : est.transp ? `original ${TOM_BASE}` : 'detectado'}</div></div>
+          <div><small>BPM</small><b>${BPM}</b><div class="det">${est.vel !== 1 ? `tocando a ${Math.round(BPM * est.vel)}` : 'detectado'}</div></div>
+          <div><small>Duração</small><b>${mmss(DURACAO)}</b><div class="det">${BARRAS.length} compassos</div></div></div>
+      </div>
+      <div class="faixa"><div class="faixa-trilho js-faixa">${faixa}</div><div class="faixa-cursor"></div></div>
+      <div class="grade-box js-grade">${grade}</div>
+    </div>
+    <div class="controles">
+      <div class="progresso-pl js-barra" data-act="seek-barra"><div class="trilho"></div>
+        ${est.loopA !== null ? `<div class="loop" style="left:${est.loopA / DURACAO * 100}%;width:${((est.loopB ?? est.loopA + .5) - est.loopA) / DURACAO * 100}%"></div>` : ''}
+        <div class="feito js-feito"></div><div class="bolinha js-bolinha"></div></div>
+      <div class="tempos"><span class="js-tempo">0:00</span><span>${mmss(DURACAO)}</span></div>
+      <div class="ctl-linha">${ctlFull}${ctlCompacto}</div>
+    </div>
+    ${folhaAjustes}
+  </div>`;
+}
+
+function telaHtml() {
+  switch (est.tela) {
+    case 'lista': return telaLista(false);
+    case 'vazia': return telaLista(true);
+    case 'upload': return telaLista(false) + folhaUpload();
+    case 'processando': return telaProcessando();
+    case 'falha': return telaFalha();
+    default: return telaPlayer();
+  }
+}
+
+function render() {
+  const ehPlayer = est.tela.startsWith('player');
+  const corpo = telaHtml() + (est.toast ? `<div class="toast">${ic('bolt','style="font-size:17px"')}${est.toast}</div>` : '');
+  // preserva foco/cursor dos inputs
+  const ativo = document.activeElement;
+  const foco = ativo && ativo.dataset && ativo.dataset.inp ? { inp: ativo.dataset.inp, host: ativo.closest('.tela-host')?.id, pos: ativo.selectionStart } : null;
+
+  $('#tela-desk').innerHTML = corpo;
+  $('#tela-mob').innerHTML = corpo;
+  $('#side-desk').innerHTML = sidebarItens('side-item');
+  $('#mob-top').innerHTML = ehPlayer ? '' : `<div class="mob-top"><button class="icon-btn" data-act="menu-mob">${ic('menu')}</button><span class="spacer"></span><button class="icon-btn">${ic('light_mode')}</button><button class="icon-btn">${ic('notifications_none')}</button></div>`;
+  $('#mob-bottom').innerHTML = ehPlayer ? '' : `<nav class="bottom-nav">${[['home','Início'],['calendar_month','Agenda'],['checklist','Escalas'],['queue_music','Repertório'],['person_outline','Meu perfil']].map(([i, l]) => `<a>${ic(i)}${l}</a>`).join('')}</nav>`;
+  $('#mob-drawer').innerHTML = est.menuMob ? `<div class="drawer-fundo" data-act="menu-mob"></div><nav class="drawer">${sidebarItens('side-item')}</nav>` : '';
+  const rota = { lista: '/acordes', vazia: '/acordes', upload: '/acordes', processando: '/acordes/2', falha: '/acordes/4', 'player-yt': '/acordes/1', 'player-up': '/acordes/3' }[est.tela] || '/acordes/3';
+  $('#url-desk').textContent = 'louvorhub.app' + rota;
+
+  $('#nav-estados').innerHTML = ESTADOS.map(([k, l], i) =>
+    `<button class="nav-estado ${est.tela === k || (k === 'player-up' && est.tela === 'player-up-novo') ? 'on' : ''}" data-act="ir" data-tela="${k}"><span class="n">${i + 1}</span>${l}</button>`).join('');
+  $('#notas').innerHTML = NOTAS[est.tela === 'player-up-novo' ? 'player-up' : est.tela] || '';
+
+  if (foco) {
+    const el = document.querySelector(`#${foco.host} [data-inp="${foco.inp}"]`);
+    if (el) { el.focus(); try { el.setSelectionRange(foco.pos, foco.pos); } catch {} }
+  }
+  if (ehPlayer) { ultimaUnidade = -1; atualizarPlayer(true); }
+}
+
+/* ───────────── Player: atualização por tick ───────────── */
+let ultimaUnidade = -1;
+const achar = (arr, t) => { let lo = 0, hi = arr.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (arr[m].ini <= t) lo = m; else hi = m - 1; } return lo; };
+
+function atualizarPlayer(forcar) {
+  const t = est.t, pct = t / DURACAO * 100;
+  const u = achar(UNIDADES, t), s = achar(SEGMENTOS, t);
+  const atual = SEGMENTOS[s], prox = SEGMENTOS.slice(s + 1).find(x => x.ch !== 'N');
+  const batida = Math.floor((t % COMPASSO) / (COMPASSO / 4));
+  document.querySelectorAll('.js-agora').forEach(e => e.innerHTML = atual.ch === 'N' ? '–' : acordeHtml(exibir(atual.ch)));
+  document.querySelectorAll('.js-prox').forEach(e => e.innerHTML = prox ? acordeHtml(exibir(prox.ch)) : '–');
+  document.querySelectorAll('.js-batidas').forEach(e => [...e.children].forEach((i, k) => i.classList.toggle('on', k === batida && est.tocando)));
+  document.querySelectorAll('.js-tempo').forEach(e => e.textContent = mmss(t));
+  document.querySelectorAll('.js-feito').forEach(e => e.style.width = pct + '%');
+  document.querySelectorAll('.js-bolinha').forEach(e => e.style.left = pct + '%');
+  document.querySelectorAll('.js-pct').forEach(e => e.style.width = pct + '%');
+  document.querySelectorAll('.js-onda').forEach(e => [...e.children].forEach((i, k) => i.classList.toggle('tocado', k / e.children.length < t / DURACAO)));
+  // faixa: o tempo atual fica sob o cursor central
+  const px = SEGMENTOS.slice(0, s).reduce((a, x) => a + (x.fim - x.ini) * 16, 0) + (t - atual.ini) * 16;
+  document.querySelectorAll('.js-faixa').forEach(e => {
+    e.style.transform = `translateX(${-px}px)`;
+    e.querySelectorAll('.faixa-bloco').forEach(b => b.classList.toggle('on', +b.dataset.seg === s));
+  });
+  if (u !== ultimaUnidade || forcar) {
+    ultimaUnidade = u;
+    const bar = UNIDADES[u].bar;
+    document.querySelectorAll('.js-grade').forEach(g => {
+      g.querySelectorAll('.c-ac.on, .compasso.on').forEach(x => x.classList.remove('on'));
+      g.querySelectorAll('.compasso.ab').forEach(x => x.classList.remove('ab'));
+      const cel = g.querySelector(`[data-u="${u}"]`), comp = g.querySelector(`[data-bar="${bar}"]`);
+      cel?.classList.add('on'); comp?.classList.add('on');
+      if (est.loopA !== null) {
+        const bA = Math.floor(est.loopA / COMPASSO), bB = Math.floor((est.loopB ?? est.loopA) / COMPASSO);
+        for (let k = bA; k <= bB; k++) g.querySelector(`[data-bar="${k}"]`)?.classList.add('ab');
+      }
+      if (comp) {
+        const alvo = comp.offsetTop - g.clientHeight / 3;
+        if (Math.abs(g.scrollTop - alvo) > 20) g.scrollTo({ top: alvo, behavior: forcar ? 'auto' : 'smooth' });
+      }
+    });
+  }
+}
+
+setInterval(() => {
+  if (!est.tela.startsWith('player') || !est.tocando) return;
+  est.t += 0.1 * est.vel;
+  if (est.loopA !== null && est.loopB !== null && est.t >= est.loopB) est.t = est.loopA;
+  if (est.t >= DURACAO) { est.t = DURACAO; est.tocando = false; render(); return; }
+  atualizarPlayer(false);
+}, 100);
+
+/* ───────────── Simulações ───────────── */
+let timerProc = null, timerUp = null, timerToast = null;
+function toast(msg) { est.toast = msg; clearTimeout(timerToast); timerToast = setTimeout(() => { est.toast = ''; render(); }, 2800); }
+function iniciarProcessamento(origem, bloqueado) {
+  clearInterval(timerProc);
+  Object.assign(est, { tela: 'processando', procOrigem: origem, procPasso: 0, procBloqueado: false, procPronto: false });
+  timerProc = setInterval(() => {
+    if (est.tela !== 'processando') return clearInterval(timerProc);
+    if (bloqueado && est.procPasso === 1) { est.procBloqueado = true; clearInterval(timerProc); setTimeout(() => { if (est.tela === 'processando') { est.tela = 'falha'; render(); } }, 900); render(); return; }
+    est.procPasso++;
+    if (est.procPasso >= 3) { est.procPronto = true; clearInterval(timerProc); }
+    render();
+  }, 1300);
+}
+function abrirPlayer(fonte, carregado) {
+  Object.assign(est, { fonte, arquivoCarregado: carregado, t: 0, tocando: false, ajustes: false, loopA: null, loopB: null });
+}
+
+/* ───────────── Eventos ───────────── */
+function irPara(tela) {
+  clearInterval(timerProc); clearInterval(timerUp);
+  est.menuMob = false; est.erroLink = false;
+  if (tela === 'player-yt') abrirPlayer('youtube', true);
+  if (tela === 'player-up') abrirPlayer('upload', false);
+  if (tela === 'player-up-novo') abrirPlayer('upload', true);
+  if (tela === 'upload') Object.assign(est, { upArquivo: true, upProgresso: 0 });
+  if (tela === 'processando') { est.procTitulo = 'Lugar Secreto'; iniciarProcessamento('youtube', false); render(); return; }
+  est.tela = tela;
+  render();
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.dataset.act === 'fechar-folha-fundo' && e.target.closest('[data-stop]')) return;
+  const a = el.dataset.act, d = +el.dataset.d;
+  switch (a) {
+    case 'tema': document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; return;
+    case 'tocar-demo': irPara('player-yt'); return;
+    case 'ir': irPara(el.dataset.tela); return;
+    case 'menu-mob': est.menuMob = !est.menuMob; break;
+    case 'filtro': est.filtro = el.dataset.f; break;
+    case 'limpar-link': est.link = ''; est.erroLink = false; break;
+    case 'exemplo': est.link = LINKS[el.dataset.ex]; est.erroLink = false; break;
+    case 'analisar': {
+      const l = est.link;
+      if (l === LINKS.cache) { abrirPlayer('youtube', true); est.tela = 'player-yt'; est.link = ''; toast('Essa música já foi analisada — resultado aberto na hora.'); break; }
+      est.procTitulo = l === LINKS.bloqueado ? 'Grande é o Senhor' : 'Lugar Secreto';
+      est.link = '';
+      iniciarProcessamento('youtube', l === LINKS.bloqueado);
+      break;
+    }
+    case 'abrir-upload': Object.assign(est, { tela: 'upload', upArquivo: false, upProgresso: 0, upLink: '' }); break;
+    case 'upload-da-falha': Object.assign(est, { tela: 'upload', upArquivo: false, upProgresso: 0, upLink: LINKS.bloqueado }); break;
+    case 'fechar-upload': case 'fechar-folha-fundo':
+      if (est.ajustes) { est.ajustes = false; break; }
+      est.tela = 'lista'; clearInterval(timerUp); break;
+    case 'escolher-arquivo': est.upArquivo = true; break;
+    case 'tirar-arquivo': est.upArquivo = false; break;
+    case 'enviar':
+      est.upProgresso = 1;
+      clearInterval(timerUp);
+      timerUp = setInterval(() => {
+        est.upProgresso = Math.min(100, est.upProgresso + 9);
+        if (est.upProgresso >= 100) { clearInterval(timerUp); iniciarProcessamento('upload', false); }
+        render();
+      }, 120);
+      break;
+    case 'tentar-novamente': est.procTitulo = 'Grande é o Senhor'; iniciarProcessamento('youtube', true); toast('Tentando de novo…'); break;
+    case 'carregar-arquivo': est.arquivoCarregado = true; toast('Arquivo conferido — é o mesmo da análise.'); break;
+    case 'play': est.tocando = !est.tocando; if (est.t >= DURACAO) est.t = 0; break;
+    case 'pular': est.t = Math.min(DURACAO, Math.max(0, est.t + d)); break;
+    case 'seek': est.t = +el.dataset.t; if (est.fonte === 'upload' && !est.arquivoCarregado) { atualizarPlayer(true); return; } break;
+    case 'seek-barra': { const r = el.getBoundingClientRect(); est.t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * DURACAO; break; }
+    case 'transp': est.transp = Math.max(-11, Math.min(11, est.transp + d)); break;
+    case 'transp-mob': est.ajustes = true; break;
+    case 'capo': est.capo = Math.max(0, Math.min(9, est.capo + d)); break;
+    case 'simples': est.simples = !est.simples; break;
+    case 'vel': est.vel = est.vel === 1 ? 0.75 : est.vel === 0.75 ? 0.5 : 1; break;
+    case 'ajustes': est.ajustes = !est.ajustes; break;
+    case 'loop':
+      if (est.loopA === null) est.loopA = est.t;
+      else if (est.loopB === null) { if (est.t > est.loopA + 1) est.loopB = est.t; else { est.loopB = est.loopA + COMPASSO * 2; } }
+      else { est.loopA = est.loopB = null; }
+      break;
+    default: return;
+  }
+  render();
+});
+
+document.addEventListener('input', e => {
+  const k = e.target.dataset.inp;
+  if (!k) return;
+  est[k] = e.target.value;
+  if (k === 'link') est.erroLink = est.link.trim().length > 8 && !/(youtube\.com|youtu\.be)/i.test(est.link);
+  render();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset.inp === 'link') document.querySelector('[data-act="analisar"]:not([disabled])')?.click();
+});
+
+render();
+</script>
+</body>
+</html>
