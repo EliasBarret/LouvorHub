@@ -60,6 +60,12 @@ export function urlDaNotificacao(
   referenciaId: number | null,
 ): string {
   if (!referenciaId) return '/notificacoes';
+  if (
+    tipo === TipoNotificacao.analise_acordes_concluida ||
+    tipo === TipoNotificacao.analise_acordes_falhou
+  ) {
+    return `/acordes/${referenciaId}`;
+  }
   if (tipo === TipoNotificacao.musico_confirmou) {
     return `/repertorios/${referenciaId}/confirmacoes`;
   }

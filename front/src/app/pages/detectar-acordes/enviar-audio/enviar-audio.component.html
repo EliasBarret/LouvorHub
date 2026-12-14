@@ -1,0 +1,100 @@
+<div class="folha-fundo" (click)="fechar()">
+  <section
+    class="folha"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="enviar-audio-titulo"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="pegador"></div>
+    <h2 id="enviar-audio-titulo">
+      Enviar áudio
+      <button type="button" class="icon-btn" (click)="fechar()" aria-label="Fechar">
+        <span class="material-icons-outlined" aria-hidden="true">close</span>
+      </button>
+    </h2>
+    <p class="desc">
+      Envie a gravação da música (do ensaio, do celular ou o arquivo original). O áudio é apagado do servidor assim
+      que a análise termina.
+    </p>
+
+    <input
+      #seletor
+      type="file"
+      accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.webm"
+      class="sr-only"
+      tabindex="-1"
+      (change)="aoSelecionar($event)"
+    />
+
+    @if (arquivo(); as a) {
+      <div class="arquivo">
+        <span class="arquivo-ic"><span class="material-icons-outlined" aria-hidden="true">audio_file</span></span>
+        <div class="arquivo-info">
+          <div class="arquivo-nome">{{ a.name }}</div>
+          <div class="arquivo-peso">{{ tamanhoLegivel(a.size) }}</div>
+          @if (progresso() !== null) {
+            <div class="progresso" role="progressbar" [attr.aria-valuenow]="progresso()" aria-valuemin="0" aria-valuemax="100">
+              <i [style.width.%]="progresso()"></i>
+            </div>
+          }
+        </div>
+        @if (progresso() !== null) {
+          <span class="arquivo-pct">{{ progresso() }}%</span>
+        } @else {
+          <button type="button" class="icon-btn" (click)="tirarArquivo()" aria-label="Remover arquivo">
+            <span class="material-icons-outlined" aria-hidden="true">delete_outline</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <button
+        type="button"
+        class="drop"
+        [class.ativo]="arrastando()"
+        (click)="escolher()"
+        (dragover)="aoArrastar($event, true)"
+        (dragleave)="aoArrastar($event, false)"
+        (drop)="aoSoltar($event)"
+      >
+        <span class="material-icons-outlined" aria-hidden="true">cloud_upload</span>
+        <b>Arraste o arquivo ou toque para escolher</b>
+        MP3, M4A, WAV ou OGG · até {{ tamanhoMaximo }} · até 12 min
+      </button>
+    }
+
+    <label class="rotulo" for="enviar-audio-link">
+      Link do YouTube <span>(opcional, só como referência)</span>
+    </label>
+    <div class="campo">
+      <span class="material-icons-outlined yt" aria-hidden="true">smart_display</span>
+      <input
+        id="enviar-audio-link"
+        type="url"
+        inputmode="url"
+        autocomplete="off"
+        placeholder="https://youtu.be/…"
+        [value]="link()"
+        (input)="link.set($any($event.target).value)"
+        [disabled]="progresso() !== null"
+      />
+    </div>
+
+    @if (erro()) {
+      <p class="erro" role="alert">
+        <span class="material-icons-outlined" aria-hidden="true">error_outline</span>{{ erro() }}
+      </p>
+    }
+
+    <div class="acoes">
+      <button type="button" class="btn btn-sec" (click)="fechar()">Cancelar</button>
+      <button type="button" class="btn btn-pri" (click)="enviar()" [disabled]="!arquivo() || progresso() !== null">
+        @if (progresso() !== null) {
+          <span class="spin" aria-hidden="true"></span>Enviando…
+        } @else {
+          <span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>Analisar áudio
+        }
+      </button>
+    </div>
+  </section>
+</div>

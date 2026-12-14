@@ -39,6 +39,8 @@ model Usuario {
   notificacoes     Notificacao[]
   inscricoesPush   InscricaoPush[]
   indisponibilidades IndisponibilidadeMusico[]
+  analisesAcordesIniciadas   AnaliseAcordes[]            @relation("AnalisesAcordesIniciadas")
+  solicitacoesAnaliseAcordes SolicitacaoAnaliseAcordes[]
 
   @@map("usuarios")
 }
@@ -375,6 +377,8 @@ enum TipoNotificacao {
   musico_confirmou
   presenca_recusada
   lembrete_presenca
+  analise_acordes_concluida
+  analise_acordes_falhou
 }
 
 model Notificacao {
@@ -473,4 +477,65 @@ model CatalogoCache {
 
   @@index([expiraEm])
   @@map("catalogo_cache")
+}
+
+// ─── Detecção de acordes (YouTube ou áudio enviado) ──────────────────────────
+
+enum StatusAnaliseAcordes {
+  pendente
+  processando
+  concluida
+  falhou
+}
+
+enum OrigemAnaliseAcordes {
+  youtube
+  upload
+}
+
+// Resultado da análise feita pelo audio-worker. O áudio nunca é guardado: só acordes, tom e BPM.
+// Vídeo do YouTube: cache global por youtubeId. Áudio enviado: cache por hash, visível só a quem enviou.
+model AnaliseAcordes {
+  id               Int                  @id @default(autoincrement())
+  origem           OrigemAnaliseAcordes
+  youtubeId        String?              @unique @map("youtube_id")
+  hashArquivo      String?              @unique @map("hash_arquivo") // SHA-256 do arquivo enviado
+  linkReferencia   String?              @map("link_referencia") // YouTube informado junto com o upload
+  titulo           String?
+  duracaoSeg       Int?                 @map("duracao_seg")
+  tomDetectado     String?              @map("tom_detectado")
+  bpm              Float?
+  status           StatusAnaliseAcordes @default(pendente)
+  motivoFalha      String?              @map("motivo_falha")
+  mensagemErro     String?              @map("mensagem_erro")
+  // [{ "inicio": 0.0, "fim": 2.45, "acorde": "G" }, ...] ("N" = sem acorde)
+  acordes          Json?
+  // [0.42, 1.30, ...] tempos das batidas: o front monta a grade por compasso
+  batidas          Json?
+  versaoAnalisador String?              @map("versao_analisador")
+  solicitadoPor    Usuario?             @relation("AnalisesAcordesIniciadas", fields: [solicitadoPorId], references: [id], onDelete: SetNull)
+  solicitadoPorId  Int?                 @map("solicitado_por_id") // quem disparou o processamento (conta na cota)
+  iniciadoEm       DateTime?            @map("iniciado_em")
+  criadoEm         DateTime             @default(now()) @map("criado_em")
+  atualizadoEm     DateTime             @updatedAt @map("atualizado_em")
+
+  solicitacoes SolicitacaoAnaliseAcordes[]
+
+  @@index([status])
+  @@index([solicitadoPorId, iniciadoEm])
+  @@map("analises_acordes")
+}
+
+// Quem pediu cada análise: histórico "Minhas análises" e quem recebe a notificação.
+model SolicitacaoAnaliseAcordes {
+  id        Int            @id @default(autoincrement())
+  analise   AnaliseAcordes @relation(fields: [analiseId], references: [id], onDelete: Cascade)
+  analiseId Int            @map("analise_id")
+  usuario   Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuarioId Int            @map("usuario_id")
+  criadoEm  DateTime       @default(now()) @map("criado_em")
+
+  @@unique([analiseId, usuarioId])
+  @@index([usuarioId, criadoEm])
+  @@map("solicitacoes_analise_acordes")
 }

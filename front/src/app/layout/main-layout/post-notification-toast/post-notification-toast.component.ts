@@ -25,6 +25,9 @@ const TIPOS_REPERTORIO: TipoNotificacao[] = [
 
 function getLinkNotificacao(notif: Notificacao): string {
   if (!notif.referenciaId) return '/notificacoes';
+  if (notif.tipo === 'analise_acordes_concluida' || notif.tipo === 'analise_acordes_falhou') {
+    return `/acordes/${notif.referenciaId}`;
+  }
   if (notif.tipo === 'confirmacao_pendente') return `/repertorios/${notif.referenciaId}`;
   if (notif.tipo === 'musico_confirmou') return `/repertorios/${notif.referenciaId}/confirmacoes`;
   if (TIPOS_REPERTORIO.includes(notif.tipo)) return `/repertorios/${notif.referenciaId}`;

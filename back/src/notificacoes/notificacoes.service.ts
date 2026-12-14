@@ -102,6 +102,33 @@ export class NotificacoesService {
 
   // ─── Helpers de domínio ──────────────────────────────────────────────────────
 
+  /** Detecção de acordes terminou (ou falhou): abre /acordes/{analiseId}. */
+  async notificarAnaliseAcordes(
+    usuarioId: number,
+    analiseId: number,
+    titulo: string | null,
+    concluida: boolean,
+  ) {
+    const musica = titulo ? `"${titulo}"` : 'a música';
+    return concluida
+      ? this.criar(
+          usuarioId,
+          'Acordes prontos!',
+          `Os acordes de ${musica} estão prontos para você estudar.`,
+          TipoNotificacao.analise_acordes_concluida,
+          analiseId,
+          'analise_acordes',
+        )
+      : this.criar(
+          usuarioId,
+          'Não foi possível detectar os acordes',
+          `A análise de ${musica} não deu certo. Abra para tentar de novo ou enviar o arquivo de áudio.`,
+          TipoNotificacao.analise_acordes_falhou,
+          analiseId,
+          'analise_acordes',
+        );
+  }
+
   /** Músico/cantor escalado para um repertório. */
   async notificarEscalacao(
     usuarioId: number,

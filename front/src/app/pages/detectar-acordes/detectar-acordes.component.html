@@ -1,0 +1,171 @@
+<div class="pagina">
+  <section class="hero">
+    <div class="hero-onda" aria-hidden="true">
+      @for (altura of onda; track $index) {
+        <i [style.height.px]="altura * 1.6"></i>
+      }
+    </div>
+    <h1><span class="material-icons-outlined" aria-hidden="true">graphic_eq</span>Detectar Acordes</h1>
+    <p>
+      Cole o link do YouTube ou envie o áudio da música. A gente gera os acordes, o tom e o BPM para você estudar
+      tocando junto.
+    </p>
+
+    <form class="entrada" (submit)="$event.preventDefault(); analisar()">
+      <label class="campo" [class.invalido]="linkInvalido()">
+        <span class="material-icons-outlined yt" aria-hidden="true">smart_display</span>
+        <span class="sr-only">Link do YouTube</span>
+        <input
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          placeholder="Cole o link do YouTube…"
+          [value]="link()"
+          (input)="aoDigitar($any($event.target).value)"
+          [disabled]="analisando()"
+        />
+        @if (link()) {
+          <button type="button" class="icon-btn limpar" (click)="aoDigitar('')" aria-label="Limpar link">
+            <span class="material-icons-outlined" aria-hidden="true">close</span>
+          </button>
+        }
+      </label>
+      <button type="submit" class="btn btn-pri" [disabled]="!linkValido() || analisando()">
+        @if (analisando()) {
+          <span class="spin" aria-hidden="true"></span>Analisando…
+        } @else {
+          <span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>Analisar
+        }
+      </button>
+      <span class="ou">ou</span>
+      <button type="button" class="btn btn-sec" (click)="abrirFolha()">
+        <span class="material-icons-outlined" aria-hidden="true">upload</span>Enviar áudio
+      </button>
+    </form>
+
+    @if (erroLink()) {
+      <p class="dica erro" role="alert">
+        <span><span class="material-icons-outlined" aria-hidden="true">error_outline</span>{{ erroLink() }}</span>
+      </p>
+    } @else if (linkInvalido()) {
+      <p class="dica erro">
+        <span><span class="material-icons-outlined" aria-hidden="true">error_outline</span>Cole o link de um vídeo do YouTube (youtube.com ou youtu.be).</span>
+      </p>
+    } @else {
+      <p class="dica">
+        <span><span class="material-icons-outlined" aria-hidden="true">schedule</span>Até 12 min</span>
+        <span><span class="material-icons-outlined" aria-hidden="true">audio_file</span>MP3, M4A, WAV · até 20 MB</span>
+        <span><span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>Acordes gerados automaticamente</span>
+      </p>
+    }
+  </section>
+
+  @if (carregando()) {
+    <div class="estado"><span class="spin" aria-hidden="true"></span>Carregando suas análises…</div>
+  } @else if (erroLista()) {
+    <div class="aviso perigo estado-erro">
+      <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+      <div>
+        {{ erroLista() }}
+        <button type="button" class="btn btn-sec sm" (click)="carregar()">Tentar de novo</button>
+      </div>
+    </div>
+  } @else if (!analises().length) {
+    <section class="vazio">
+      <span class="material-icons-outlined" aria-hidden="true">queue_music</span>
+      <h3>Nenhuma música analisada ainda</h3>
+      <p>Suas análises ficam guardadas aqui para você voltar a estudar quando quiser.</p>
+      <div class="passos">
+        <div class="passo">
+          <b><span class="material-icons-outlined" aria-hidden="true">link</span>1. Cole o link</b>Ou envie o arquivo de áudio
+          da música.
+        </div>
+        <div class="passo">
+          <b><span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>2. Aguarde a análise</b>Avisamos por
+          notificação quando ficar pronto.
+        </div>
+        <div class="passo">
+          <b><span class="material-icons-outlined" aria-hidden="true">play_circle</span>3. Toque junto</b>Acordes no tempo da
+          música, com transposição e capotraste.
+        </div>
+      </div>
+    </section>
+  } @else {
+    <div class="secao">
+      <h2>Minhas análises</h2>
+      @if (cota(); as c) {
+        <div class="cota" [class.esgotada]="cotaEsgotada()" title="Novas análises hoje (músicas já analisadas não contam)">
+          Hoje: {{ c.usadas }} de {{ c.limite }}
+          <span class="cota-barra"><i [style.width.%]="(c.usadas / c.limite) * 100"></i></span>
+        </div>
+      }
+    </div>
+    <div class="filtros">
+      <label class="busca">
+        <span class="material-icons-outlined" aria-hidden="true">search</span>
+        <span class="sr-only">Buscar nas análises</span>
+        <input placeholder="Buscar nas análises" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+      </label>
+      @for (f of filtros; track f.id) {
+        <button type="button" class="chip" [class.on]="filtro() === f.id" (click)="filtro.set(f.id)" [attr.aria-pressed]="filtro() === f.id">
+          {{ f.rotulo }}
+        </button>
+      }
+    </div>
+
+    <ul class="lista">
+      @for (a of visiveis(); track a.id) {
+        <li>
+          <a class="item" [routerLink]="['/acordes', a.id]">
+            @if (a.origem === 'youtube' && a.youtubeId) {
+              <span class="thumb">
+                <img [src]="miniatura(a.youtubeId)" alt="" loading="lazy" />
+                @if (a.duracaoSeg) {
+                  <span class="dur">{{ formatarTempo(a.duracaoSeg) }}</span>
+                }
+              </span>
+            } @else {
+              <span class="thumb audio">
+                <span class="material-icons-outlined" aria-hidden="true">audio_file</span>
+                @if (a.duracaoSeg) {
+                  <span class="dur">{{ formatarTempo(a.duracaoSeg) }}</span>
+                }
+              </span>
+            }
+            <span class="item-info">
+              <span class="item-titulo">{{ titulo(a) }}</span>
+              <span class="item-sub">{{ a.origem === 'youtube' ? 'YouTube' : 'Áudio enviado' }} · {{ quando(a.solicitadoEm) }}</span>
+              <span class="item-meta">
+                @switch (a.status) {
+                  @case ('concluida') {
+                    @if (a.tomDetectado) {
+                      <span class="tag">Tom {{ a.tomDetectado }}</span>
+                    }
+                    @if (a.bpm) {
+                      <span class="tag">{{ a.bpm | number: '1.0-0' }} BPM</span>
+                    }
+                  }
+                  @case ('falhou') {
+                    <span class="tag perigo"><span class="material-icons-outlined" aria-hidden="true">error_outline</span>Não deu certo</span>
+                  }
+                  @default {
+                    <span class="tag info"><span class="spin" aria-hidden="true"></span>Analisando…</span>
+                  }
+                }
+              </span>
+            </span>
+            <button type="button" class="icon-btn remover" (click)="remover(a, $event)" [attr.aria-label]="'Remover ' + titulo(a) + ' das minhas análises'">
+              <span class="material-icons-outlined" aria-hidden="true">close</span>
+            </button>
+          </a>
+        </li>
+      } @empty {
+        <li class="nada">Nada encontrado para "{{ busca() }}".</li>
+      }
+    </ul>
+  }
+</div>
+
+@if (folhaAberta()) {
+  <app-enviar-audio [linkInicial]="linkDaFolha()" (fechado)="folhaAberta.set(false)" (enviado)="aoEnviar($event)" />
+}

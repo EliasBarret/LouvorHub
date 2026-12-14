@@ -6,7 +6,7 @@ import { AuthService } from '../../services/auth.service';
 import { PwaInstallService } from '../../services/pwa-install.service';
 import { PushNotificationService } from '../../services/push-notification.service';
 import { Perfil, Usuario } from '../../models';
-import { perfisMusica } from '../../guards/perfil.guard';
+import { perfisDeteccaoAcordes, perfisMusica } from '../../guards/perfil.guard';
 
 interface NavChild {
   label: string;
@@ -53,6 +53,7 @@ export class SidebarComponent implements OnInit {
         { label: 'Curadoria do catálogo', icon: 'verified_user',    route: '/musicas/curadoria', perfisPermitidos: ['ADM'] },
       ],
     },
+    { label: 'Detectar Acordes', icon: 'graphic_eq',     route: '/acordes',      perfisPermitidos: perfisDeteccaoAcordes },
     { label: 'Igrejas',      icon: 'church',             route: '/igrejas',      perfisPermitidos: ['ADM'] },
     { label: 'Usuários',     icon: 'manage_accounts',    route: '/usuarios',     perfisPermitidos: ['ADM'] },
     { label: 'Cultos',       icon: 'calendar_today',     route: '/cultos',       perfisPermitidos: ['ADM', 'Pastor', 'Ministro'] },

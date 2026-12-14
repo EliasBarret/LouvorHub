@@ -6,6 +6,7 @@ import {
   NotificacaoPush,
   PushService,
   endpointPermitido,
+  urlDaNotificacao,
 } from './push.service';
 
 jest.mock('web-push', () => ({
@@ -139,5 +140,14 @@ describe('PushService', () => {
     ['nao-e-uma-url', false],
   ])('endpointPermitido(%s) = %s', (endpoint, esperado) => {
     expect(endpointPermitido(endpoint)).toBe(esperado);
+  });
+
+  it.each([
+    ['analise_acordes_concluida', 12, '/acordes/12'],
+    ['analise_acordes_falhou', 12, '/acordes/12'],
+    ['escalacao', 5, '/repertorios/5'],
+    ['analise_acordes_concluida', null, '/notificacoes'],
+  ] as const)('urlDaNotificacao(%s, %s) = %s', (tipo, referenciaId, url) => {
+    expect(urlDaNotificacao(tipo, referenciaId)).toBe(url);
   });
 });

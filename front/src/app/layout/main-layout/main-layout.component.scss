@@ -65,3 +65,22 @@
     }
   }
 }
+
+/* Telas de estudo (player de acordes): a página ocupa a área toda e cuida da própria rolagem. */
+.modo-foco {
+  .content-area {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .content-inner {
+    height: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .modo-foco .content-inner {
+    margin: 0;
+    padding: 0;
+  }
+}

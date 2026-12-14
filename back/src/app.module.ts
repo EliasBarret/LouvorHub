@@ -18,6 +18,7 @@ import { EscalasModule } from './escalas/escalas.module';
 import { NotificacoesModule } from './notificacoes/notificacoes.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { TiposCultoModule } from './tipos-culto/tipos-culto.module';
+import { AcordesModule } from './acordes/acordes.module';
 
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { ReadOnlyProfileGuard } from './common/guards/read-only-profile.guard';
@@ -47,6 +48,7 @@ import { AppService } from './app.service';
     NotificacoesModule,
     DashboardModule,
     TiposCultoModule,
+    AcordesModule,
   ],
   controllers: [AppController],
   providers: [

@@ -171,8 +171,8 @@ Novo diretório `/audio-worker` na raiz do monorepo, com **Python 3.11** e **Fas
 
 | Pacote | Uso |
 |---|---|
-| `fastapi` + `uvicorn` | API interna |
-| `yt-dlp` (versão fixada, atualizada com frequência) | Metadados e download só do áudio (`bestaudio`) |
+| `fastapi` + `uvicorn` | API interna (socket dual-stack em `app/servidor.py`) |
+| `yt-dlp[default]` (sem versão fixa: cada build pega a mais nova) + Deno | Metadados e download só do áudio (`bestaudio`). O Deno é o runtime JS que o yt-dlp exige para o YouTube |
 | `ffmpeg` (no Dockerfile) | Conversão para `.wav` mono 44.1 kHz e `ffprobe` para a duração |
 | `chord-extractor` (Chordino / NNLS-Chroma) | Linha do tempo de acordes, incluindo inversões (`E/G#`) |
 | `librosa` | BPM e tempos das batidas (`beat.beat_track`), e cromagrama para o tom (perfis de Krumhansl) |
@@ -182,14 +182,19 @@ Novo diretório `/audio-worker` na raiz do monorepo, com **Python 3.11** e **Fas
 
 ```text
 audio-worker/
-├── Dockerfile            # python:3.11-slim + ffmpeg + vamp plugin do Chordino
+├── Dockerfile            # python:3.11-slim + ffmpeg + Deno + vamp (numpy<2, setuptools<81)
+├── railway.json          # build por Dockerfile, healthcheck /health
 ├── requirements.txt
-├── tests/                # fixtures curtas de áudio com acordes conhecidos
+├── tests/                # unitários + integração com áudio sintético (C–G–Am–F a 120 BPM)
 └── app/
-    ├── main.py           # rotas, autenticação X-Internal-Key, fila e semáforo
+    ├── config.py         # variáveis de ambiente e cookies opcionais
+    ├── servidor.py       # uvicorn em socket IPv6+IPv4 (dual-stack)
+    ├── main.py           # rotas, autenticação X-Internal-Key
     ├── fila.py           # fila em memória (asyncio.Queue) com 1 job por vez
-    ├── downloader.py     # yt-dlp: metadados, limite de duração, cookies opcionais, limpeza
-    ├── analisador.py     # Chordino + librosa; normaliza e simplifica acordes
+    ├── processamento.py  # baixa/converte/analisa um job e limpa a pasta em finally
+    ├── downloader.py     # yt-dlp: metadados, limite de duração, cookies opcionais
+    ├── audio.py          # ffprobe (duração) e ffmpeg (wav mono)
+    ├── analisador.py     # Chordino + librosa; normaliza acordes, tom e batidas
     └── callback.py       # POST para o NestJS com retentativas
 ```
 
@@ -207,7 +212,7 @@ As duas rotas respondem **202** assim que o job entra na fila. Se a fila estiver
 jobs), respondem **503** e o NestJS marca `falhou` com a mensagem "Servidor ocupado, tente
 novamente em instantes".
 
-**Callback `POST {BACKEND_INTERNAL_URL}/acordes/webhook`** (header `X-Webhook-Secret`)
+**Callback `POST {BACKEND_INTERNAL_URL}/api/acordes/webhook`** (header `X-Webhook-Secret`)
 
 ```json
 {
@@ -229,8 +234,10 @@ novamente em instantes".
 
 Em caso de falha: `{ "analiseId": 42, "status": "falhou", "motivoFalha": "download_bloqueado", "mensagemErro": "..." }`.
 
-Valores de `motivoFalha`: `download_bloqueado`, `video_indisponivel`, `duracao_excedida`,
-`formato_invalido`, `erro_analise`.
+Valores de `motivoFalha` vindos do worker: `download_bloqueado`, `video_indisponivel`,
+`duracao_excedida`, `formato_invalido`, `erro_analise`. O NestJS usa mais três:
+`servidor_ocupado` (fila do worker cheia, 503), `worker_indisponivel` (worker fora do ar ou erro
+na chamada) e `tempo_esgotado` (cron).
 
 ### Regras do worker
 
@@ -243,7 +250,8 @@ Valores de `motivoFalha`: `download_bloqueado`, `video_indisponivel`, `duracao_e
   `/tmp/cookies.txt`; se não existir, baixa sem cookies.
 - O callback tenta 3 vezes, com espera crescente. Se mesmo assim falhar, o cron do NestJS resolve
   (§7).
-- O uvicorn escuta em `::` (IPv6), exigido pela rede privada do Railway.
+- O servidor escuta em `::` com dual-stack (IPv6 e IPv4), exigido pela rede privada do Railway.
+  `uvicorn --host ::` sozinho fica só IPv6, por isso o `app/servidor.py` abre o socket.
 
 ## 7. Etapa 3 — Backend (NestJS) — módulo `acordes`
 
@@ -276,8 +284,9 @@ Observações:
 - **Webhook e `ValidationPipe`:** como o pipe usa `forbidNonWhitelisted: true`, o DTO do callback
   declara `acordes` com `@ValidateNested({ each: true })`, `@Type(() => TrechoAcordeDto)` e
   `@ArrayMaxSize(2000)`. O mesmo vale para `batidas` (`@IsNumber({}, { each: true })`,
-  `@ArrayMaxSize(2000)`; cerca de 14 kB em 12 minutos). Com a duração limitada a 12 minutos, o JSON fica bem abaixo do limite de
-  100kb do `main.ts`.
+  `@ArrayMaxSize(3600)`). Para não depender do limite global de 100kb, o `main.ts` registra um
+  parser JSON de **1mb** só para `/api/acordes/webhook`, antes do parser global. O segredo é
+  conferido por um guard antes da validação do corpo.
 - **Webhook idempotente:** callback para uma análise que já não está `processando` é ignorado.
 - **Chamada ao worker:** é feita com `fetch` e timeout de 60 s (para cobrir o cold start). Se o
   worker não responder ou devolver erro, a análise vira `falhou` e o front mostra a mensagem.
@@ -293,8 +302,8 @@ Observações:
 
 ### Rota e menu
 
-- Rota lazy `acordes` com `canActivate: [acessoEdicaoGuard]`. Esse guard já libera exatamente os
-  perfis permitidos e bloqueia o Sonoplasta.
+- Rotas lazy com `canActivate: [deteccaoAcordesGuard]` (novo, em `guards/perfil.guard.ts`, com a
+  constante `perfisDeteccaoAcordes`). O `/acordes/:id` tem `data: { modoFoco: true }`.
   - `/acordes`: nova análise (YouTube ou upload) + "Minhas análises".
   - `/acordes/:id`: player + acordes.
 - Sidebar: item `{ label: 'Detectar Acordes', icon: 'graphic_eq', route: '/acordes',
@@ -305,25 +314,27 @@ Observações:
 ### Serviços e utilitários
 
 1. **`AcordesService`**
-   - `analisarYoutube(url)` e `analisarUpload(arquivo, linkReferencia?)`. Se a resposta for 202,
-     faz polling com `timer(0, 3000)` + `switchMap` + `takeWhile(status === 'processando', true)`,
-     até o máximo de 15 minutos.
+   - `analisarYoutube(url)` e `analisarUpload(arquivo, linkReferencia?)`. O acompanhamento
+     (`acompanhar(id)`) faz polling com `timer(0, 3000)` + `exhaustMap` +
+     `takeWhile(emAndamento, true)`, até 16 minutos (o cron do back expira em 15).
    - O progresso do upload usa `reportProgress` do `HttpClient`.
-2. **Transposição (`utils/transposicao.ts` + pipe `transpor`)**
+2. **Transposição (`utils/acordes-teoria.ts`) e grade (`utils/acordes-grade.ts`)**
    - É trabalho novo: hoje não existe nenhum utilitário de transposição.
    - Transpõe de −11 a +11 semitons, incluindo o baixo invertido (`D/F#` +2 → `E/G#`).
    - Grafia: sustenidos ou bemóis conforme o tom de destino (por exemplo, `F` usa `Bb`, não `A#`).
    - Coberto por testes unitários.
 3. **Busca do acorde ativo:** busca binária sobre `inicio` para achar o índice do tempo atual.
 
-### Componente `AcordesPlayerComponent` (standalone)
+### Componente `AnaliseAcordesComponent` (standalone, `/acordes/:id`)
 
 - **Duas fontes de reprodução** atrás de uma mesma interface (`play`, `pause`, `seekTo`,
   `tempoAtual`):
   - YouTube: `@angular/youtube-player` **na versão 19.x**, que usa o embed oficial.
   - Upload: `<audio>` com `URL.createObjectURL(arquivo)`.
-- **Sincronização:** `interval(100)` ativo só enquanto toca, atualizando o signal
-  `indiceAcordeAtivo`.
+- **Sincronização:** relógio de 100 ms fora da zona do Angular, lendo o tempo do player para o
+  signal `tempo`. Os índices ativos são `computed` (busca binária).
+- **Upload:** o arquivo fica só em memória na sessão (`ArquivosAudioLocaisService`). Ao voltar
+  depois, a grade aparece e o usuário seleciona o arquivo de novo (conferido pelo SHA-256).
 - **Tela** (ver [prototipo.html](./prototipo.html)):
   - "Agora" e "Próximo" em destaque, com as batidas do compasso, para o músico se antecipar.
   - Faixa horizontal do tempo, com os blocos de acorde passando sob um cursor central.
@@ -334,7 +345,8 @@ Observações:
     via `setPlaybackRate` no YouTube e `playbackRate` no `<audio>`) e **Repetir A–B**.
   - Aviso fixo: "Acordes gerados automaticamente — podem conter erros."
 - **Celular:** a rota do player esconde o bottom-nav (flag de rota lida pelo `MainLayoutComponent`)
-  e as ferramentas de estudo ficam numa folha "Ajustes".
+  e as ferramentas de estudo ficam numa folha "Ajustes". A troca de layout usa container queries
+  (700px). Enquanto toca, a tela fica acesa (Wake Lock, quando o navegador suporta).
 - **Lista (`/acordes`):** campo de link + "Enviar áudio" (modal no desktop, bottom sheet no
   celular), cota do dia e "Minhas análises" com busca e filtro por origem. Itens processando ou
   com falha abrem a tela de detalhe do status.
@@ -408,3 +420,19 @@ YTDLP_PROXY_URL=""                        # opcional
   `Musica`/`MusicaVersao`.
 - Salvar o tom e o BPM detectados direto na versão da música.
 - Trocar o Chordino por um modelo neural (por exemplo, BTC) se a precisão não for suficiente.
+
+## 12. Status da implementação
+
+Implementado no código (sem deploy):
+
+- **audio-worker:** completo, com testes (unitários e integração) rodando dentro da imagem Docker.
+  Teste ponta a ponta local: upload e YouTube com callback, a partir de IP residencial.
+- **Banco:** migration `20261214_add_analise_acordes`, gerada com `prisma migrate diff` (sem tocar
+  no banco). Aplicar com `npx prisma migrate deploy`.
+- **Backend:** módulo `acordes` (controllers, service, cliente do worker, cron, guards),
+  notificações e push; testes com Jest e supertest.
+- **Frontend:** menu, rotas, lista + upload (`/acordes`), acompanhamento, falha e player
+  (`/acordes/:id`); testes com Karma.
+
+Pendente: deploy no Railway (§10), teste do download do YouTube a partir do IP do Railway, teste
+na PWA em Android e iOS.

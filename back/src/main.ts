@@ -8,6 +8,9 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   const logger = new Logger('Bootstrap');
+  // O resultado da detecção de acordes (linha do tempo + batidas) passa de 100kb em músicas longas.
+  // Registrado antes do parser global, que ignora corpos já lidos.
+  app.use('/api/acordes/webhook', json({ limit: '1mb' }));
   app.use(json({ limit: '100kb' }));
   app.use(urlencoded({ extended: true, limit: '100kb' }));
 

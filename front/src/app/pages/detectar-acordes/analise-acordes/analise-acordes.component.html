@@ -1,0 +1,536 @@
+@switch (vista()) {
+  @case ('player') {
+    @if (analise(); as a) {
+      <div class="player">
+        <header class="pl-head">
+          <a class="icon-btn" routerLink="/acordes" aria-label="Voltar para Detectar Acordes">
+            <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+          </a>
+          <div class="info">
+            <h1 [title]="titulo()">{{ titulo() }}</h1>
+            <div class="aviso-ia">
+              <span class="material-icons-outlined" aria-hidden="true">auto_awesome</span>Acordes gerados automaticamente — podem
+              conter erros
+            </div>
+          </div>
+          <div class="pl-tags">
+            @if (tomSoando(); as tom) {
+              <span class="tag"
+                >Tom {{ tom }}
+                @if (transposicao()) {
+                  <span class="orig">(orig. {{ a.tomDetectado }})</span>
+                }
+              </span>
+            }
+            @if (a.bpm) {
+              <span class="tag">{{ a.bpm | number: '1.0-0' }} BPM</span>
+            }
+            @if (duracao()) {
+              <span class="tag">{{ formatarTempo(duracao()) }}</span>
+            }
+          </div>
+          @if (linkExterno(); as link) {
+            <a
+              class="icon-btn"
+              [href]="link"
+              target="_blank"
+              rel="noopener noreferrer"
+              [title]="ehYoutube() ? 'Abrir no YouTube' : 'Abrir link de referência'"
+              [attr.aria-label]="ehYoutube() ? 'Abrir no YouTube' : 'Abrir link de referência'"
+            >
+              <span class="material-icons-outlined" aria-hidden="true">open_in_new</span>
+            </a>
+          }
+        </header>
+
+        <div class="pl-corpo">
+          <div class="pl-esq">
+            @if (ehYoutube() && a.youtubeId) {
+              <div class="video">
+                <youtube-player
+                  [videoId]="a.youtubeId"
+                  [disablePlaceholder]="true"
+                  [playerVars]="playerVars"
+                  (ready)="aoVideoPronto()"
+                  (stateChange)="aoMudarEstadoDoVideo($event)"
+                  (error)="aoErroDoVideo($event)"
+                />
+              </div>
+              @if (erroVideo()) {
+                <div class="aviso alerta" role="alert">
+                  <span class="material-icons-outlined" aria-hidden="true">info</span>
+                  <div>{{ erroVideo() }}</div>
+                </div>
+              }
+            } @else if (urlAudio()) {
+              <div class="audio-card">
+                <div class="linha">
+                  <span class="ic"><span class="material-icons-outlined" aria-hidden="true">audio_file</span></span>
+                  <div class="audio-info">
+                    <div class="nome">{{ arquivo()?.name ?? titulo() }}</div>
+                    <div class="peso">Tocando do seu aparelho</div>
+                  </div>
+                </div>
+                <div class="onda" (click)="aoTocarNaOnda($event)" aria-hidden="true">
+                  @for (altura of onda; track $index) {
+                    <i [style.height.px]="altura" [class.tocado]="($index / onda.length) * 100 < progresso()"></i>
+                  }
+                </div>
+                <audio
+                  #audio
+                  [src]="urlAudio()"
+                  preload="auto"
+                  (loadedmetadata)="aoCarregarAudio()"
+                  (play)="tocando.set(true)"
+                  (pause)="tocando.set(false)"
+                  (ended)="tocando.set(false)"
+                ></audio>
+              </div>
+            } @else {
+              <div class="audio-card reabrir">
+                <div class="linha">
+                  <span class="ic"><span class="material-icons-outlined" aria-hidden="true">audio_file</span></span>
+                  <div class="audio-info">
+                    <div class="nome">{{ titulo() }}</div>
+                    <div class="peso">O áudio não fica salvo no servidor</div>
+                  </div>
+                </div>
+                <div class="aviso alerta">
+                  <span class="material-icons-outlined" aria-hidden="true">info</span>
+                  <div>
+                    Para tocar, selecione o arquivo <b>{{ titulo() }}</b> novamente. A grade de acordes já está disponível.
+                  </div>
+                </div>
+                @if (erroArquivo()) {
+                  <div class="aviso perigo" role="alert">
+                    <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+                    <div>{{ erroArquivo() }}</div>
+                  </div>
+                }
+                <label class="btn btn-pri sm" [class.desativado]="verificandoArquivo()">
+                  @if (verificandoArquivo()) {
+                    <span class="spin" aria-hidden="true"></span>Verificando…
+                  } @else {
+                    <span class="material-icons-outlined" aria-hidden="true">folder_open</span>Selecionar arquivo
+                  }
+                  <input
+                    type="file"
+                    accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm"
+                    class="sr-only"
+                    [disabled]="verificandoArquivo()"
+                    (change)="aoEscolherArquivo($event)"
+                  />
+                </label>
+              </div>
+            }
+
+            <div class="agora">
+              <div class="atual">
+                <small>Agora</small>
+                <div class="ac" aria-live="off">
+                  @if (acordeAgora(); as acorde) {
+                    <app-acorde [acorde]="acorde" />
+                  }
+                </div>
+                <div class="batidas" aria-hidden="true">
+                  @for (b of batidasDoCompasso; track b) {
+                    <i [class.on]="b === batidaAtual()"></i>
+                  }
+                </div>
+              </div>
+              <div class="prox">
+                <small>Próximo</small>
+                <div class="ac">
+                  @if (acordeProximo(); as acorde) {
+                    <app-acorde [acorde]="acorde" />
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="resumo">
+              <div>
+                <small>Tom</small><b>{{ tomSoando() ?? '–' }}</b>
+                <div class="det">
+                  @if (capotraste()) {
+                    capo {{ capotraste() }} · formas de {{ tomDaForma() }}
+                  } @else if (transposicao()) {
+                    original {{ a.tomDetectado }}
+                  } @else {
+                    detectado
+                  }
+                </div>
+              </div>
+              <div>
+                <small>BPM</small><b>{{ a.bpm ? (a.bpm | number: '1.0-0') : '–' }}</b>
+                <div class="det">{{ velocidade() !== 1 && bpmTocando() ? 'tocando a ' + bpmTocando() : 'detectado' }}</div>
+              </div>
+              <div>
+                <small>Duração</small><b>{{ formatarTempo(duracao()) }}</b>
+                <div class="det">{{ totalDeCompassos() }} compassos</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faixa" aria-hidden="true">
+            <div class="faixa-trilho" [style.transform]="'translateX(' + deslocamentoDaFaixa() + 'px)'">
+              @for (bloco of blocos(); track $index) {
+                <div class="faixa-bloco" [class.on]="$index === indiceBloco()" [style.width.px]="bloco.largura" (click)="irPara(bloco.inicio)">
+                  @if (!bloco.vazio) {
+                    <app-acorde [acorde]="bloco.texto" />
+                  }
+                </div>
+              }
+            </div>
+            <div class="faixa-cursor"></div>
+          </div>
+
+          <div class="grade-box" #grade (wheel)="aoRolarGrade()" (touchmove)="aoRolarGrade()">
+            @for (linha of linhas(); track linha.indice) {
+              <div class="grade-linha" [attr.data-linha]="linha.indice">
+                <div class="grade-tempo">{{ formatarTempo(linha.inicio) }}</div>
+                <div class="compassos">
+                  @for (c of linha.compassos; track c.indice) {
+                    <div class="compasso" [class.on]="c.indice === indiceCompasso()">
+                      @for (ac of c.acordes; track $index) {
+                        <button
+                          type="button"
+                          class="c-ac"
+                          [class.vazio-ac]="ac.vazio"
+                          [class.on]="c.indice === indiceCompasso() && $index === acordeAtivoNoCompasso()"
+                          (click)="irPara(ac.inicio)"
+                          [attr.aria-label]="'Ir para ' + formatarTempo(ac.inicio)"
+                        >
+                          <app-acorde [acorde]="ac.texto" />
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <div class="aviso">
+                <span class="material-icons-outlined" aria-hidden="true">music_off</span>
+                <div>Não detectamos acordes nesta música.</div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="controles">
+          <div
+            class="progresso-pl"
+            role="slider"
+            tabindex="0"
+            aria-label="Posição na música"
+            [attr.aria-valuemin]="0"
+            [attr.aria-valuemax]="duracao()"
+            [attr.aria-valuenow]="tempo()"
+            [attr.aria-valuetext]="formatarTempo(tempo()) + ' de ' + formatarTempo(duracao())"
+            (pointerdown)="aoPressionarBarra($event)"
+            (pointermove)="aoArrastarBarra($event)"
+            (pointerup)="aoSoltarBarra($event)"
+            (pointercancel)="aoCancelarArraste()"
+          >
+            <div class="trilho"></div>
+            @if (loopNaBarra(); as loop) {
+              <div class="loop" [style.left.%]="loop.inicio" [style.width.%]="loop.largura"></div>
+            }
+            <div class="feito" [style.width.%]="progresso()"></div>
+            <div class="bolinha" [style.left.%]="progresso()"></div>
+          </div>
+          <div class="tempos">
+            <span>{{ formatarTempo(tempo()) }}</span><span>{{ formatarTempo(duracao()) }}</span>
+          </div>
+
+          <div class="ctl-linha">
+            <div class="ctl-full">
+              <ng-container *ngTemplateOutlet="transporte" />
+              <span class="sep"></span>
+              <div class="grupo">
+                <div class="linha">
+                  <button type="button" class="mini" (click)="transpor(-1)" aria-label="Baixar meio tom">
+                    <span class="material-icons-outlined" aria-hidden="true">remove</span>
+                  </button>
+                  <span class="val">{{ tomSoando() ?? transposicaoTexto() }}</span>
+                  <button type="button" class="mini" (click)="transpor(1)" aria-label="Subir meio tom">
+                    <span class="material-icons-outlined" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <small>Transpor{{ transposicao() ? ' (' + transposicaoTexto() + ')' : '' }}</small>
+              </div>
+              <div class="grupo">
+                <div class="linha">
+                  <button type="button" class="mini" (click)="mudarCapo(-1)" aria-label="Diminuir capotraste">
+                    <span class="material-icons-outlined" aria-hidden="true">remove</span>
+                  </button>
+                  <span class="val">{{ capotraste() || '–' }}</span>
+                  <button type="button" class="mini" (click)="mudarCapo(1)" aria-label="Aumentar capotraste">
+                    <span class="material-icons-outlined" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <small>Capo{{ capotraste() && tomDaForma() ? ' · formas de ' + tomDaForma() : '' }}</small>
+              </div>
+              <span class="sep"></span>
+              <div class="grupo">
+                <button type="button" class="toggle" [class.on]="simplificar()" [attr.aria-pressed]="simplificar()" (click)="simplificar.set(!simplificar())">
+                  Simplificar
+                </button>
+                <small>Sem 7ª / inversões</small>
+              </div>
+              <div class="grupo">
+                <button type="button" class="toggle" (click)="trocarVelocidade()">{{ velocidadeTexto() }}</button>
+                <small>Velocidade</small>
+              </div>
+              <div class="grupo">
+                <button type="button" class="toggle" [class.on]="loopA() !== null" (click)="alternarLoop()" [title]="loopDescricao()">
+                  {{ loopTexto() }}
+                </button>
+                <small>Repetir trecho</small>
+              </div>
+            </div>
+
+            <div class="ctl-compacto">
+              <button type="button" class="toggle" (click)="ajustesAbertos.set(true)">Tom {{ tomSoando() ?? transposicaoTexto() }}</button>
+              <div class="ctl-centro">
+                <ng-container *ngTemplateOutlet="transporte" />
+              </div>
+              <button type="button" class="toggle" [class.on]="ajustesAbertos()" (click)="ajustesAbertos.set(true)">
+                <span class="material-icons-outlined" aria-hidden="true">tune</span>Ajustes
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #transporte>
+        <button type="button" class="icon-btn" (click)="pular(-5)" title="Voltar 5 s" aria-label="Voltar 5 segundos">
+          <span class="material-icons-outlined" aria-hidden="true">replay_5</span>
+        </button>
+        <button
+          type="button"
+          class="play"
+          (click)="alternar()"
+          [disabled]="!ehYoutube() && !urlAudio()"
+          [attr.aria-label]="tocando() ? 'Pausar' : 'Tocar'"
+        >
+          <span class="material-icons-outlined" aria-hidden="true">{{ tocando() ? 'pause' : 'play_arrow' }}</span>
+        </button>
+        <button type="button" class="icon-btn" (click)="pular(5)" title="Avançar 5 s" aria-label="Avançar 5 segundos">
+          <span class="material-icons-outlined" aria-hidden="true">forward_5</span>
+        </button>
+      </ng-template>
+
+      @if (ajustesAbertos()) {
+        <div class="folha-fundo" (click)="ajustesAbertos.set(false)">
+          <div class="folha" role="dialog" aria-modal="true" aria-labelledby="titulo-ajustes" (click)="$event.stopPropagation()">
+            <div class="pegador"></div>
+            <h2 id="titulo-ajustes">
+              Ajustes de estudo
+              <button type="button" class="icon-btn" (click)="ajustesAbertos.set(false)" aria-label="Fechar ajustes">
+                <span class="material-icons-outlined" aria-hidden="true">close</span>
+              </button>
+            </h2>
+            <div class="ajustes">
+              <div class="ajuste">
+                <div>
+                  <div class="t">Transpor</div>
+                  <div class="d">
+                    @if (tomSoando(); as tom) {
+                      Tom {{ tom }} {{ transposicao() ? '(' + transposicaoTexto() + ', original ' + a.tomDetectado + ')' : '(original)' }}
+                    } @else {
+                      {{ transposicao() ? transposicaoTexto() + ' semitons' : 'Tom original' }}
+                    }
+                  </div>
+                </div>
+                <div class="linha">
+                  <button type="button" class="mini" (click)="transpor(-1)" aria-label="Baixar meio tom">
+                    <span class="material-icons-outlined" aria-hidden="true">remove</span>
+                  </button>
+                  <span class="val">{{ transposicaoTexto() }}</span>
+                  <button type="button" class="mini" (click)="transpor(1)" aria-label="Subir meio tom">
+                    <span class="material-icons-outlined" aria-hidden="true">add</span>
+                  </button>
+                </div>
+              </div>
+              <div class="ajuste">
+                <div>
+                  <div class="t">Capotraste</div>
+                  <div class="d">
+                    {{ capotraste() ? 'Casa ' + capotraste() + (tomDaForma() ? ' · formas de ' + tomDaForma() : '') : 'Sem capo' }}
+                  </div>
+                </div>
+                <div class="linha">
+                  <button type="button" class="mini" (click)="mudarCapo(-1)" aria-label="Diminuir capotraste">
+                    <span class="material-icons-outlined" aria-hidden="true">remove</span>
+                  </button>
+                  <span class="val">{{ capotraste() || '–' }}</span>
+                  <button type="button" class="mini" (click)="mudarCapo(1)" aria-label="Aumentar capotraste">
+                    <span class="material-icons-outlined" aria-hidden="true">add</span>
+                  </button>
+                </div>
+              </div>
+              <div class="ajuste">
+                <div>
+                  <div class="t">Simplificar acordes</div>
+                  <div class="d">Remove 7ª, 9ª e inversões</div>
+                </div>
+                <button type="button" class="toggle" [class.on]="simplificar()" [attr.aria-pressed]="simplificar()" (click)="simplificar.set(!simplificar())">
+                  {{ simplificar() ? 'Ligado' : 'Desligado' }}
+                </button>
+              </div>
+              <div class="ajuste">
+                <div>
+                  <div class="t">Velocidade</div>
+                  <div class="d">Para estudar trechos difíceis</div>
+                </div>
+                <button type="button" class="toggle" (click)="trocarVelocidade()">{{ velocidadeTexto() }}</button>
+              </div>
+              <div class="ajuste">
+                <div>
+                  <div class="t">Repetir trecho (A–B)</div>
+                  <div class="d">{{ loopDescricao() }}</div>
+                </div>
+                <button type="button" class="toggle" [class.on]="loopA() !== null" (click)="alternarLoop()">{{ loopTexto() }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  }
+
+  @default {
+    <div class="rolagem">
+      <div class="wrap">
+        <div class="det-top">
+          <a class="icon-btn" routerLink="/acordes" aria-label="Voltar para Detectar Acordes">
+            <span class="material-icons-outlined" aria-hidden="true">arrow_back</span>
+          </a>
+          <div class="info">
+            <h1>{{ titulo() || 'Detectar Acordes' }}</h1>
+            @if (analise(); as a) {
+              <div class="sub">{{ a.origem === 'youtube' ? 'YouTube' : 'Áudio enviado' }}</div>
+            }
+          </div>
+        </div>
+
+        @switch (vista()) {
+          @case ('carregando') {
+            <div class="estado"><span class="spin" aria-hidden="true"></span>Carregando a análise…</div>
+          }
+          @case ('nao-encontrada') {
+            <div class="cartao centro">
+              <span class="material-icons-outlined grande" aria-hidden="true">search_off</span>
+              <h2>Análise não encontrada</h2>
+              <p>Ela pode ter sido removida das suas análises, ou o link está incorreto.</p>
+              <a class="btn btn-pri" routerLink="/acordes">Ver minhas análises</a>
+            </div>
+          }
+          @case ('erro') {
+            <div class="aviso perigo">
+              <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+              <div>
+                {{ erroCarga() }}
+                <div class="acoes"><button type="button" class="btn btn-sec sm" (click)="recarregar()">Tentar de novo</button></div>
+              </div>
+            </div>
+          }
+          @case ('processando') {
+            <div class="det-midia">
+              <ng-container *ngTemplateOutlet="midiaMini" />
+              <div class="cartao">
+                <h2>Analisando a música…</h2>
+                <ol class="etapas">
+                  <li class="etapa feita">
+                    <span class="bola"><span class="material-icons-outlined" aria-hidden="true">check</span></span>Pedido recebido
+                  </li>
+                  <li class="etapa atual" aria-current="step">
+                    <span class="bola"><span class="spin" aria-hidden="true"></span></span>
+                    {{ ehYoutube() ? 'Baixando o áudio e detectando acordes, tom e BPM' : 'Detectando acordes, tom e BPM' }}
+                  </li>
+                  <li class="etapa"><span class="bola">3</span>Pronto</li>
+                </ol>
+                @if (demorando()) {
+                  <div class="aviso alerta">
+                    <span class="material-icons-outlined" aria-hidden="true">hourglass_top</span>
+                    <div>
+                      Está demorando mais que o normal. Avisamos por notificação quando terminar.
+                      <div class="acoes"><button type="button" class="btn btn-sec sm" (click)="recarregar()">Atualizar</button></div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="aviso">
+                    <span class="material-icons-outlined" aria-hidden="true">notifications_active</span>
+                    <div>
+                      Costuma levar de 1 a 3 minutos. Pode sair desta tela: <b>avisamos por notificação</b> quando ficar pronto, e a
+                      análise fica salva em "Minhas análises".
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          @case ('falhou') {
+            <div class="det-midia">
+              <ng-container *ngTemplateOutlet="midiaMini" />
+              <div class="cartao">
+                <div class="aviso perigo">
+                  <span class="material-icons-outlined" aria-hidden="true">{{ falha().icone }}</span>
+                  <div>
+                    <b>{{ falha().titulo }}</b><br />{{ falha().texto }}
+                  </div>
+                </div>
+                @if (erroAcao()) {
+                  <p class="erro-acao" role="alert">{{ erroAcao() }}</p>
+                }
+                <div class="acoes-falha">
+                  <button
+                    type="button"
+                    class="btn"
+                    [class.btn-pri]="enviarArquivoPrimeiro() || !podeTentarDeNovo()"
+                    [class.btn-sec]="!enviarArquivoPrimeiro() && podeTentarDeNovo()"
+                    (click)="enviarArquivo()"
+                  >
+                    <span class="material-icons-outlined" aria-hidden="true">upload</span>
+                    {{ ehYoutube() ? 'Enviar arquivo de áudio' : 'Enviar outro arquivo' }}
+                  </button>
+                  @if (podeTentarDeNovo()) {
+                    <button
+                      type="button"
+                      class="btn"
+                      [class.btn-pri]="!enviarArquivoPrimeiro()"
+                      [class.btn-sec]="enviarArquivoPrimeiro()"
+                      [disabled]="tentando()"
+                      (click)="tentarNovamente()"
+                    >
+                      @if (tentando()) {
+                        <span class="spin" aria-hidden="true"></span>Enviando…
+                      } @else {
+                        <span class="material-icons-outlined" aria-hidden="true">refresh</span>Tentar novamente
+                      }
+                    </button>
+                  }
+                </div>
+                @if (ehYoutube()) {
+                  <p class="nota">O link do vídeo vai junto como referência. Dica: no celular, gravar o áudio do ensaio também funciona.</p>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+
+    <ng-template #midiaMini>
+      @if (miniatura(); as img) {
+        <div class="video-mini"><img [src]="img" alt="" /></div>
+      } @else {
+        <div class="video-mini audio">
+          <span class="material-icons-outlined" aria-hidden="true">audio_file</span>
+          <small>{{ titulo() }}</small>
+        </div>
+      }
+    </ng-template>
+  }
+}

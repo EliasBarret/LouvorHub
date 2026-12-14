@@ -68,6 +68,11 @@ export class NotificacoesComponent implements OnInit {
   getLink(notif: Notificacao): string | null {
     if (!notif.referenciaId) return null;
 
+    // Detecção de acordes pronta (ou com falha) → tela da análise
+    if (notif.tipo === 'analise_acordes_concluida' || notif.tipo === 'analise_acordes_falhou') {
+      return `/acordes/${notif.referenciaId}`;
+    }
+
     // Músico confirmando se conhece as músicas → detalhe do repertório
     if (notif.tipo === 'confirmacao_pendente') {
       return `/repertorios/${notif.referenciaId}`;
@@ -151,6 +156,8 @@ export class NotificacoesComponent implements OnInit {
       repertorio_pendente_aprovacao: 'rate_review',
       presenca_recusada: 'event_busy',
       lembrete_presenca: 'pending_actions',
+      analise_acordes_concluida: 'graphic_eq',
+      analise_acordes_falhou: 'music_off',
     };
     return icons[tipo] ?? 'notifications';
   }
@@ -168,6 +175,8 @@ export class NotificacoesComponent implements OnInit {
       repertorio_alterado: 'info',
       presenca_recusada: 'danger',
       lembrete_presenca: 'warning',
+      analise_acordes_concluida: 'success',
+      analise_acordes_falhou: 'danger',
     };
     return colors[tipo] ?? 'default';
   }

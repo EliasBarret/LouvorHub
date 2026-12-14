@@ -659,7 +659,9 @@ export type TipoNotificacao =
   | 'confirmacao_pendente'
   | 'musico_confirmou'
   | 'presenca_recusada'
-  | 'lembrete_presenca';
+  | 'lembrete_presenca'
+  | 'analise_acordes_concluida'
+  | 'analise_acordes_falhou';
 
 export interface Notificacao {
   id: number;
@@ -765,4 +767,59 @@ export interface SugestaoDoMes {
     jaExiste?: { id: number; nome: string };
     sugestao?: SugestaoEscala;
   }[];
+}
+
+// ─── Detecção de acordes ──────────────────────────────────────────────────────
+
+export type StatusAnaliseAcordes = 'pendente' | 'processando' | 'concluida' | 'falhou';
+export type OrigemAnaliseAcordes = 'youtube' | 'upload';
+export type MotivoFalhaAnalise =
+  | 'download_bloqueado'
+  | 'video_indisponivel'
+  | 'duracao_excedida'
+  | 'formato_invalido'
+  | 'erro_analise'
+  | 'tempo_esgotado'
+  | 'servidor_ocupado'
+  | 'worker_indisponivel';
+
+export interface TrechoAcordeApi {
+  inicio: number;
+  fim: number;
+  /** "N" = sem acorde. */
+  acorde: string;
+}
+
+/** Item de "Minhas análises" (sem os acordes). */
+export interface ResumoAnaliseAcordes {
+  id: number;
+  origem: OrigemAnaliseAcordes;
+  youtubeId: string | null;
+  linkReferencia: string | null;
+  titulo: string | null;
+  duracaoSeg: number | null;
+  tomDetectado: string | null;
+  bpm: number | null;
+  status: StatusAnaliseAcordes;
+  motivoFalha: MotivoFalhaAnalise | null;
+  criadoEm: string;
+  atualizadoEm: string;
+  solicitadoEm: string;
+}
+
+export interface AnaliseAcordes extends Omit<ResumoAnaliseAcordes, 'solicitadoEm'> {
+  hashArquivo: string | null;
+  mensagemErro: string | null;
+  acordes: TrechoAcordeApi[] | null;
+  batidas: number[] | null;
+  versaoAnalisador: string | null;
+  iniciadoEm: string | null;
+}
+
+export interface ListaAnalisesAcordes {
+  conteudo: ResumoAnaliseAcordes[];
+  total: number;
+  pagina: number;
+  tamanhoPagina: number;
+  cota: { usadas: number; limite: number };
 }

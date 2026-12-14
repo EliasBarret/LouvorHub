@@ -1,0 +1,160 @@
+.drop {
+  margin-top: 16px;
+  width: 100%;
+  padding: 24px 16px;
+  border-radius: 16px;
+  border: 2px dashed var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+
+  .material-icons-outlined {
+    font-size: 34px;
+    color: var(--accent-gold);
+  }
+
+  b {
+    color: var(--text-primary);
+    margin: 6px 0 2px;
+  }
+
+  &.ativo,
+  &:hover {
+    border-color: var(--accent-gold);
+  }
+}
+
+.arquivo {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-color);
+}
+
+.arquivo-ic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--accent-beige);
+  color: var(--accent-gold);
+  display: grid;
+  place-items: center;
+}
+
+.arquivo-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.arquivo-nome {
+  font-weight: 700;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arquivo-peso {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.arquivo-pct {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.progresso {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-color);
+  overflow: hidden;
+  margin-top: 8px;
+
+  i {
+    display: block;
+    height: 100%;
+    background: var(--accent-gold);
+    transition: width 0.2s ease;
+  }
+}
+
+.rotulo {
+  display: block;
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+
+  span {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+}
+
+.campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--bg-white);
+  border: 1.5px solid var(--border-color);
+
+  &:focus-within {
+    border-color: var(--accent-gold);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: none;
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+
+  .yt {
+    color: #e5484d;
+  }
+}
+
+.erro {
+  margin-top: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--status-danger);
+
+  .material-icons-outlined {
+    font-size: 17px;
+  }
+}
+
+.acoes {
+  margin-top: 18px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 768px) {
+  .acoes .btn {
+    flex: 1;
+  }
+}

@@ -1,0 +1,13 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1
+python-multipart>=0.0.18
+httpx>=0.28,<1
+# numpy 1.x: a extensão C do vamp não compila com o numpy 2.
+numpy>=1.24,<2
+librosa>=0.10.2,<0.12
+soundfile>=0.12
+# Chordino (NNLS-Chroma) via Vamp: acordes com inversões (E/G#).
+chord-extractor>=0.1.2
+# Sem versão fixa de propósito: o YouTube muda com frequência e versões antigas do yt-dlp
+# param de funcionar. Cada build pega a mais recente ([default] inclui o yt-dlp-ejs).
+yt-dlp[default]

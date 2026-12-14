@@ -15,7 +15,7 @@ import { CalendarioComponent } from './pages/calendario/calendario.component';
 import { InstalarComponent } from './pages/instalar/instalar.component';
 import { GestaoUsuariosComponent } from './pages/gestao-usuarios/gestao-usuarios.component';
 import { authGuard } from './guards/auth.guard';
-import { acessoEdicaoGuard, adminGuard, musicaAdminGuard, pastorAdminGuard } from './guards/perfil.guard';
+import { acessoEdicaoGuard, adminGuard, deteccaoAcordesGuard, musicaAdminGuard, pastorAdminGuard } from './guards/perfil.guard';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -93,6 +93,18 @@ export const routes: Routes = [
             loadComponent: () => import('./pages/cadastro-musica/cadastro-musica.component').then((m) => m.CadastroMusicaComponent),
           },
         ],
+      },
+      {
+        path: 'acordes',
+        loadComponent: () => import('./pages/detectar-acordes/detectar-acordes.component').then((m) => m.DetectarAcordesComponent),
+        canActivate: [deteccaoAcordesGuard],
+      },
+      {
+        // Player de estudo: no celular a tela ocupa tudo (sem bottom-nav).
+        path: 'acordes/:id',
+        loadComponent: () => import('./pages/detectar-acordes/analise-acordes/analise-acordes.component').then((m) => m.AnaliseAcordesComponent),
+        canActivate: [deteccaoAcordesGuard],
+        data: { modoFoco: true },
       },
       { path: 'notificacoes', component: NotificacoesComponent },
       { path: 'aprovacoes', component: AprovacoesComponent, canActivate: [pastorAdminGuard] },

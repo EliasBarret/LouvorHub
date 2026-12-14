@@ -40,3 +40,6 @@ export const musicaAdminGuard = perfilGuard(perfisMusica);
 export const adminGuard = perfilGuard(['ADM']);
 export const pastorAdminGuard = perfilGuard(['ADM', 'Pastor']);
 export const acessoEdicaoGuard = perfilGuard(['ADM', 'Pastor', 'Ministro', 'Musico', 'Cantor']);
+/** Detectar Acordes: todos, menos o Sonoplasta (mesmo critério do back). */
+export const perfisDeteccaoAcordes: Perfil[] = ['ADM', 'Pastor', 'Ministro', 'Musico', 'Cantor'];
+export const deteccaoAcordesGuard = perfilGuard(perfisDeteccaoAcordes);

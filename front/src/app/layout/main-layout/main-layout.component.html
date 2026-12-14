@@ -1,4 +1,4 @@
-<div class="app-layout">
+<div class="app-layout" [class.modo-foco]="modoFoco()">
   <div class="sidebar-backdrop" [class.visible]="sidebarOpen()" (click)="closeSidebar()"></div>
   <app-sidebar [isOpen]="sidebarOpen()" (closed)="closeSidebar()" />
   <div class="main-area">
@@ -8,7 +8,9 @@
         <router-outlet />
       </div>
     </main>
-    <app-bottom-nav />
+    @if (!modoFoco()) {
+      <app-bottom-nav />
+    }
   </div>
 </div>
 
