@@ -158,6 +158,26 @@ describe('Rotas de detecção de acordes', () => {
       );
     });
 
+    it('aceita arquivo de vários MB com o ?ngsw-bypass=true que o front envia', async () => {
+      acordes.analisarUpload.mockResolvedValue({
+        analise: { id: 9, status: 'processando' },
+        nova: true,
+      });
+      const tamanho = 3 * 1024 * 1024;
+      await request(servidor())
+        .post('/api/acordes/upload?ngsw-bypass=true')
+        .attach('arquivo', Buffer.alloc(tamanho, 7), {
+          filename: 'ensaio.m4a',
+          contentType: 'audio/mp4',
+        })
+        .expect(202);
+      expect(acordes.analisarUpload).toHaveBeenCalledWith(
+        3,
+        contendo({ originalname: 'ensaio.m4a', size: tamanho }),
+        undefined,
+      );
+    });
+
     it('campo extra no multipart não impede o upload', async () => {
       acordes.analisarUpload.mockResolvedValue({
         analise: { id: 8, status: 'concluida' },

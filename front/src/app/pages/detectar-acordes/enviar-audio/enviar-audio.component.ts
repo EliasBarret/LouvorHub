@@ -34,6 +34,18 @@ export function tamanhoLegivel(bytes: number): string {
 }
 
 /** Folha "Enviar áudio": modal no desktop, bottom sheet no celular. */
+/** Texto da falha do envio; erros de multipart do back ("Multipart: ...") viram uma frase legível. */
+export function mensagemDeFalhaNoEnvio(falha: unknown, tamanhoMaximo: string): string {
+  if (falha instanceof HttpErrorResponse) {
+    if (falha.status === 413) return `O arquivo passa do limite de ${tamanhoMaximo}.`;
+    if (falha.status === 0) return 'Sem conexão com o servidor. Confira a internet e tente novamente.';
+    if (falha.status === 400 && /^Multipart/i.test(mensagemDoErro(falha, ''))) {
+      return 'O arquivo não chegou completo ao servidor. Tente enviar de novo.';
+    }
+  }
+  return mensagemDoErro(falha, 'Não foi possível enviar o áudio. Tente novamente.');
+}
+
 @Component({
   selector: 'app-enviar-audio',
   templateUrl: './enviar-audio.component.html',
@@ -137,11 +149,7 @@ export class EnviarAudioComponent implements OnInit {
         },
         error: (falha: unknown) => {
           this.progresso.set(null);
-          this.erro.set(
-            falha instanceof HttpErrorResponse && falha.status === 413
-              ? `O arquivo passa do limite de ${this.tamanhoMaximo}.`
-              : mensagemDoErro(falha, 'Não foi possível enviar o áudio. Tente novamente.'),
-          );
+          this.erro.set(mensagemDeFalhaNoEnvio(falha, this.tamanhoMaximo));
         },
       });
   }

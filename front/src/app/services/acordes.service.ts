@@ -38,7 +38,10 @@ export class AcordesService {
     const corpo = new FormData();
     corpo.append('arquivo', arquivo, arquivo.name);
     if (linkReferencia?.trim()) corpo.append('linkReferencia', linkReferencia.trim());
+    // `ngsw-bypass`: o service worker do PWA não reenvia este POST. Repassado por ele, o arquivo
+    // chegou vazio ao back em produção ("Multipart: Unexpected end of form").
     return this.http.post<ApiResponse<AnaliseAcordes>>(`${this.api}/upload`, corpo, {
+      params: new HttpParams().set('ngsw-bypass', 'true'),
       reportProgress: true,
       observe: 'events',
     });
